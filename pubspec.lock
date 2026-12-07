@@ -1059,10 +1059,10 @@ packages:
     dependency: transitive
     description:
       name: genkit_openai
-      sha256: c2c92eb31ea43748f3b5d8e8b2ba4500b0c25fb185cd873717a2abf8eb8ba5cd
+      sha256: "93b8edadf6d1e83ef05b6d35eb188f544c989d200bd8f1a3c9106ffdfa87b544"
       url: "https://pub.dev"
     source: hosted
-    version: "1.0.1"
+    version: "1.0.3"
   genui:
     dependency: transitive
     description:
@@ -1651,10 +1651,10 @@ packages:
     dependency: transitive
     description:
       name: openai_dart
-      sha256: "75612562082498b8271ffa030308db032c65b68aa862b458ee752376e0341311"
+      sha256: "40bbca48b592f6a0671501caf6082577a6afc7cc72a0af910580f0054609205a"
       url: "https://pub.dev"
     source: hosted
-    version: "8.1.0"
+    version: "11.0.1"
   package_config:
     dependency: transitive
     description:
