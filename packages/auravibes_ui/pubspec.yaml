@@ -12,7 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_portal: ^1.1.4
-  gpt_markdown: ^1.4.1
+  gpt_markdown: ^1.2.1
   haptic_feedback: ^0.8.0
 
 dev_dependencies:
