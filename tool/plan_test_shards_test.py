@@ -109,6 +109,14 @@ class PlanTestShardsTest(unittest.TestCase):
             executable = binary / name
             executable.write_text(FAKE_TOOL)
             executable.chmod(0o755)
+        if options.get("clock_backward"):
+            date = binary / "date"
+            date.write_text(
+                '#!/bin/sh\n'
+                'if [ -e "$PLAN_FIXTURE/date-called" ]; then echo 1000; '
+                'else touch "$PLAN_FIXTURE/date-called"; echo 2000; fi\n'
+            )
+            date.chmod(0o755)
         (fixture / "state.json").write_text(json.dumps({"runs": runs, **options}))
         for run in runs:
             archive = fixture / f"{run['id']}.zip"
@@ -143,6 +151,14 @@ class PlanTestShardsTest(unittest.TestCase):
             text=True,
         )
         return result, plan, fixture
+
+    def test_duration_stays_nonnegative_when_wall_clock_moves_back(self):
+        result, plan, _ = self.run_plan([{"id": 1}], clock_backward=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertRegex(
+            (plan / "timing-lookup.txt").read_text(),
+            r"Lookup metrics: duration_ms=\d+ ",
+        )
 
     def test_tries_older_artifact_when_newest_is_rejected(self):
         result, plan, fixture = self.run_plan([
