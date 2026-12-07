@@ -109,6 +109,14 @@ class PlanTestShardsTest(unittest.TestCase):
             executable = binary / name
             executable.write_text(FAKE_TOOL)
             executable.chmod(0o755)
+        if options.get("clock_moves_backward"):
+            date = binary / "date"
+            date.write_text(
+                '#!/bin/sh\n'
+                'if [ -e "$PLAN_FIXTURE/date-called" ]; then echo 1000; '
+                'else touch "$PLAN_FIXTURE/date-called"; echo 2000; fi\n'
+            )
+            date.chmod(0o755)
         (fixture / "state.json").write_text(json.dumps({"runs": runs, **options}))
         for run in runs:
             archive = fixture / f"{run['id']}.zip"
@@ -281,6 +289,14 @@ class PlanTestShardsTest(unittest.TestCase):
             "Lookup metrics: duration_ms=0 main_runs_examined=0 "
             "artifact_list_requests=0 artifact_download_requests=0",
             (plan / "timing-lookup.txt").read_text(),
+        )
+
+    def test_lookup_duration_survives_wall_clock_moving_backward(self):
+        result, plan, _ = self.run_plan([], clock_moves_backward=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertRegex(
+            (plan / "timing-lookup.txt").read_text(),
+            r"Lookup metrics: duration_ms=\d+ ",
         )
 
     def test_initial_planner_failure_does_not_publish_matrix(self):
