@@ -9,6 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../helpers/markdown_link_test_helpers.dart';
 import '../../../helpers/test_app.dart';
 
 const _initialMarkdown = 'Saved content';
@@ -325,7 +326,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Preview'));
     final _ = await tester.pumpAndSettle();
     expect(find.byType(GptMarkdown), findsOneWidget);
-    await tester.tap(find.text('Open docs'));
+    await tapMarkdownLink(tester, 'Open docs');
     final _ = await tester.pumpAndSettle();
     expect(find.textContaining('Host: docs.example.com'), findsOneWidget);
     expect(launchedUrls, isEmpty);

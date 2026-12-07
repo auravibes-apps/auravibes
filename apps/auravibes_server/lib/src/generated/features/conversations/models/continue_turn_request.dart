@@ -70,7 +70,7 @@ abstract class ContinueTurnRequest
     String? requestId,
     String? conversationId,
     int? expectedConversationRevision,
-    List<String>? a2uiSupportedComponents,
+    List<String>? a2uiSupportedComponents = const _is.$UndefinedList<String>(),
     String? languageCode,
   });
   @override
@@ -135,7 +135,7 @@ class _ContinueTurnRequestImpl extends ContinueTurnRequest {
     String? requestId,
     String? conversationId,
     int? expectedConversationRevision,
-    Object? a2uiSupportedComponents = _Undefined,
+    List<String>? a2uiSupportedComponents = const _is.$UndefinedList<String>(),
     Object? languageCode = _Undefined,
   }) {
     return ContinueTurnRequest(
@@ -144,9 +144,9 @@ class _ContinueTurnRequestImpl extends ContinueTurnRequest {
       conversationId: conversationId ?? this.conversationId,
       expectedConversationRevision:
           expectedConversationRevision ?? this.expectedConversationRevision,
-      a2uiSupportedComponents: a2uiSupportedComponents is List<String>?
-          ? a2uiSupportedComponents
-          : this.a2uiSupportedComponents?.map((e0) => e0).toList(),
+      a2uiSupportedComponents: a2uiSupportedComponents is _is.UndefinedSentinel
+          ? this.a2uiSupportedComponents?.map((e0) => e0).toList()
+          : a2uiSupportedComponents,
       languageCode: languageCode is String? ? languageCode : this.languageCode,
     );
   }

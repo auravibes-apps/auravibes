@@ -56,7 +56,7 @@ void main() {
             requests++;
 
             return .fromFuture(
-              .value(
+              .syncValue(
                 .new(
                   statusCode: 200,
                   body: liveValue,

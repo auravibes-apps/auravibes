@@ -176,7 +176,7 @@ class _FakeSubAgentMessageStore implements SubAgentMessageStore {
 class _FakeSubAgentRequestHandle implements SubAgentRequestHandle {
   @override
   Future<SubAgentCompletionStatus> get completion =>
-      Future.value(SubAgentCompletionStatus.done);
+      Future.syncValue(SubAgentCompletionStatus.done);
 
   @override
   SubAgentCompletionFailure? get failure => null;
@@ -887,7 +887,7 @@ void main() {
           required toolIdentifier,
           required arguments,
           onElicitation,
-        }) => Future.value('mcp result'),
+        }) => Future.syncValue('mcp result'),
       ).getConversationWorkspaceId('conversation-1'),
       throwsA(isA<StateError>()),
     );
@@ -899,7 +899,7 @@ void main() {
           required toolIdentifier,
           required arguments,
           onElicitation,
-        }) => Future.value('mcp result'),
+        }) => Future.syncValue('mcp result'),
         conversationRepository: missingRepository,
       ).getConversationWorkspaceId('conversation-1'),
       throwsA(isA<StateError>()),
@@ -1317,7 +1317,7 @@ void main() {
         required toolIdentifier,
         required arguments,
         onElicitation,
-      }) => Future.value('mcp result'),
+      }) => Future.syncValue('mcp result'),
     );
 
     expect(

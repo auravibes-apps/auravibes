@@ -443,7 +443,7 @@ final class _Fixture {
           if (!openingConnection.isCompleted) openingConnection.complete();
 
           return await (pendingConnection ??
-              Future.value((
+              Future.syncValue((
                 call: _caller,
                 close: () {
                   closedSessions++;

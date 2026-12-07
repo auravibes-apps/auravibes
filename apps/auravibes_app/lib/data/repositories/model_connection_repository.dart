@@ -705,7 +705,7 @@ extension ModelConnectionUpdateInputs on ModelConnectionRepository {
   Future<String> _keyForValidation(
     String? key,
     ServiceConnectionTable existing,
-  ) => key == null ? _existingApiKey(existing) : Future.value(key);
+  ) => key == null ? _existingApiKey(existing) : Future.syncValue(key);
 
   String? _nextUpdateUrl(String? existingUrl, String? updatedUrl) =>
       updatedUrl == null ? existingUrl : _nextConnectionUrl(updatedUrl);

@@ -164,7 +164,7 @@ class _MediaDraftAttachmentService(
   }) {
     final copied = File(sourcePath).copySync(draftFile.path);
 
-    return Future.value(
+    return Future.syncValue(
       MessageAttachmentToCreate(
         localPath: copied.path,
         fileName: 'source.pdf',

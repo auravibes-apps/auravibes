@@ -72,7 +72,7 @@ abstract class SubmitToolDecisionBatchRequest
     String? requestId,
     String? decision,
     List<_i1i6ti7b.SubmitToolDecisionBatchCall>? calls,
-    List<String>? a2uiSupportedComponents,
+    List<String>? a2uiSupportedComponents = const _is.$UndefinedList<String>(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -106,8 +106,6 @@ abstract class SubmitToolDecisionBatchRequest
   }
 }
 
-class _Undefined {}
-
 class _SubmitToolDecisionBatchRequestImpl
     extends SubmitToolDecisionBatchRequest {
   _SubmitToolDecisionBatchRequestImpl({
@@ -133,16 +131,16 @@ class _SubmitToolDecisionBatchRequestImpl
     String? requestId,
     String? decision,
     List<_i1i6ti7b.SubmitToolDecisionBatchCall>? calls,
-    Object? a2uiSupportedComponents = _Undefined,
+    List<String>? a2uiSupportedComponents = const _is.$UndefinedList<String>(),
   }) {
     return SubmitToolDecisionBatchRequest(
       workspaceId: workspaceId ?? this.workspaceId,
       requestId: requestId ?? this.requestId,
       decision: decision ?? this.decision,
       calls: calls ?? this.calls.map((e0) => e0.copyWith()).toList(),
-      a2uiSupportedComponents: a2uiSupportedComponents is List<String>?
-          ? a2uiSupportedComponents
-          : this.a2uiSupportedComponents?.map((e0) => e0).toList(),
+      a2uiSupportedComponents: a2uiSupportedComponents is _is.UndefinedSentinel
+          ? this.a2uiSupportedComponents?.map((e0) => e0).toList()
+          : a2uiSupportedComponents,
     );
   }
 }

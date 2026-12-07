@@ -1,6 +1,8 @@
 import 'package:auravibes_ui/src/atoms/aura_icon.dart';
 import 'package:auravibes_ui/src/atoms/aura_image.dart';
 import 'package:auravibes_ui/src/atoms/aura_spinner.dart';
+// Retain Material; ponytail: Remove after UI decoupling.
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

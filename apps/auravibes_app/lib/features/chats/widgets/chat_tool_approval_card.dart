@@ -2094,7 +2094,7 @@ extension _ConfirmationCloudActions on _ConfirmationActionHandler {
     bool stopAll = false,
   }) {
     final decision = _cloudDecisionData();
-    if (decision == null) return Future.value(false);
+    if (decision == null) return Future.syncValue(false);
 
     return _runCloudDecision((
       ref: ref,

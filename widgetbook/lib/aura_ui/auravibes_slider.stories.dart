@@ -6,7 +6,6 @@ import 'package:widgetbook_workspace/aura_ui/story_helpers.dart';
 part 'auravibes_slider.stories.bridge.g.dart';
 part 'auravibes_slider.stories.g.dart';
 
-const _minValue = 0.0;
 const _maxValue = 100.0;
 const _initialValue = 50.0;
 
@@ -58,7 +57,6 @@ class _SliderDemoState extends State<SliderDemo> {
       onChanged: widget.enabled
           ? (value) => setState(() => _value = value)
           : null,
-      min: _minValue,
       max: _maxValue,
       enabled: widget.enabled,
       semanticLabel: 'Example slider',

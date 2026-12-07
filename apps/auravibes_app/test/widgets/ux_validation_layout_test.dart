@@ -500,17 +500,16 @@ void main() {
             ),
           );
       final context = tester.element(find.byType(AppScreen).first);
-      unawaited(
-        showDialog<void>(
-          context: context,
-          builder: (_) => Dialog(
-            child: SizedBox(
-              height: 500,
-              child: WorkspaceConnectedEditor(
-                workspaceId: fixture.workspaceId,
-                view: view,
-                onDone: () => cancelled = true,
-              ),
+
+      showDialog<void>(
+        context: context,
+        builder: (_) => Dialog(
+          child: SizedBox(
+            height: 500,
+            child: WorkspaceConnectedEditor(
+              workspaceId: fixture.workspaceId,
+              view: view,
+              onDone: () => cancelled = true,
             ),
           ),
         ),
@@ -1928,7 +1927,7 @@ void main() {
           }
           if (name == 'BuiltInResource') {
             expect(find.text('Save resource'), findsNothing);
-            expect(find.text('Copy code'), findsNWidgets(2));
+            expect(find.byTooltip('Copy code'), findsNWidgets(2));
           }
           if (scenario.selection != null) {
             expect(

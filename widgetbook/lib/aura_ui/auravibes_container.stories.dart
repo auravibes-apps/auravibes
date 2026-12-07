@@ -16,7 +16,7 @@ const _meta = Meta(AuraContainer.new, argsType: _ContainerInput.new);
 
 final _Defaults _containerDefaults = _Defaults(
   builder: (context, args) => AuraContainer(
-    child: const AuraText(child: Text('Basic Container'), style: .body),
+    child: const AuraText(child: Text('Basic Container')),
     padding: args.padding,
     margin: args.margin,
     variant: .surfaceVariant,

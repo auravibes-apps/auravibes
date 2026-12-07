@@ -380,7 +380,7 @@ Future<List<ConversationLabelsTable>> _loadLabelsForAssignment(
   _ConversationLabelAssignment assignment,
 ) {
   if (assignment.labelIds.isEmpty) {
-    return Future.value(const <ConversationLabelsTable>[]);
+    return Future.syncValue(const <ConversationLabelsTable>[]);
   }
 
   return _queryLabelsForAssignment(database, assignment);

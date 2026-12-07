@@ -76,7 +76,7 @@ void main() {
                 resolvedAccount = account;
                 resolvedWorkspaceId = workspaceId;
 
-                return Future.value(mirror);
+                return Future.syncValue(mirror);
               },
         ),
         mirror,

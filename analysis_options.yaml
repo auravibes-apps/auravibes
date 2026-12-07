@@ -300,6 +300,7 @@ formatter:
 
 analyzer:
   exclude:
+    - tool/vendor/**
     - "**/**.g.dart"
     - "lib/**.g.dart"
     - "**/**.freezed.dart"

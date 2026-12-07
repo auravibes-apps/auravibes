@@ -66,7 +66,7 @@ abstract class ListConversationMessagesRequest
     String? conversationId,
     int? limit,
     String? messageId,
-    List<String>? a2uiSupportedComponents,
+    List<String>? a2uiSupportedComponents = const _is.$UndefinedList<String>(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -127,16 +127,16 @@ class _ListConversationMessagesRequestImpl
     String? conversationId,
     int? limit,
     Object? messageId = _Undefined,
-    Object? a2uiSupportedComponents = _Undefined,
+    List<String>? a2uiSupportedComponents = const _is.$UndefinedList<String>(),
   }) {
     return ListConversationMessagesRequest(
       workspaceId: workspaceId ?? this.workspaceId,
       conversationId: conversationId ?? this.conversationId,
       limit: limit ?? this.limit,
       messageId: messageId is String? ? messageId : this.messageId,
-      a2uiSupportedComponents: a2uiSupportedComponents is List<String>?
-          ? a2uiSupportedComponents
-          : this.a2uiSupportedComponents?.map((e0) => e0).toList(),
+      a2uiSupportedComponents: a2uiSupportedComponents is _is.UndefinedSentinel
+          ? this.a2uiSupportedComponents?.map((e0) => e0).toList()
+          : a2uiSupportedComponents,
     );
   }
 }

@@ -55,7 +55,7 @@ abstract class GetConversationRequest
   GetConversationRequest copyWith({
     int? workspaceId,
     String? conversationId,
-    List<String>? a2uiSupportedComponents,
+    List<String>? a2uiSupportedComponents = const _isc.$UndefinedList<String>(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -85,8 +85,6 @@ abstract class GetConversationRequest
   }
 }
 
-class _Undefined {}
-
 class _GetConversationRequestImpl extends GetConversationRequest {
   _GetConversationRequestImpl({
     required int workspaceId,
@@ -105,14 +103,14 @@ class _GetConversationRequestImpl extends GetConversationRequest {
   GetConversationRequest copyWith({
     int? workspaceId,
     String? conversationId,
-    Object? a2uiSupportedComponents = _Undefined,
+    List<String>? a2uiSupportedComponents = const _isc.$UndefinedList<String>(),
   }) {
     return GetConversationRequest(
       workspaceId: workspaceId ?? this.workspaceId,
       conversationId: conversationId ?? this.conversationId,
-      a2uiSupportedComponents: a2uiSupportedComponents is List<String>?
-          ? a2uiSupportedComponents
-          : this.a2uiSupportedComponents?.map((e0) => e0).toList(),
+      a2uiSupportedComponents: a2uiSupportedComponents is _isc.UndefinedSentinel
+          ? this.a2uiSupportedComponents?.map((e0) => e0).toList()
+          : a2uiSupportedComponents,
     );
   }
 }

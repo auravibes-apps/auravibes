@@ -53,7 +53,7 @@ abstract class GetTurnRequest
   GetTurnRequest copyWith({
     int? workspaceId,
     String? turnId,
-    List<String>? a2uiSupportedComponents,
+    List<String>? a2uiSupportedComponents = const _isc.$UndefinedList<String>(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -83,8 +83,6 @@ abstract class GetTurnRequest
   }
 }
 
-class _Undefined {}
-
 class _GetTurnRequestImpl extends GetTurnRequest {
   _GetTurnRequestImpl({
     required int workspaceId,
@@ -103,14 +101,14 @@ class _GetTurnRequestImpl extends GetTurnRequest {
   GetTurnRequest copyWith({
     int? workspaceId,
     String? turnId,
-    Object? a2uiSupportedComponents = _Undefined,
+    List<String>? a2uiSupportedComponents = const _isc.$UndefinedList<String>(),
   }) {
     return GetTurnRequest(
       workspaceId: workspaceId ?? this.workspaceId,
       turnId: turnId ?? this.turnId,
-      a2uiSupportedComponents: a2uiSupportedComponents is List<String>?
-          ? a2uiSupportedComponents
-          : this.a2uiSupportedComponents?.map((e0) => e0).toList(),
+      a2uiSupportedComponents: a2uiSupportedComponents is _isc.UndefinedSentinel
+          ? this.a2uiSupportedComponents?.map((e0) => e0).toList()
+          : a2uiSupportedComponents,
     );
   }
 }

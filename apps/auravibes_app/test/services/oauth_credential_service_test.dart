@@ -426,8 +426,6 @@ void main() {
                 token: .new(
                   accessToken: 'access-token',
                   issuedAt: DateTime.now(),
-                  refreshToken: null,
-                  expiresIn: null,
                 ),
                 clientId: 'client-id',
                 authorizationEndpoint: 'https://1.1.1.1/authorize',

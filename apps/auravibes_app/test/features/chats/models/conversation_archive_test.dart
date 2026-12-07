@@ -590,12 +590,7 @@ void main() {
         isUser: true,
         status: .sent,
         createdAt: createdAt,
-        metadata: const .new(
-          toolCalls: [],
-          a2uiMessages: [],
-          isCompactionSummary: false,
-          compactedMessageIndexes: [],
-        ),
+        metadata: const .new(),
         attachments: [],
       );
       final first = ConversationArchive(

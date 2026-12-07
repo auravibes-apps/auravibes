@@ -338,9 +338,14 @@ class EndpointEmailIdp extends _iaic.EndpointEmailIdpBase {
   /// sent to [email] with a verification link, which the user must open to
   /// complete the registration.
   ///
-  /// Always returns a account request ID, which can be used to complete the
+  /// Returns an account request ID, which can be used to complete the
   /// registration. If the email is already registered, the returned ID will not
   /// be valid.
+  ///
+  /// Throws an [EmailAccountRequestException] with reason
+  /// [EmailAccountRequestExceptionReason.tooManyAttempts] if too many
+  /// registrations have been started for [email] within the configured
+  /// timeframe.
   @override
   _ida.Future<_isc.UuidValue> startRegistration({required String email}) =>
       caller.callServerEndpoint<_isc.UuidValue>(
@@ -1771,14 +1776,13 @@ class EndpointCloudWorkspace extends _isc.EndpointRef {
 }
 
 class Modules {
-  Modules(Client client) {
-    serverpod_auth_core = _iacc.Caller(client);
-    serverpod_auth_idp = _iaic.Caller(client);
-  }
+  Modules(Client client) : _client = client;
 
-  late final _iacc.Caller serverpod_auth_core;
+  final Client _client;
 
-  late final _iaic.Caller serverpod_auth_idp;
+  late final _iacc.Caller serverpod_auth_core = _iacc.Caller(_client);
+
+  late final _iaic.Caller serverpod_auth_idp = _iaic.Caller(_client);
 }
 
 class Client extends _isc.ServerpodClientShared {
@@ -1807,77 +1811,69 @@ class Client extends _isc.ServerpodClientShared {
          disconnectStreamsOnLostInternetConnection:
              disconnectStreamsOnLostInternetConnection,
          httpClientOverride: httpClientOverride,
-       ) {
-    emailIdp = EndpointEmailIdp(this);
-    jwtRefresh = EndpointJwtRefresh(this);
-    account = EndpointAccount(this);
-    agentCatalog = EndpointAgentCatalog(this);
-    codexOAuth = EndpointCodexOAuth(this);
-    conversation = EndpointConversation(this);
-    mcpCatalog = EndpointMcpCatalog(this);
-    mcpServer = EndpointMcpServer(this);
-    modelConnection = EndpointModelConnection(this);
-    object = EndpointObject(this);
-    skillResource = EndpointSkillResource(this);
-    workspaceStream = EndpointWorkspaceStream(this);
-    workspaceContext = EndpointWorkspaceContext(this);
-    workspaceContentReport = EndpointWorkspaceContentReport(this);
-    workspaceCsv = EndpointWorkspaceCsv(this);
-    workspaceHistory = EndpointWorkspaceHistory(this);
-    workspaceReference = EndpointWorkspaceReference(this);
-    workspaceSecret = EndpointWorkspaceSecret(this);
-    workspaceState = EndpointWorkspaceState(this);
-    workspaceTrash = EndpointWorkspaceTrash(this);
-    workspaceView = EndpointWorkspaceView(this);
-    cloudWorkspace = EndpointCloudWorkspace(this);
-    modules = Modules(this);
-  }
+       );
 
-  late final EndpointEmailIdp emailIdp;
+  late final EndpointEmailIdp emailIdp = EndpointEmailIdp(this);
 
-  late final EndpointJwtRefresh jwtRefresh;
+  late final EndpointJwtRefresh jwtRefresh = EndpointJwtRefresh(this);
 
-  late final EndpointAccount account;
+  late final EndpointAccount account = EndpointAccount(this);
 
-  late final EndpointAgentCatalog agentCatalog;
+  late final EndpointAgentCatalog agentCatalog = EndpointAgentCatalog(this);
 
-  late final EndpointCodexOAuth codexOAuth;
+  late final EndpointCodexOAuth codexOAuth = EndpointCodexOAuth(this);
 
-  late final EndpointConversation conversation;
+  late final EndpointConversation conversation = EndpointConversation(this);
 
-  late final EndpointMcpCatalog mcpCatalog;
+  late final EndpointMcpCatalog mcpCatalog = EndpointMcpCatalog(this);
 
-  late final EndpointMcpServer mcpServer;
+  late final EndpointMcpServer mcpServer = EndpointMcpServer(this);
 
-  late final EndpointModelConnection modelConnection;
+  late final EndpointModelConnection modelConnection = EndpointModelConnection(
+    this,
+  );
 
-  late final EndpointObject object;
+  late final EndpointObject object = EndpointObject(this);
 
-  late final EndpointSkillResource skillResource;
+  late final EndpointSkillResource skillResource = EndpointSkillResource(this);
 
-  late final EndpointWorkspaceStream workspaceStream;
+  late final EndpointWorkspaceStream workspaceStream = EndpointWorkspaceStream(
+    this,
+  );
 
-  late final EndpointWorkspaceContext workspaceContext;
+  late final EndpointWorkspaceContext workspaceContext =
+      EndpointWorkspaceContext(this);
 
-  late final EndpointWorkspaceContentReport workspaceContentReport;
+  late final EndpointWorkspaceContentReport workspaceContentReport =
+      EndpointWorkspaceContentReport(this);
 
-  late final EndpointWorkspaceCsv workspaceCsv;
+  late final EndpointWorkspaceCsv workspaceCsv = EndpointWorkspaceCsv(this);
 
-  late final EndpointWorkspaceHistory workspaceHistory;
+  late final EndpointWorkspaceHistory workspaceHistory =
+      EndpointWorkspaceHistory(this);
 
-  late final EndpointWorkspaceReference workspaceReference;
+  late final EndpointWorkspaceReference workspaceReference =
+      EndpointWorkspaceReference(this);
 
-  late final EndpointWorkspaceSecret workspaceSecret;
+  late final EndpointWorkspaceSecret workspaceSecret = EndpointWorkspaceSecret(
+    this,
+  );
 
-  late final EndpointWorkspaceState workspaceState;
+  late final EndpointWorkspaceState workspaceState = EndpointWorkspaceState(
+    this,
+  );
 
-  late final EndpointWorkspaceTrash workspaceTrash;
+  late final EndpointWorkspaceTrash workspaceTrash = EndpointWorkspaceTrash(
+    this,
+  );
 
-  late final EndpointWorkspaceView workspaceView;
+  late final EndpointWorkspaceView workspaceView = EndpointWorkspaceView(this);
 
-  late final EndpointCloudWorkspace cloudWorkspace;
+  late final EndpointCloudWorkspace cloudWorkspace = EndpointCloudWorkspace(
+    this,
+  );
 
-  late final Modules modules;
+  late final Modules modules = Modules(this);
 
   @override
   Map<String, _isc.EndpointRef> get endpointRefLookup => {

@@ -22,7 +22,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final preferences = await SharedPreferences.getInstance();
       final repository = LastWorkspaceSelectionRepository(
-        Future<SharedPreferences>.value(preferences),
+        Future<SharedPreferences>.syncValue(preferences),
         storageKey: 'auravibes_app_0123456789abcdef.last_selected_workspace_id',
       );
 
@@ -81,6 +81,6 @@ Future<LastWorkspaceSelectionRepository> _createRepository() async {
   final preferences = await SharedPreferences.getInstance();
 
   return LastWorkspaceSelectionRepository(
-    Future<SharedPreferences>.value(preferences),
+    Future<SharedPreferences>.syncValue(preferences),
   );
 }

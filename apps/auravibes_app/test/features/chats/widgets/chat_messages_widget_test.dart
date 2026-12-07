@@ -79,6 +79,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:rxdart/rxdart.dart' show CompositeSubscription;
 
+import '../../../helpers/markdown_link_test_helpers.dart';
 import '../../../helpers/test_provider_scope.dart';
 
 Finder _auraButtonFor(Finder child) =>
@@ -1307,7 +1308,7 @@ void main() {
       );
 
       final gesture = await tester.startGesture(
-        tester.getCenter(find.text('Open docs')),
+        await markdownTextOffset(tester, 'Open docs'),
         kind: PointerDeviceKind.mouse,
       );
       await tester.pump();
@@ -1348,17 +1349,17 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Open docs'));
+      await tapMarkdownLink(tester, 'Open docs');
       await tester.pumpAndSettle();
       expect(find.textContaining('Host: example.com'), findsOneWidget);
       await tester.tap(find.text('Open link'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Open HTTP'));
+      await tapMarkdownLink(tester, 'Open HTTP');
       await tester.pumpAndSettle();
       expect(find.textContaining('Host: example.org'), findsOneWidget);
       await tester.tap(find.text('Open link'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('https://example.org'));
+      await tapMarkdownLink(tester, 'https://example.org');
       await tester.pumpAndSettle();
       expect(find.textContaining('Host: example.org'), findsOneWidget);
       await tester.tap(find.text('Open link'));
@@ -1393,7 +1394,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Open docs'));
+      await tapMarkdownLink(tester, 'Open docs');
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Host: example.com'), findsOneWidget);
@@ -1434,13 +1435,13 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Unsafe'));
+      await tapMarkdownLink(tester, 'Unsafe');
       await tester.pump();
-      await tester.tap(find.text('Missing authority'));
+      await tapMarkdownLink(tester, 'Missing authority');
       await tester.pump();
-      await tester.tap(find.text('Missing host'));
+      await tapMarkdownLink(tester, 'Missing host');
       await tester.pump();
-      await tester.tap(find.text('Deceptive'));
+      await tapMarkdownLink(tester, 'Deceptive');
       await tester.pump();
 
       expect(launchCount, 0);
@@ -1463,7 +1464,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Open docs'));
+      await tapMarkdownLink(tester, 'Open docs');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Open link'));
       await tester.pumpAndSettle();
@@ -1504,7 +1505,7 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Open docs'));
+      await tapMarkdownLink(tester, 'Open docs');
       await tester.pumpAndSettle();
       await tester.tap(find.text('Open link'));
       await tester.pumpAndSettle();
@@ -1529,18 +1530,18 @@ void main() {
       );
 
       final linkGesture = await tester.startGesture(
-        tester.getCenter(find.text('Open docs')),
+        await markdownTextOffset(tester, 'Open docs'),
         kind: PointerDeviceKind.mouse,
       );
       await tester.pump();
       expect(
         RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
-        SystemMouseCursors.click,
+        SystemMouseCursors.text,
       );
       await linkGesture.up();
 
       final textGesture = await tester.startGesture(
-        tester.getCenter(find.text('Plain text')),
+        await markdownTextOffset(tester, 'Plain text'),
         kind: PointerDeviceKind.mouse,
       );
       await tester.pump();
@@ -3919,7 +3920,7 @@ void main() {
                   locale: context.locale,
                   localizationsDelegates: [
                     ...GlobalMaterialLocalizations.delegates,
-                    sdk_localizations.GlobalMaterialLocalizations.delegate,
+                    GlobalMaterialLocalizations.delegate,
                     ...context.localizationDelegates,
                   ],
                   supportedLocales: context.supportedLocales,
@@ -5301,7 +5302,7 @@ void main() {
                   locale: context.locale,
                   localizationsDelegates: [
                     ...GlobalMaterialLocalizations.delegates,
-                    sdk_localizations.GlobalMaterialLocalizations.delegate,
+                    GlobalMaterialLocalizations.delegate,
                     ...context.localizationDelegates,
                   ],
                   supportedLocales: context.supportedLocales,
@@ -5556,7 +5557,7 @@ void main() {
                   locale: context.locale,
                   localizationsDelegates: [
                     ...GlobalMaterialLocalizations.delegates,
-                    sdk_localizations.GlobalMaterialLocalizations.delegate,
+                    GlobalMaterialLocalizations.delegate,
                     ...context.localizationDelegates,
                   ],
                   supportedLocales: context.supportedLocales,
@@ -7166,7 +7167,7 @@ class const _ChatMessagesTestSubject({
                   locale: context.locale,
                   localizationsDelegates: [
                     ...GlobalMaterialLocalizations.delegates,
-                    sdk_localizations.GlobalMaterialLocalizations.delegate,
+                    GlobalMaterialLocalizations.delegate,
                     ...context.localizationDelegates,
                   ],
                   supportedLocales: context.supportedLocales,

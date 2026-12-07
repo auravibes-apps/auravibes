@@ -119,7 +119,7 @@ void main() {
       if (server.name == 'server-4') {
         manualConnections++;
 
-        return Future.value(fixture.client);
+        return Future.syncValue(fixture.client);
       }
       final connection = Completer<McpManagerClient>();
       pending.add(connection);
@@ -559,7 +559,7 @@ class _Fixture {
         workspaceSessionForRouteProvider('cloud').overrideWith(
           (_) =>
               cloudSession ??
-              Future.value(
+              Future.syncValue(
                 const WorkspaceSession(
                   LocalWorkspaceRef(localWorkspaceId: 'cloud'),
                 ),

@@ -948,7 +948,6 @@ void main() {
             title: 'Research',
             description: 'Search sources.',
             revision: 'r1',
-            connectorToolIds: const [],
           ),
           content: 'Use research instructions.',
         ).value;

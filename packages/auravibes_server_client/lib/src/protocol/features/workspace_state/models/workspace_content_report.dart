@@ -122,7 +122,7 @@ abstract class WorkspaceContentReport
     String? status,
     DateTime? submittedAt,
     String? reviewerUserId,
-    DateTime? reviewedAt,
+    DateTime? reviewedAt = const _isc.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -220,7 +220,7 @@ class _WorkspaceContentReportImpl extends WorkspaceContentReport {
     String? status,
     DateTime? submittedAt,
     Object? reviewerUserId = _Undefined,
-    Object? reviewedAt = _Undefined,
+    DateTime? reviewedAt = const _isc.$UndefinedDateTime(),
   }) {
     return WorkspaceContentReport(
       id: id is int? ? id : this.id,
@@ -239,7 +239,9 @@ class _WorkspaceContentReportImpl extends WorkspaceContentReport {
       reviewerUserId: reviewerUserId is String?
           ? reviewerUserId
           : this.reviewerUserId,
-      reviewedAt: reviewedAt is DateTime? ? reviewedAt : this.reviewedAt,
+      reviewedAt: reviewedAt is _isc.UndefinedSentinel
+          ? this.reviewedAt
+          : reviewedAt,
     );
   }
 }

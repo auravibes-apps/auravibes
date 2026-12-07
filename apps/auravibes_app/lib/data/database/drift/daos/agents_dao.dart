@@ -46,7 +46,7 @@ extension AgentsDaoReadOperations on AgentsDao {
 
   Future<List<AgentSkillsTable>> getSkillsForAgents(Iterable<String> agentIds) {
     final ids = agentIds.toList();
-    if (ids.isEmpty) return Future.value(const []);
+    if (ids.isEmpty) return Future.syncValue(const []);
 
     return (select(agentSkills)..where((tbl) => tbl.agentId.isIn(ids))).get();
   }

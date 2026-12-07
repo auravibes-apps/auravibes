@@ -50,7 +50,7 @@ void main() {
           pendingToolCallsProvider(
             fixture.workspaceId,
             fixture.chatId,
-          ).overrideWith((ref) => Future.value(pending)),
+          ).overrideWith((ref) => Future.syncValue(pending)),
         ],
       );
       expect(tester.takeException(), isNull);

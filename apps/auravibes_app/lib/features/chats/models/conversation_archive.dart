@@ -1259,7 +1259,7 @@ _archiveMessageAttachmentsIfIncluded(
   bool includeAttachments,
 ) {
   if (!includeAttachments) {
-    return Future.value(const <ConversationArchiveAttachment>[]);
+    return Future.syncValue(const <ConversationArchiveAttachment>[]);
   }
 
   return _archiveMessageAttachments(

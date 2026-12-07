@@ -90,7 +90,7 @@ abstract class WorkspaceTrashBatch
     String? name,
     String? membersJson,
     DateTime? createdAt,
-    DateTime? restoredAt,
+    DateTime? restoredAt = const _isc.$UndefinedDateTime(),
     String? restoredResultJson,
   });
   @override
@@ -168,7 +168,7 @@ class _WorkspaceTrashBatchImpl extends WorkspaceTrashBatch {
     String? name,
     String? membersJson,
     DateTime? createdAt,
-    Object? restoredAt = _Undefined,
+    DateTime? restoredAt = const _isc.$UndefinedDateTime(),
     Object? restoredResultJson = _Undefined,
   }) {
     return WorkspaceTrashBatch(
@@ -179,7 +179,9 @@ class _WorkspaceTrashBatchImpl extends WorkspaceTrashBatch {
       name: name ?? this.name,
       membersJson: membersJson ?? this.membersJson,
       createdAt: createdAt ?? this.createdAt,
-      restoredAt: restoredAt is DateTime? ? restoredAt : this.restoredAt,
+      restoredAt: restoredAt is _isc.UndefinedSentinel
+          ? this.restoredAt
+          : restoredAt,
       restoredResultJson: restoredResultJson is String?
           ? restoredResultJson
           : this.restoredResultJson,

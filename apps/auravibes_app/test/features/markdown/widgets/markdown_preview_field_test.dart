@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../helpers/markdown_link_test_helpers.dart';
 import '../../../helpers/test_app.dart';
 
 void main() {
@@ -43,14 +44,14 @@ void main() {
     });
     final _ = await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Open HTTP'));
+    await tapMarkdownLink(tester, 'Open HTTP');
     final _ = await tester.pumpAndSettle();
     expect(find.textContaining('Host: example.com'), findsOneWidget);
     expect(launchedUrls, isEmpty);
     await tester.tap(find.text('Open link'));
     final _ = await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Open HTTPS'));
+    await tapMarkdownLink(tester, 'Open HTTPS');
     final _ = await tester.pumpAndSettle();
     expect(find.textContaining('Host: example.org'), findsOneWidget);
     await tester.tap(find.text('Open link'));
@@ -104,8 +105,7 @@ void main() {
       'Missing host',
       'Deceptive',
     ]) {
-      await tester.ensureVisible(find.text(label));
-      await tester.tap(find.text(label));
+      await tapMarkdownLink(tester, label);
       final _ = await tester.pumpAndSettle();
       expect(find.byType(AuraConfirmDialog), findsNothing);
     }
@@ -150,13 +150,13 @@ void main() {
     });
     final _ = await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Open HTTPS'));
+    await tapMarkdownLink(tester, 'Open HTTPS');
     final _ = await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     final _ = await tester.pumpAndSettle();
     expect(launchCount, 0);
 
-    await tester.tap(find.text('Open HTTPS'));
+    await tapMarkdownLink(tester, 'Open HTTPS');
     final _ = await tester.pumpAndSettle();
     await tester.tap(find.text('Open link'));
     final _ = await tester.pumpAndSettle();

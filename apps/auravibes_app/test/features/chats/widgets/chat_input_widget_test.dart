@@ -24,8 +24,6 @@ import 'package:file_picker/file_picker.dart' as fp;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_file_drop/flutter_file_drop.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'
-    as sdk_localizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
@@ -228,7 +226,7 @@ void main() {
               locale: context.locale,
               localizationsDelegates: [
                 ...GlobalMaterialLocalizations.delegates,
-                sdk_localizations.GlobalMaterialLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
                 ...context.localizationDelegates,
               ],
               supportedLocales: context.supportedLocales,
@@ -2836,7 +2834,7 @@ class _FakeLocalChatAttachmentService(
     stopCount++;
     if (stopCompleter case final completer?) return completer.future;
 
-    return Future.value(recordingResult);
+    return Future.syncValue(recordingResult);
   }
 
   @override

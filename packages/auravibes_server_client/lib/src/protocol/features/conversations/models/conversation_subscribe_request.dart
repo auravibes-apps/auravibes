@@ -61,7 +61,7 @@ abstract class ConversationSubscribeRequest
     int? workspaceId,
     String? conversationId,
     int? afterSequence,
-    List<String>? a2uiSupportedComponents,
+    List<String>? a2uiSupportedComponents = const _isc.$UndefinedList<String>(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -93,8 +93,6 @@ abstract class ConversationSubscribeRequest
   }
 }
 
-class _Undefined {}
-
 class _ConversationSubscribeRequestImpl extends ConversationSubscribeRequest {
   _ConversationSubscribeRequestImpl({
     required int workspaceId,
@@ -116,15 +114,15 @@ class _ConversationSubscribeRequestImpl extends ConversationSubscribeRequest {
     int? workspaceId,
     String? conversationId,
     int? afterSequence,
-    Object? a2uiSupportedComponents = _Undefined,
+    List<String>? a2uiSupportedComponents = const _isc.$UndefinedList<String>(),
   }) {
     return ConversationSubscribeRequest(
       workspaceId: workspaceId ?? this.workspaceId,
       conversationId: conversationId ?? this.conversationId,
       afterSequence: afterSequence ?? this.afterSequence,
-      a2uiSupportedComponents: a2uiSupportedComponents is List<String>?
-          ? a2uiSupportedComponents
-          : this.a2uiSupportedComponents?.map((e0) => e0).toList(),
+      a2uiSupportedComponents: a2uiSupportedComponents is _isc.UndefinedSentinel
+          ? this.a2uiSupportedComponents?.map((e0) => e0).toList()
+          : a2uiSupportedComponents,
     );
   }
 }

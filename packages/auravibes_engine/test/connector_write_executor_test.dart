@@ -174,7 +174,7 @@ void main() {
       (_) {
         sends++;
         return CancelableOperation.fromFuture(
-          Future.value(
+          Future.syncValue(
             const UrlResponse(
               statusCode: 201,
               body: 'created',
@@ -224,7 +224,7 @@ void main() {
       final executor = ConnectorToolTemplateExecutor(
         const ResolveConnectorRequestTemplate(),
         (_) => CancelableOperation.fromFuture(
-          Future.value(
+          Future.syncValue(
             const UrlResponse(
               statusCode: 403,
               body: 'synthetic-secret',

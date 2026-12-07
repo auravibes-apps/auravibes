@@ -785,7 +785,7 @@ class _ConversationArchivePreparationImporter(
   ) {
     final needsTools = request.archives.any(_archiveNeedsToolSelections);
     if (!needsTools) {
-      return Future<_ArchiveWorkspaceTools>.value((
+      return Future<_ArchiveWorkspaceTools>.syncValue((
         tools: const <WorkspaceToolEntity>[],
         groupNames: const <String, String>{},
       ));

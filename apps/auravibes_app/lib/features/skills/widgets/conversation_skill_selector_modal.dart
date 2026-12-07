@@ -186,13 +186,11 @@ class _ConversationSkillSelectorModalState
 extension _ConversationSkillSelectorActionHandlers
     on _ConversationSkillSelectorModalState {
   void _showPreview(AvailableSkill skill) {
-    unawaited(
-      showDialog<void>(
-        context: context,
-        builder: (_) => SkillCapabilityPreviewDialog(
-          workspaceId: widget.workspaceId,
-          skill: skill,
-        ),
+    showDialog<void>(
+      context: context,
+      builder: (_) => SkillCapabilityPreviewDialog(
+        workspaceId: widget.workspaceId,
+        skill: skill,
       ),
     );
   }

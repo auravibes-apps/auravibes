@@ -71,7 +71,7 @@ abstract class ListConversationsRequest
     String? cursor,
     String? search,
     int? offset,
-    List<String>? labelIds,
+    List<String>? labelIds = const _is.$UndefinedList<String>(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -134,7 +134,7 @@ class _ListConversationsRequestImpl extends ListConversationsRequest {
     Object? cursor = _Undefined,
     Object? search = _Undefined,
     Object? offset = _Undefined,
-    Object? labelIds = _Undefined,
+    List<String>? labelIds = const _is.$UndefinedList<String>(),
   }) {
     return ListConversationsRequest(
       workspaceId: workspaceId ?? this.workspaceId,
@@ -142,9 +142,9 @@ class _ListConversationsRequestImpl extends ListConversationsRequest {
       cursor: cursor is String? ? cursor : this.cursor,
       search: search is String? ? search : this.search,
       offset: offset is int? ? offset : this.offset,
-      labelIds: labelIds is List<String>?
-          ? labelIds
-          : this.labelIds?.map((e0) => e0).toList(),
+      labelIds: labelIds is _is.UndefinedSentinel
+          ? this.labelIds?.map((e0) => e0).toList()
+          : labelIds,
     );
   }
 }

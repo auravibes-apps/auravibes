@@ -38,10 +38,10 @@ class DraftExitRegistry {
       _entries.isNotEmpty && _entryFor(router.state.uri) != null;
 
   Future<bool> canExitActive(GoRouter router) {
-    if (_entries.isEmpty) return Future.value(true);
+    if (_entries.isEmpty) return Future.syncValue(true);
     if (_taskEntries(router.state.uri)
         .any((entry) => entry.guard.isTransitioning)) {
-      return Future.value(false);
+      return Future.syncValue(false);
     }
 
     return canExitRoute(router.state.uri);

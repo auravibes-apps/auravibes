@@ -38,7 +38,7 @@ Future<void> _registerCaptureFont(
   String source,
   ByteData data,
 ) async {
-  await (FontLoader(family)..addFont(.value(data))).load();
+  await (FontLoader(family)..addFont(.syncValue(data))).load();
   uxCaptureFontMetadata.add({
     'family': family,
     'source': source,

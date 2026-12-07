@@ -165,6 +165,7 @@ class _ProfilePicker({final fp.PlatformFile? file, final Uri? savedUri})
     required String fileName,
     required Uint8List bytes,
     required String mimeType,
+    List<String>? allowedExtensions,
     String? dialogTitle,
     String? initialDirectory,
     void Function(fp.FilePickerStatus)? onFileSaving,

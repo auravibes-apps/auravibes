@@ -258,7 +258,7 @@ class const _FakeSkillsRepository([final List<SkillEntity> skills = const []])
 
   @override
   Future<List<SkillEntity>> getWorkspaceSkills(String workspaceId) {
-    return Future.value(
+    return Future.syncValue(
       skills.where((skill) => skill.workspaceId == workspaceId).toList(),
     );
   }
