@@ -61,8 +61,7 @@ class AwsS3ObjectBucket implements ObjectBucket {
     await _client.putObject(
       bucket: _bucket,
       key: key,
-      body: bytes,
-      contentLength: bytes.length,
+      body: .bytes(bytes),
       contentType: mimeType,
       metadata: {'checksum-sha256': checksumSha256},
     );
@@ -98,7 +97,7 @@ class AwsS3ObjectBucket implements ObjectBucket {
       range: 'bytes=$start-$end',
       ifMatch: entityTag,
     );
-    return object.body ?? Uint8List(0);
+    return await object.body?.toBytes() ?? Uint8List(0);
   }
 }
 

@@ -30,14 +30,13 @@ dev_dependencies:
   vm_service: ^15.4.0
 
 dependency_overrides:
-  # melos 8 needs cli_util ^0.5.0; flutter_launcher_icons 0.14.4 pins ^0.4.1 (no newer release).
-  # 0.5.0 only deprecates applicationConfigHome (still present), safe override.
-  cli_util: ^0.5.0
+  # ponytail: flutter_launcher_icons pins cli_util ^0.4; remove override when its constraint allows 0.6.
+  cli_util: ^0.6.0
   # ponytail: drift_dev 2.34.5 needs sqlparser ^0.45; Serverpod beta.0 still caps ^0.44.3. Remove when Serverpod raises its constraint.
   sqlparser: 0.45.0
-  # Flutter 3.47.4 pins test_api 0.7.12; test 1.32.0 requires 0.7.14.
+  # Flutter 3.47 pins an older test_api; test 1.33.0 requires 0.7.15.
   # Keep override until Flutter updates its flutter_test pin.
-  test_api: 0.7.14
+  test_api: 0.7.15
   # ponytail: aws_client 0.10.0 needs xml 7; easy_localization_loader uses stable DOM APIs. Remove when its constraint allows xml 7.
   xml: ^7.0.0
 
