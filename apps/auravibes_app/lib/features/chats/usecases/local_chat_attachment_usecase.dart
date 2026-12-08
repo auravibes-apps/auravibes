@@ -32,6 +32,13 @@ class const LocalChatAttachmentUsecase(
     return _service.startVoiceRecording();
   }
 
+  Stream<bool> get voiceRecordingPaused => _service.voiceRecordingPaused;
+
+  Stream<bool> get voiceRecordingInterruptions =>
+      _service.voiceRecordingInterruptions;
+
+  Future<void> resumeVoiceRecording() => _service.resumeVoiceRecording();
+
   Future<MessageAttachmentToCreate?> stopVoiceRecording() {
     return _service.stopVoiceRecording();
   }

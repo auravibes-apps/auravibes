@@ -198,6 +198,15 @@ base class CriticalConversationPlatformFile({
 
 class CriticalConversationAttachmentService
     implements LocalChatAttachmentService {
+  @override
+  Stream<bool> get voiceRecordingPaused => const Stream.empty();
+
+  @override
+  Stream<bool> get voiceRecordingInterruptions => const Stream.empty();
+
+  @override
+  Future<void> resumeVoiceRecording() async {}
+
   int copyCount = 0;
 
   String get storageNamespace => 'issue-954-fixture';

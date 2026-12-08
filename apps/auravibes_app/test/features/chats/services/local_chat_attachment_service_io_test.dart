@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:auravibes_app/domain/entities/message_tool_call_entity.dart';
 import 'package:auravibes_app/features/chats/services/chat_attachment_modality.dart';
@@ -43,6 +44,146 @@ void main() {
     if (tempDirectory.existsSync()) {
       final _ = await tempDirectory.delete(recursive: true);
     }
+  });
+
+  test('reports pause and resume events and resumes the recorder', () async {
+    final states = StreamController<RecordState>.broadcast();
+    addTearDown(states.close);
+    final platform = _FakeRecordPlatform(states: states.stream);
+    RecordPlatform.instance = platform;
+    final recorder = AudioRecorder();
+    addTearDown(recorder.dispose);
+    final service = LocalChatAttachmentServiceIo(recorder: recorder);
+    final received = <bool>[];
+    final subscription = service.voiceRecordingPaused.listen(received.add);
+    addTearDown(subscription.cancel);
+    await Future<void>.delayed(Duration.zero);
+    states.add(RecordState.pause);
+    states.add(RecordState.record);
+    await Future<void>.delayed(Duration.zero);
+    await service.resumeVoiceRecording();
+    expect(received, [true, false]);
+    expect(platform.resumeCount, 1);
+  });
+
+  test(
+    'saves partial audio after a platform stop without stopping twice',
+    () async {
+      final stops = StreamController<RecordStop>.broadcast();
+      addTearDown(stops.close);
+      final platform = _FakeRecordPlatform(stops: stops.stream);
+      RecordPlatform.instance = platform;
+      final recorder = AudioRecorder();
+      addTearDown(recorder.dispose);
+      final service = LocalChatAttachmentServiceIo(recorder: recorder);
+      final interruptions = service.voiceRecordingInterruptions;
+      final interrupted = interruptions.first;
+      await service.startVoiceRecording();
+      final unowned = File('${tempDirectory.path}/unowned.wav');
+      await unowned.writeAsBytes([7]);
+      if (Platform.isMacOS) {
+        platform.addStreamBytes([1, 2, 3, 4]);
+        await platform.closeAudioStream();
+      } else {
+        final path = platform.outputPath;
+        if (path == null) fail('Expected recording path.');
+        await File(path).writeAsBytes([1, 2, 3, 4]);
+      }
+      stops.add(
+        RecordStop(
+          reason: RecordStopReason.error,
+          path: Platform.isMacOS ? unowned.path : platform.outputPath,
+        ),
+      );
+      expect(await interrupted, isTrue);
+      final attachment = await service.stopVoiceRecording();
+      expect(platform.stopCalled, isFalse);
+      expect(attachment, isNotNull);
+      expect(await File(attachment!.localPath).exists(), isTrue);
+      if (Platform.isMacOS) {
+        final bytes = await File(attachment.localPath).readAsBytes();
+        expect(bytes.sublist(44), [1, 2, 3, 4]);
+        expect(await unowned.readAsBytes(), [7]);
+      }
+      await service.deleteAttachment(attachment.localPath);
+    },
+  );
+
+  test(
+    'saves captured macOS audio when the stream fails and capture stops',
+    () async {
+      if (!Platform.isMacOS) return;
+      final stops = StreamController<RecordStop>.broadcast();
+      addTearDown(stops.close);
+      final platform = _FakeRecordPlatform(stops: stops.stream);
+      RecordPlatform.instance = platform;
+      final recorder = AudioRecorder();
+      addTearDown(recorder.dispose);
+      final service = LocalChatAttachmentServiceIo(recorder: recorder);
+      final interrupted = service.voiceRecordingInterruptions.first;
+      await service.startVoiceRecording();
+      platform.addStreamBytes([1, 2, 3, 4]);
+      await Future<void>.delayed(Duration.zero);
+      platform.addStreamError();
+      await Future<void>.delayed(Duration.zero);
+      stops.add(const RecordStop(reason: RecordStopReason.error));
+      expect(await interrupted, isTrue);
+      final attachment = await service.stopVoiceRecording();
+      expect(platform.stopCalled, isFalse);
+      expect(attachment, isNotNull);
+      final bytes = await File(attachment!.localPath).readAsBytes();
+      expect(bytes.sublist(44), [1, 2, 3, 4]);
+      await service.deleteAttachment(attachment.localPath);
+    },
+  );
+
+  test(
+    'saves partial macOS audio when an interrupted stream stays open',
+    () async {
+      if (!Platform.isMacOS) return;
+      final stops = StreamController<RecordStop>.broadcast();
+      addTearDown(stops.close);
+      final platform = _FakeRecordPlatform(stops: stops.stream);
+      RecordPlatform.instance = platform;
+      final recorder = AudioRecorder();
+      addTearDown(recorder.dispose);
+      final service = LocalChatAttachmentServiceIo(recorder: recorder);
+      final interrupted = service.voiceRecordingInterruptions.first;
+      await service.startVoiceRecording();
+      platform.addStreamBytes([1, 2, 3, 4]);
+      await Future<void>.delayed(Duration.zero);
+      stops.add(const RecordStop(reason: RecordStopReason.error));
+      expect(await interrupted, isTrue);
+      final attachment = await service.stopVoiceRecording();
+      expect(platform.stopCalled, isFalse);
+      expect(attachment, isNotNull);
+      final bytes = await File(attachment!.localPath).readAsBytes();
+      expect(bytes.sublist(44), [1, 2, 3, 4]);
+      await service.deleteAttachment(attachment.localPath);
+    },
+  );
+
+  test('ignores a delayed stop event while recording is active', () async {
+    final stops = StreamController<RecordStop>.broadcast();
+    addTearDown(stops.close);
+    final platform = _FakeRecordPlatform(stops: stops.stream);
+    RecordPlatform.instance = platform;
+    final recorder = AudioRecorder();
+    addTearDown(recorder.dispose);
+    final service = LocalChatAttachmentServiceIo(recorder: recorder);
+    final interruptions = <bool>[];
+    final subscription = service.voiceRecordingInterruptions.listen(
+      interruptions.add,
+    );
+    addTearDown(subscription.cancel);
+    await service.startVoiceRecording();
+    platform.active = true;
+    stops.add(const RecordStop(reason: RecordStopReason.error));
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    expect(interruptions, isEmpty);
+    platform.active = false;
+    await service.cancelVoiceRecording();
+    expect(platform.stopCalled, isTrue);
   });
 
   test('copyIntoAppStorage copies file into draft storage', () async {
@@ -253,6 +394,9 @@ void main() {
         startsWith('${tempDirectory.path}/$namespace/'),
       );
     }
+    await container
+        .read(localChatAttachmentServiceProvider)
+        .cancelVoiceRecording();
   });
 
   test('startVoiceRecording returns when recorder is already active', () async {
@@ -286,6 +430,8 @@ void main() {
 
     await service.startVoiceRecording();
 
+    expect(platform.lastConfig?.audioRouteChange, AudioRouteChangeMode.pause);
+
     if (Platform.isMacOS) {
       platform.addStreamBytes([1, 2, 3, 4]);
     } else {
@@ -301,6 +447,14 @@ void main() {
     if (attachment == null) fail('Expected voice attachment.');
     expect(attachment.displayName, endsWith('.wav'));
     expect(File(attachment.localPath).existsSync(), isTrue);
+    if (Platform.isMacOS) {
+      final bytes = await File(attachment.localPath).readAsBytes();
+      expect(bytes.sublist(44), [1, 2, 3, 4]);
+      final header = ByteData.sublistView(bytes);
+      expect(header.getUint32(4, Endian.little), 40);
+      expect(header.getUint32(40, Endian.little), 4);
+      expect(tempDirectory.listSync().whereType<File>(), isEmpty);
+    }
   });
 
   test('cancelVoiceRecording stops and cleans recording', () async {
@@ -311,6 +465,7 @@ void main() {
     await service.startVoiceRecording();
 
     final outputPath = platform.outputPath;
+    if (Platform.isMacOS) platform.addStreamBytes([1, 2, 3, 4]);
     if (!Platform.isMacOS && outputPath != null) {
       final _ = await File(outputPath).writeAsBytes([1, 2, 3, 4]);
     }
@@ -322,7 +477,59 @@ void main() {
     if (!Platform.isMacOS && outputPath != null) {
       expect(File(outputPath).existsSync(), isFalse);
     }
+    if (Platform.isMacOS) {
+      expect(tempDirectory.listSync().whereType<File>(), isEmpty);
+    }
   });
+
+  test('empty macOS recordings remove their temporary file', () async {
+    final platform = _FakeRecordPlatform();
+    RecordPlatform.instance = platform;
+    final service = LocalChatAttachmentService();
+    await service.startVoiceRecording();
+
+    expect(await service.stopVoiceRecording(), isNull);
+    expect(tempDirectory.listSync().whereType<File>(), isEmpty);
+  }, skip: !Platform.isMacOS);
+
+  test('macOS recorder startup errors remove the temporary file', () async {
+    RecordPlatform.instance = _FakeRecordPlatform(startStreamFails: true);
+    final service = LocalChatAttachmentService();
+
+    await expectLater(service.startVoiceRecording(), throwsStateError);
+    expect(tempDirectory.listSync().whereType<File>(), isEmpty);
+  }, skip: !Platform.isMacOS);
+
+  test('macOS stream errors remove the partial recording', () async {
+    final platform = _FakeRecordPlatform();
+    RecordPlatform.instance = platform;
+    final service = LocalChatAttachmentService();
+    await service.startVoiceRecording();
+    platform.addStreamBytes([1, 2, 3, 4]);
+    platform.addStreamError();
+
+    await expectLater(service.stopVoiceRecording(), throwsStateError);
+    expect(tempDirectory.listSync().whereType<File>(), isEmpty);
+    await service.startVoiceRecording();
+    platform.addStreamBytes([5, 6]);
+    final attachment = await service.stopVoiceRecording();
+    expect(attachment, isNotNull);
+    expect(await File(attachment!.localPath).readAsBytes(), hasLength(46));
+  }, skip: !Platform.isMacOS);
+
+  test('macOS recording enforces the attachment size limit', () async {
+    final platform = _FakeRecordPlatform();
+    RecordPlatform.instance = platform;
+    final service = LocalChatAttachmentService();
+    await service.startVoiceRecording();
+    platform.addStreamBytes(Uint8List(25 * 1024 * 1024));
+
+    await expectLater(
+      service.stopVoiceRecording(),
+      throwsA(isA<ChatAttachmentTooLargeException>()),
+    );
+    expect(tempDirectory.listSync().whereType<File>(), isEmpty);
+  }, skip: !Platform.isMacOS);
 
   test('waitForRecordedFile waits until recorder flushes file', () async {
     final dir = await Directory.systemTemp.createTemp('recording_test_');
@@ -359,10 +566,16 @@ void main() {
 class _FakeRecordPlatform({
   final bool isRecordingValue = false,
   final bool hasPermissionValue = true,
+  final bool startStreamFails = false,
+  final Stream<RecordState>? states,
+  final Stream<RecordStop>? stops,
 }) extends RecordPlatform {
   String? startPath;
   bool startStreamCalled = false;
   bool stopCalled = false;
+  int resumeCount = 0;
+  bool? active;
+  RecordConfig? lastConfig;
   void Function(RecordConfig config)? configChangedHandler;
   StreamController<Uint8List>? _streamController;
 
@@ -377,6 +590,7 @@ class _FakeRecordPlatform({
     RecordConfig config, {
     required String path,
   }) async {
+    lastConfig = config;
     startPath = path;
   }
 
@@ -385,7 +599,9 @@ class _FakeRecordPlatform({
     String recorderId,
     RecordConfig config,
   ) async {
+    lastConfig = config;
     startStreamCalled = true;
+    if (startStreamFails) throw StateError('recording start failed');
 
     final streamController = StreamController<Uint8List>();
     _streamController = streamController;
@@ -395,6 +611,14 @@ class _FakeRecordPlatform({
 
   void addStreamBytes(List<int> bytes) {
     _streamController?.add(Uint8List.fromList(bytes));
+  }
+
+  void addStreamError() {
+    _streamController?.addError(StateError('recording stream failed'));
+  }
+
+  Future<void> closeAudioStream() async {
+    await _streamController?.close();
   }
 
   @override
@@ -409,10 +633,13 @@ class _FakeRecordPlatform({
   Future<void> pause(String recorderId) => Future.value();
 
   @override
-  Future<void> resume(String recorderId) => Future.value();
+  Future<void> resume(String recorderId) async {
+    resumeCount++;
+  }
 
   @override
-  Future<bool> isRecording(String recorderId) async => isRecordingValue;
+  Future<bool> isRecording(String recorderId) async =>
+      active ?? isRecordingValue;
 
   @override
   Future<bool> isPaused(String recorderId) async => false;
@@ -447,8 +674,12 @@ class _FakeRecordPlatform({
 
   @override
   Stream<RecordState> onStateChanged(String recorderId) {
-    return const Stream.empty();
+    return states ?? const Stream.empty();
   }
+
+  @override
+  Stream<RecordStop> onStopped(String recorderId) =>
+      stops ?? const Stream.empty();
 
   @override
   void setOnConfigChanged(

@@ -80,6 +80,13 @@ class LocalChatAttachmentServiceWeb({
     throw UnsupportedError('Voice recording is unsupported on web.');
   }
 
+  Stream<bool> get voiceRecordingPaused => const Stream.empty();
+
+  Stream<bool> get voiceRecordingInterruptions => const Stream.empty();
+
+  Future<void> resumeVoiceRecording() =>
+      Future.error(UnsupportedError('Voice recording is unsupported on web.'));
+
   Future<MessageAttachmentToCreate?> stopVoiceRecording() async => null;
 
   Future<void> cancelVoiceRecording() => Future.value();

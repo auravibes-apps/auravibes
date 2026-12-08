@@ -152,6 +152,15 @@ class _MediaDraftAttachmentService(
   final File draftFile,
   final File recordingFile,
 ) implements LocalChatAttachmentService {
+  @override
+  Stream<bool> get voiceRecordingPaused => const Stream.empty();
+
+  @override
+  Stream<bool> get voiceRecordingInterruptions => const Stream.empty();
+
+  @override
+  Future<void> resumeVoiceRecording() async {}
+
   final String storageNamespace = 'test';
 
   bool recordingActive = false;
