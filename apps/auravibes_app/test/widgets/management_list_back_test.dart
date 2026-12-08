@@ -38,7 +38,9 @@ void main() {
           child: Router.withConfig(config: router),
           overrides: [
             allWorkspacesProvider.overrideWith((_) => Stream.value(const [])),
-            cloudAccountsProvider.overrideWith((_) => Future.value(const [])),
+            cloudAccountsProvider.overrideWith(
+              (_) => Future.syncValue(const []),
+            ),
           ],
         ),
       ),

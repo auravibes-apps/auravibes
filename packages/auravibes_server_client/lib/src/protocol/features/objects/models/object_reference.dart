@@ -71,7 +71,7 @@ abstract class ObjectReference
     int? objectId,
     int? messageId,
     DateTime? createdAt,
-    DateTime? deletedAt,
+    DateTime? deletedAt = const _isc.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -134,7 +134,7 @@ class _ObjectReferenceImpl extends ObjectReference {
     int? objectId,
     int? messageId,
     DateTime? createdAt,
-    Object? deletedAt = _Undefined,
+    DateTime? deletedAt = const _isc.$UndefinedDateTime(),
   }) {
     return ObjectReference(
       id: id is int? ? id : this.id,
@@ -142,7 +142,9 @@ class _ObjectReferenceImpl extends ObjectReference {
       objectId: objectId ?? this.objectId,
       messageId: messageId ?? this.messageId,
       createdAt: createdAt ?? this.createdAt,
-      deletedAt: deletedAt is DateTime? ? deletedAt : this.deletedAt,
+      deletedAt: deletedAt is _isc.UndefinedSentinel
+          ? this.deletedAt
+          : deletedAt,
     );
   }
 }

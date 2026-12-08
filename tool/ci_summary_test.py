@@ -262,7 +262,7 @@ class CiSummaryTest(unittest.TestCase):
             "\n  platform-builds:", 1
         )[0]
         self.assertIn("run_ci_selector_checks == 'true'", selector_lane)
-        self.assertIn("uses: $/.github/actions/setup-workspace", selector_lane)
+        self.assertIn("uses: ./.github/actions/setup-workspace", selector_lane)
         analysis_step = selector_lane.split(
             "      - name: Analyze changed test selector\n", 1
         )[1].split("\n      - name: Test changed test selector", 1)[0]

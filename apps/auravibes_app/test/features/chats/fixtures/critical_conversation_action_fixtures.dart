@@ -203,6 +203,15 @@ class CriticalConversationAttachmentService
   String get storageNamespace => 'issue-954-fixture';
 
   @override
+  Stream<bool> get voiceRecordingPaused => const Stream.empty();
+
+  @override
+  Stream<bool> get voiceRecordingInterruptions => const Stream.empty();
+
+  @override
+  Future<void> resumeVoiceRecording() => Future.value();
+
+  @override
   Future<MessageAttachmentToCreate> copyIntoAppStorage(
     String sourcePath, {
     String? displayName,

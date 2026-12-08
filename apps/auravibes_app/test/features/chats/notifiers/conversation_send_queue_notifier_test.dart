@@ -457,6 +457,15 @@ class _FakeLocalChatAttachmentService implements LocalChatAttachmentService {
   final deletedPaths = <String>[];
 
   @override
+  Stream<bool> get voiceRecordingPaused => const Stream.empty();
+
+  @override
+  Stream<bool> get voiceRecordingInterruptions => const Stream.empty();
+
+  @override
+  Future<void> resumeVoiceRecording() => Future.value();
+
+  @override
   Future<void> deleteAttachment(String localPath) {
     deletedPaths.add(localPath);
 

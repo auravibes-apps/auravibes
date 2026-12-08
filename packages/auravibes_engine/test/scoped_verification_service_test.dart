@@ -344,14 +344,14 @@ final class _Runner
   @override
   Future<ScopedVerificationCapabilities> capabilities() async {
     calls.add('capabilities');
-    return await (capabilityResult ?? Future.value(capability));
+    return await (capabilityResult ?? Future.syncValue(capability));
   }
 
   @override
   Future<ScopedVerificationJob> start(ScopedVerificationRequest request) async {
     calls.add('start');
     if (startFailure case final StateError failure) throw failure;
-    return await (startResult ?? Future.value(reply ?? job()));
+    return await (startResult ?? Future.syncValue(reply ?? job()));
   }
 
   @override
@@ -366,7 +366,7 @@ final class _Runner
     calls.add('cancel');
     cancelledOperations.add(operationId);
     return await (cancelResult ??
-        Future.value(job(state: .cancelled, exitCodes: const {})));
+        Future.syncValue(job(state: .cancelled, exitCodes: const {})));
   }
 }
 

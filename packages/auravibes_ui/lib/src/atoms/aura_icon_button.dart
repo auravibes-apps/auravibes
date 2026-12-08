@@ -4,6 +4,8 @@ import 'package:auravibes_ui/src/atoms/aura_tooltip.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
 import 'package:auravibes_ui/src/tokens/design_tokens.dart'
     show AuraBorderRadius, AuraTint, DesignColors;
+// Retain Material; ponytail: Remove after UI decoupling.
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart';
 
 typedef _AuraIconButtonValues = ({
@@ -88,6 +90,7 @@ class AuraIconButton extends StatelessWidget {
   final String? semanticLabel;
 
   /// The tooltip message to display when the button is long-pressed.
+  /// It also appears on hover and keyboard focus.
   final String? tooltip;
 
   /// Returns the outer button size for [size].

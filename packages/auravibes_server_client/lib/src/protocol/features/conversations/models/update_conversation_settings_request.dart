@@ -80,7 +80,7 @@ abstract class UpdateConversationSettingsRequest
     int? expectedProjectionRevision,
     String? modelId,
     String? agentId,
-    List<String>? a2uiSupportedComponents,
+    List<String>? a2uiSupportedComponents = const _isc.$UndefinedList<String>(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -151,7 +151,7 @@ class _UpdateConversationSettingsRequestImpl
     int? expectedProjectionRevision,
     Object? modelId = _Undefined,
     Object? agentId = _Undefined,
-    Object? a2uiSupportedComponents = _Undefined,
+    List<String>? a2uiSupportedComponents = const _isc.$UndefinedList<String>(),
   }) {
     return UpdateConversationSettingsRequest(
       workspaceId: workspaceId ?? this.workspaceId,
@@ -161,9 +161,9 @@ class _UpdateConversationSettingsRequestImpl
           expectedProjectionRevision ?? this.expectedProjectionRevision,
       modelId: modelId is String? ? modelId : this.modelId,
       agentId: agentId is String? ? agentId : this.agentId,
-      a2uiSupportedComponents: a2uiSupportedComponents is List<String>?
-          ? a2uiSupportedComponents
-          : this.a2uiSupportedComponents?.map((e0) => e0).toList(),
+      a2uiSupportedComponents: a2uiSupportedComponents is _isc.UndefinedSentinel
+          ? this.a2uiSupportedComponents?.map((e0) => e0).toList()
+          : a2uiSupportedComponents,
     );
   }
 }

@@ -96,7 +96,7 @@ abstract class WorkspaceResource
     int? revision,
     DateTime? createdAt,
     DateTime? updatedAt,
-    DateTime? deletedAt,
+    DateTime? deletedAt = const _isc.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -174,7 +174,7 @@ class _WorkspaceResourceImpl extends WorkspaceResource {
     int? revision,
     DateTime? createdAt,
     DateTime? updatedAt,
-    Object? deletedAt = _Undefined,
+    DateTime? deletedAt = const _isc.$UndefinedDateTime(),
   }) {
     return WorkspaceResource(
       id: id is int? ? id : this.id,
@@ -185,7 +185,9 @@ class _WorkspaceResourceImpl extends WorkspaceResource {
       revision: revision ?? this.revision,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      deletedAt: deletedAt is DateTime? ? deletedAt : this.deletedAt,
+      deletedAt: deletedAt is _isc.UndefinedSentinel
+          ? this.deletedAt
+          : deletedAt,
     );
   }
 }

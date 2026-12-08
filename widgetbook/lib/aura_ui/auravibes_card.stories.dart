@@ -148,7 +148,7 @@ class const _CardContent({required final _CardPreviewData data})
     children: [
       AuraText(child: Text(data.title), style: .heading6),
       const SizedBox(height: 8),
-      AuraText(child: Text(data.description), style: .body),
+      AuraText(child: Text(data.description)),
     ],
   );
 }

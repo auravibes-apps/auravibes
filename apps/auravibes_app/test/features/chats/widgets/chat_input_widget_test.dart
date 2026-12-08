@@ -24,8 +24,6 @@ import 'package:file_picker/file_picker.dart' as fp;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_file_drop/flutter_file_drop.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'
-    as sdk_localizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image_picker_platform_interface/image_picker_platform_interface.dart';
 import 'package:material_ui/material_ui.dart';
@@ -228,7 +226,7 @@ void main() {
               locale: context.locale,
               localizationsDelegates: [
                 ...GlobalMaterialLocalizations.delegates,
-                sdk_localizations.GlobalMaterialLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
                 ...context.localizationDelegates,
               ],
               supportedLocales: context.supportedLocales,
@@ -318,9 +316,18 @@ void main() {
       expect(focus.descendants.any((node) => node.hasPrimaryFocus), isTrue);
       final _ = await tester.sendKeyEvent(.space);
       final _ = await tester.pumpAndSettle();
+      expect(tester.widget<AuraPopupMenu>(popup).controller.isShowing, isTrue);
       final _ = await tester.sendKeyEvent(.escape);
       final _ = await tester.pumpAndSettle();
-      expect(find.text('Default'), findsOneWidget);
+      expect(tester.widget<AuraPopupMenu>(popup).controller.isShowing, isTrue);
+      final _ = await tester.sendKeyEvent(.escape);
+      final _ = await tester.pumpAndSettle();
+      expect(tester.widget<AuraPopupMenu>(popup).controller.isShowing, isFalse);
+      expect(
+        find.descendant(of: control, matching: find.text('Default')),
+        findsOneWidget,
+      );
+      expect(find.text('Allow all'), findsNothing);
       expect(focus.hasFocus, isTrue);
       final _ = await tester.sendKeyEvent(.enter);
       final _ = await tester.pumpAndSettle();
@@ -575,6 +582,271 @@ void main() {
       recordingText.style?.fontFeatures,
       contains(const FontFeature.tabularFigures()),
     );
+  });
+
+  testWidgets('pauses the timer and resumes after input interruption', (
+    tester,
+  ) async {
+    if (kIsWeb) return;
+    const attachment = MessageAttachmentToCreate(
+      localPath: '/tmp/recording.wav',
+      fileName: 'recording.wav',
+      displayName: 'recording.wav',
+      mimeType: 'audio/wav',
+      modality: .audio,
+      sizeBytes: 1024,
+    );
+    final states = StreamController<bool>.broadcast();
+    addTearDown(states.close);
+    final service = _FakeLocalChatAttachmentService(
+      attachment,
+      recordingResult: attachment,
+      recordingStates: states.stream,
+    );
+    final _ = await pumpAndInit(
+      tester,
+      buildSubject(
+        modalitiesInput: const ['audio'],
+        attachmentService: service,
+        onSendMessage: (_) => Future.value(),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('chat_voice_button')));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 2));
+    states.add(true);
+    await tester.pump();
+    await tester.pump();
+    expect(
+      find.text('Recording paused 00:02 / 02:00'),
+      findsOneWidget,
+      reason: tester
+          .widgetList<Text>(find.byType(Text))
+          .map((text) => text.data)
+          .join(' | '),
+    );
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.text('Recording paused 00:02 / 02:00'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('chat_voice_resume_button')),
+    );
+    await tester.pump();
+    expect(service.resumeCount, 1);
+    states.add(false);
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Recording 00:03 / 02:00'), findsOneWidget);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('chat_voice_stop_button')),
+    );
+    final _ = await tester.pumpAndSettle();
+    expect(service.stopCount, 1);
+    expect(find.text('recording.wav'), findsOneWidget);
+  });
+
+  testWidgets('keeps partial audio when stop races a paused input', (
+    tester,
+  ) async {
+    if (kIsWeb) return;
+    const attachment = MessageAttachmentToCreate(
+      localPath: '/tmp/recording.wav',
+      fileName: 'recording.wav',
+      displayName: 'recording.wav',
+      mimeType: 'audio/wav',
+      modality: .audio,
+      sizeBytes: 1024,
+    );
+    final states = StreamController<bool>.broadcast();
+    addTearDown(states.close);
+    final stopped = Completer<MessageAttachmentToCreate?>();
+    final resumed = Completer<void>();
+    final service = _FakeLocalChatAttachmentService(
+      attachment,
+      stopCompleter: stopped,
+      recordingStates: states.stream,
+      resumeCompleter: resumed,
+    );
+    final _ = await pumpAndInit(
+      tester,
+      buildSubject(
+        modalitiesInput: const ['audio'],
+        attachmentService: service,
+        onSendMessage: (_) => Future.value(),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('chat_voice_button')));
+    await tester.pump();
+    states.add(true);
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('chat_voice_resume_button')),
+    );
+    await tester.pump();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('chat_voice_stop_button')),
+    );
+    await tester.pump();
+    states.add(false);
+    await tester.pump();
+    await tester.pump();
+    expect(service.stopCount, 1);
+    expect(
+      find.byKey(const ValueKey<String>('chat_voice_resume_button')),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byKey(const ValueKey<String>('chat_voice_resume_button')),
+    );
+    await tester.pump();
+    expect(service.resumeCount, 1);
+    resumed.complete();
+    await tester.pump();
+    stopped.complete(attachment);
+    final _ = await tester.pumpAndSettle();
+    expect(service.resumeCount, 1);
+    expect(find.text('recording.wav'), findsOneWidget);
+  });
+
+  testWidgets('handles recording state errors and cancels on disposal', (
+    tester,
+  ) async {
+    if (kIsWeb) return;
+    const attachment = MessageAttachmentToCreate(
+      localPath: '/tmp/recording.wav',
+      fileName: 'recording.wav',
+      displayName: 'recording.wav',
+      mimeType: 'audio/wav',
+      modality: .audio,
+      sizeBytes: 1024,
+    );
+    final states = StreamController<bool>.broadcast();
+    addTearDown(states.close);
+    final interruptions = StreamController<bool>.broadcast();
+    addTearDown(interruptions.close);
+    final service = _FakeLocalChatAttachmentService(
+      attachment,
+      recordingStates: states.stream,
+      recordingInterruptions: interruptions.stream,
+    );
+    final _ = await pumpAndInit(
+      tester,
+      buildSubject(
+        modalitiesInput: const ['audio'],
+        attachmentService: service,
+        onSendMessage: (_) => Future.value(),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('chat_voice_button')));
+    await tester.pump();
+    states.addError(StateError('state unavailable'));
+    interruptions.addError(StateError('stop state unavailable'));
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump();
+    expect(service.cancelCount, 1);
+    expect(states.hasListener, isFalse);
+    expect(interruptions.hasListener, isFalse);
+  });
+
+  testWidgets('cancel wins when recording resume is in flight', (tester) async {
+    if (kIsWeb) return;
+    const attachment = MessageAttachmentToCreate(
+      localPath: '/tmp/recording.wav',
+      fileName: 'recording.wav',
+      displayName: 'recording.wav',
+      mimeType: 'audio/wav',
+      modality: .audio,
+      sizeBytes: 1024,
+    );
+    final states = StreamController<bool>.broadcast();
+    addTearDown(states.close);
+    final resumed = Completer<void>();
+    final canceled = Completer<void>();
+    final service = _FakeLocalChatAttachmentService(
+      attachment,
+      recordingStates: states.stream,
+      resumeCompleter: resumed,
+      cancelCompleter: canceled,
+    );
+    final _ = await pumpAndInit(
+      tester,
+      buildSubject(
+        modalitiesInput: const ['audio'],
+        attachmentService: service,
+        onSendMessage: (_) => Future.value(),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('chat_voice_button')));
+    await tester.pump();
+    states.add(true);
+    await tester.pump();
+    await tester.pump();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('chat_voice_resume_button')),
+    );
+    await tester.pump();
+    await tester.tap(
+      find.byKey(const ValueKey<String>('chat_voice_cancel_button')),
+    );
+    await tester.pump();
+    states.add(false);
+    resumed.complete();
+    await tester.pump();
+    await tester.pump();
+    expect(service.resumeCount, 1);
+    expect(service.cancelCount, 1);
+    expect(service.stopCount, 0);
+    canceled.complete();
+    final _ = await tester.pumpAndSettle();
+    expect(find.text('recording.wav'), findsNothing);
+  });
+
+  testWidgets('saves interrupted audio once when manual stop races', (
+    tester,
+  ) async {
+    if (kIsWeb) return;
+    const attachment = MessageAttachmentToCreate(
+      localPath: '/tmp/recording.wav',
+      fileName: 'recording.wav',
+      displayName: 'recording.wav',
+      mimeType: 'audio/wav',
+      modality: .audio,
+      sizeBytes: 1024,
+    );
+    final interruptions = StreamController<bool>.broadcast();
+    addTearDown(interruptions.close);
+    final stopped = Completer<MessageAttachmentToCreate?>();
+    final service = _FakeLocalChatAttachmentService(
+      attachment,
+      stopCompleter: stopped,
+      recordingInterruptions: interruptions.stream,
+    );
+    final _ = await pumpAndInit(
+      tester,
+      buildSubject(
+        modalitiesInput: const ['audio'],
+        attachmentService: service,
+        onSendMessage: (_) => Future.value(),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('chat_voice_button')));
+    await tester.pump();
+    interruptions.add(true);
+    await tester.pump();
+    await tester.pump();
+    expect(service.stopCount, 1);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('chat_voice_stop_button')),
+    );
+    interruptions.add(true);
+    await tester.pump();
+    expect(service.stopCount, 1);
+    stopped.complete(attachment);
+    final _ = await tester.pumpAndSettle();
+    expect(find.text('recording.wav'), findsOneWidget);
   });
 
   testWidgets('keeps conversation text and attachment across navigation', (
@@ -2778,6 +3050,10 @@ class _FakeLocalChatAttachmentService(
   final Exception? startError,
   final MessageAttachmentToCreate? recordingResult,
   final Completer<MessageAttachmentToCreate?>? stopCompleter,
+  final Stream<bool>? recordingStates,
+  final Stream<bool>? recordingInterruptions,
+  final Completer<void>? resumeCompleter,
+  final Completer<void>? cancelCompleter,
 }) implements LocalChatAttachmentService {
   final String storageNamespace = 'test';
   final deletedPaths = <String>[];
@@ -2787,6 +3063,21 @@ class _FakeLocalChatAttachmentService(
   int startCount = 0;
   int stopCount = 0;
   int cancelCount = 0;
+  int resumeCount = 0;
+
+  @override
+  Stream<bool> get voiceRecordingPaused =>
+      recordingStates ?? const Stream.empty();
+
+  @override
+  Stream<bool> get voiceRecordingInterruptions =>
+      recordingInterruptions ?? const Stream.empty();
+
+  @override
+  Future<void> resumeVoiceRecording() async {
+    resumeCount++;
+    await resumeCompleter?.future;
+  }
 
   @override
   Future<MessageAttachmentToCreate> copyIntoAppStorage(
@@ -2836,7 +3127,7 @@ class _FakeLocalChatAttachmentService(
     stopCount++;
     if (stopCompleter case final completer?) return completer.future;
 
-    return Future.value(recordingResult);
+    return Future.syncValue(recordingResult);
   }
 
   @override
@@ -2858,6 +3149,7 @@ class _FakeLocalChatAttachmentService(
   @override
   Future<void> cancelVoiceRecording() async {
     cancelCount++;
+    await cancelCompleter?.future;
   }
 }
 

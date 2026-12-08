@@ -36,6 +36,9 @@ credentials file.
 The Serverpod process serves signed object requests at `/objects/...` and
 stores registration and operation state in PostgreSQL schema `object_gateway`.
 Apply the `object-gateway` Serverpod migration before enabling the route.
+After creating a Serverpod migration, run `fvm dart run melos run
+generate:serverpod` from the repository root. It preserves the gateway schema
+in the latest fresh-database definition.
 
 Set these server secrets and settings:
 

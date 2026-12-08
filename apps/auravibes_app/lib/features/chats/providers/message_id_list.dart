@@ -1146,7 +1146,7 @@ Future<List<MessageEntity>> _loadInactiveChildMessages(
   Ref ref,
   List<String> childIds,
 ) => childIds.isEmpty
-    ? Future.value(const <MessageEntity>[])
+    ? Future.syncValue(const <MessageEntity>[])
     : ref
           .watch(messageRepositoryProvider)
           .getLatestAssistantMessagesByConversations(childIds);

@@ -76,7 +76,7 @@ void main() {
         }
         body.add(_sseEvent('response.output_text.delta', {'delta': 'first'}));
 
-        return .value(http.StreamedResponse(body.stream, 200));
+        return .syncValue(http.StreamedResponse(body.stream, 200));
       });
       final ai = _genkitWithClient();
       final chunks = <Object?>[];

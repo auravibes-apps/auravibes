@@ -82,7 +82,7 @@ abstract class RecurringWorkerSchedule
     DateTime? nextRunAt,
     String? runToken,
     int? leaderFencingToken,
-    DateTime? runLeaseExpiresAt,
+    DateTime? runLeaseExpiresAt = const _isc.$UndefinedDateTime(),
     DateTime? updatedAt,
   });
   @override
@@ -152,7 +152,7 @@ class _RecurringWorkerScheduleImpl extends RecurringWorkerSchedule {
     DateTime? nextRunAt,
     Object? runToken = _Undefined,
     Object? leaderFencingToken = _Undefined,
-    Object? runLeaseExpiresAt = _Undefined,
+    DateTime? runLeaseExpiresAt = const _isc.$UndefinedDateTime(),
     DateTime? updatedAt,
   }) {
     return RecurringWorkerSchedule(
@@ -163,9 +163,9 @@ class _RecurringWorkerScheduleImpl extends RecurringWorkerSchedule {
       leaderFencingToken: leaderFencingToken is int?
           ? leaderFencingToken
           : this.leaderFencingToken,
-      runLeaseExpiresAt: runLeaseExpiresAt is DateTime?
-          ? runLeaseExpiresAt
-          : this.runLeaseExpiresAt,
+      runLeaseExpiresAt: runLeaseExpiresAt is _isc.UndefinedSentinel
+          ? this.runLeaseExpiresAt
+          : runLeaseExpiresAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }

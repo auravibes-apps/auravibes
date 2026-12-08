@@ -1,7 +1,7 @@
 name: auravibes_workspace
 publish_to: none
 environment:
-  sdk: ^3.13.0
+  sdk: ^3.14.0
 
 workspace:
   - apps/auravibes_app
@@ -12,32 +12,32 @@ workspace:
   - widgetbook
 
 dev_dependencies:
-  analyzer: ^14.0.0
-  auravibes_app: ^0.0.4
-  dart_code_linter: ^4.4.3
-  dependency_validator: ^5.0.5
+  analyzer: ^14.7.0
+  auravibes_app: ^0.0.6
+  dart_code_linter: ^4.4.5
+  dependency_validator: ^5.1.1
   flutter_test:
     sdk: flutter
   import_sorter: ^5.0.0-releasecandidate.1
   marionette_cli: ^0.7.0
   marionette_mcp: 0.7.0
-  melos: ^8.7.0
+  melos: ^8.10.2
   path: ^1.9.1
-  riverpod_lint: ^3.1.9
-  sqlite3: ^3.5.2
+  riverpod_lint: ^3.2.0
+  sqlite3: ^3.9.3
   test: ^1.32.0
-  very_good_analysis: ^11.0.0
-  vm_service: ^15.3.0
+  very_good_analysis: ^11.1.0
+  vm_service: ^15.4.0
 
 dependency_overrides:
-  # melos 8 needs cli_util ^0.5.0; flutter_launcher_icons 0.14.4 pins ^0.4.1 (no newer release).
-  # 0.5.0 only deprecates applicationConfigHome (still present), safe override.
-  cli_util: ^0.5.0
+  # coverage needs cli_util ^0.6.0; flutter_launcher_icons 0.14.4 pins ^0.4.1.
+  # The icon generator uses cli_logging, which remains available in 0.6.2.
+  cli_util: ^0.6.2
+  # ponytail: device_preview 3.0.0 lacks Flutter 3.50 support; remove when fixed upstream.
+  device_preview:
+    path: tool/vendor/device_preview
   # ponytail: drift_dev 2.34.5 needs sqlparser ^0.45; Serverpod beta.0 still caps ^0.44.3. Remove when Serverpod raises its constraint.
   sqlparser: 0.45.0
-  # Flutter 3.47.4 pins test_api 0.7.12; test 1.32.0 requires 0.7.14.
-  # Keep override until Flutter updates its flutter_test pin.
-  test_api: 0.7.14
   # ponytail: aws_client 0.10.0 needs xml 7; easy_localization_loader uses stable DOM APIs. Remove when its constraint allows xml 7.
   xml: ^7.0.0
 
@@ -52,7 +52,7 @@ melos:
     bootstrap:
       runPubGetInParallel: true
       environment:
-        sdk: ^3.13.0
+        sdk: ^3.14.0
   scripts:
     analyze:
       run: dart run tool/run_quiet.dart -- dart analyze --fatal-infos --fatal-warnings
@@ -133,6 +133,15 @@ melos:
         dirExists: test
       description: Run tests with coverage and emit package LCOV reports
 
+    test:coverage:web:smoke:
+      exec: >-
+        dart run coverage:test_with_coverage --platform chrome
+        --test test/conversation_title_test.dart
+        --out="$MELOS_ROOT_PATH/build/web_coverage/auravibes_engine"
+      packageFilters:
+        scope: auravibes_engine
+      description: Run the engine Chrome coverage smoke test separately from VM coverage
+
     test:ci:
       exec: |
         if [ -f test/integration/test_tools/serverpod_test_tools.dart ]; then
@@ -165,6 +174,7 @@ melos:
         cd apps/auravibes_server
         dart ../../tool/run_quiet.dart -- serverpod generate --force || exit $?
         cd ../..
+        python3 tool/sync_object_gateway_schema.py || exit $?
         # ponytail: Serverpod beta output differs by platform; remove when upstream generation is deterministic.
         find apps/auravibes_server/lib/src/generated \
           apps/auravibes_server/test/integration/test_tools/serverpod_test_tools.dart \

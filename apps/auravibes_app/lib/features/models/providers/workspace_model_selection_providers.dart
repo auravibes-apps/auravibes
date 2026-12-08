@@ -46,7 +46,10 @@ Future<WorkspaceModelSelectionWithConnectionEntity?> _resolveSelectedModel(
       : selectedModel;
   if (resolvedSelection == null) return null;
 
-  return await _resolveCatalogCapabilities(.value(resolvedSelection), catalog);
+  return await _resolveCatalogCapabilities(
+    .syncValue(resolvedSelection),
+    catalog,
+  );
 }
 
 Future<WorkspaceModelSelectionWithConnectionEntity> _resolveCatalogCapabilities(

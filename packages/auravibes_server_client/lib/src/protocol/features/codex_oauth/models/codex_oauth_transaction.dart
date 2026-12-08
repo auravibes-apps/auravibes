@@ -126,7 +126,7 @@ abstract class CodexOAuthTransaction
     _idt.ByteData? verifierAuthenticationTag,
     String? redirectUri,
     DateTime? expiresAt,
-    DateTime? consumedAt,
+    DateTime? consumedAt = const _isc.$UndefinedDateTime(),
     DateTime? createdAt,
   });
   @override
@@ -224,7 +224,7 @@ class _CodexOAuthTransactionImpl extends CodexOAuthTransaction {
     _idt.ByteData? verifierAuthenticationTag,
     String? redirectUri,
     DateTime? expiresAt,
-    Object? consumedAt = _Undefined,
+    DateTime? consumedAt = const _isc.$UndefinedDateTime(),
     DateTime? createdAt,
   }) {
     return CodexOAuthTransaction(
@@ -240,7 +240,9 @@ class _CodexOAuthTransactionImpl extends CodexOAuthTransaction {
           verifierAuthenticationTag ?? this.verifierAuthenticationTag.clone(),
       redirectUri: redirectUri ?? this.redirectUri,
       expiresAt: expiresAt ?? this.expiresAt,
-      consumedAt: consumedAt is DateTime? ? consumedAt : this.consumedAt,
+      consumedAt: consumedAt is _isc.UndefinedSentinel
+          ? this.consumedAt
+          : consumedAt,
       createdAt: createdAt ?? this.createdAt,
     );
   }

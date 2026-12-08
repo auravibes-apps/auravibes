@@ -85,7 +85,7 @@ Future<agent.ToolCatalog<ResolvedTool>> _catalog(
   _ToolResolutionRequest request,
   ConversationEntity? conversation,
 ) => conversation == null
-    ? Future.value(agent.buildToolCatalog<ResolvedTool>([]))
+    ? Future.syncValue(agent.buildToolCatalog<ResolvedTool>([]))
     : _conversationCatalog(request, conversation);
 
 Future<agent.ToolCatalog<ResolvedTool>> _conversationCatalog(

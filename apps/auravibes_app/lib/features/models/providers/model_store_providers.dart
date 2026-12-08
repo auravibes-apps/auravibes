@@ -71,7 +71,7 @@ Future<ModelConnectionStore> _connectionStore(
 Future<ModelSelectionStore> _selectionStore(Ref ref, String workspaceId) async {
   final gateway = await _cloudGateway(ref, workspaceId);
 
-  return await Future.value(
+  return await Future.syncValue(
     gateway == null
         ? _LocalModelSelectionStore(
             ref.watch(workspaceModelSelectionRepositoryProvider),

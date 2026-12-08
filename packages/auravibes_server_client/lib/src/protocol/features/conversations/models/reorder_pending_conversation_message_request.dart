@@ -80,7 +80,7 @@ abstract class ReorderPendingConversationMessageRequest
     int? expectedProjectionRevision,
     String? messageId,
     String? beforeMessageId,
-    List<String>? a2uiSupportedComponents,
+    List<String>? a2uiSupportedComponents = const _isc.$UndefinedList<String>(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -151,7 +151,7 @@ class _ReorderPendingConversationMessageRequestImpl
     int? expectedProjectionRevision,
     String? messageId,
     Object? beforeMessageId = _Undefined,
-    Object? a2uiSupportedComponents = _Undefined,
+    List<String>? a2uiSupportedComponents = const _isc.$UndefinedList<String>(),
   }) {
     return ReorderPendingConversationMessageRequest(
       workspaceId: workspaceId ?? this.workspaceId,
@@ -163,9 +163,9 @@ class _ReorderPendingConversationMessageRequestImpl
       beforeMessageId: beforeMessageId is String?
           ? beforeMessageId
           : this.beforeMessageId,
-      a2uiSupportedComponents: a2uiSupportedComponents is List<String>?
-          ? a2uiSupportedComponents
-          : this.a2uiSupportedComponents?.map((e0) => e0).toList(),
+      a2uiSupportedComponents: a2uiSupportedComponents is _isc.UndefinedSentinel
+          ? this.a2uiSupportedComponents?.map((e0) => e0).toList()
+          : a2uiSupportedComponents,
     );
   }
 }

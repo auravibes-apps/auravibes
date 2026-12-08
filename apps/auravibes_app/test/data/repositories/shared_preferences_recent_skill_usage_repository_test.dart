@@ -18,7 +18,7 @@ void main() {
       isTrue,
     );
     final repository = SharedPreferencesRecentSkillRepository(
-      .value(preferences),
+      .syncValue(preferences),
     );
 
     expect(await repository.readRecentSkillSlugs('workspace-1'), [
@@ -42,7 +42,7 @@ void main() {
     () async {
       final preferences = await SharedPreferences.getInstance();
       final repository = SharedPreferencesRecentSkillRepository(
-        .value(preferences),
+        .syncValue(preferences),
       );
       await repository.recordUseNow(
         workspaceId: 'workspace-1',
@@ -54,7 +54,7 @@ void main() {
       );
 
       final restartedRepository = SharedPreferencesRecentSkillRepository(
-        .value(await SharedPreferences.getInstance()),
+        .syncValue(await SharedPreferences.getInstance()),
       );
 
       expect(await restartedRepository.readRecentSkillSlugs('workspace-1'), [
@@ -73,10 +73,10 @@ void main() {
   test('keeps environment namespaces separate', () async {
     final preferences = await SharedPreferences.getInstance();
     final defaultRepository = SharedPreferencesRecentSkillRepository(
-      .value(preferences),
+      .syncValue(preferences),
     );
     final isolatedRepository = SharedPreferencesRecentSkillRepository(
-      .value(preferences),
+      .syncValue(preferences),
       storageNamespace: 'auravibes_app_test',
     );
     await defaultRepository.recordUseNow(

@@ -120,7 +120,7 @@ void main() {
         executor: .new(
           const ResolveConnectorRequestTemplate(),
           (_) => CancelableOperation.fromFuture(
-            .value(
+            .syncValue(
               const UrlResponse(
                 statusCode: 201,
                 body: 'created after upgrade',
@@ -169,7 +169,7 @@ void main() {
           effects++;
 
           return CancelableOperation.fromFuture(
-            .value(
+            .syncValue(
               const UrlResponse(
                 statusCode: 201,
                 body: 'provider response',

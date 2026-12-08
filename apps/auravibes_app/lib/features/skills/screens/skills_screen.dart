@@ -451,7 +451,7 @@ List<WorkspaceSkill>? _loadedSkills(
   AsyncValue<List<WorkspaceSkill>> skillsAsync,
 ) => switch (skillsAsync) {
   AsyncData(:final value) => value,
-  AsyncLoading(value: final value, hasValue: true) => value,
+  AsyncLoading(:final value, hasValue: true) => value,
   AsyncLoading() => null,
   AsyncError() => null,
 };

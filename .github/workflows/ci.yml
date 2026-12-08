@@ -666,7 +666,7 @@ jobs:
 
       - name: Set up Flutter workspace for selector checks
         if: ${{ needs.change.outputs.run_ci_selector_checks == 'true' }}
-        uses: $/.github/actions/setup-workspace
+        uses: ./.github/actions/setup-workspace
 
       - name: Analyze changed test selector
         if: ${{ needs.change.outputs.run_ci_selector_checks == 'true' }}
@@ -862,8 +862,30 @@ jobs:
           path: .ux-current-main
           persist-credentials: false
 
-      - name: Capture current-main workspace File baseline
+      - name: Read baseline Flutter version
+        id: workspace_capacity_baseline_flutter
         if: ${{ always() && github.event_name == 'pull_request' && matrix.package == 'apps/auravibes_app' && matrix.shardIndex == 0 && steps.workspace_capacity_baseline_checkout.outcome == 'success' }}
+        shell: bash
+        run: |
+          version="$(python3 -c 'import json; print(json.load(open(".ux-current-main/.fvmrc"))["flutter"])')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$version" =~ (\.pre$|\.dev\.|-beta\.) ]]; then
+            echo "channel=beta" >> "$GITHUB_OUTPUT"
+          else
+            echo "channel=stable" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install baseline Flutter
+        id: workspace_capacity_baseline_flutter_setup
+        if: ${{ always() && steps.workspace_capacity_baseline_flutter.outcome == 'success' }}
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ steps.workspace_capacity_baseline_flutter.outputs.version }}
+          channel: ${{ steps.workspace_capacity_baseline_flutter.outputs.channel }}
+          cache: true
+
+      - name: Capture current-main workspace File baseline
+        if: ${{ always() && github.event_name == 'pull_request' && matrix.package == 'apps/auravibes_app' && matrix.shardIndex == 0 && steps.workspace_capacity_baseline_checkout.outcome == 'success' && steps.workspace_capacity_baseline_flutter_setup.outcome == 'success' }}
         working-directory: .ux-current-main
         shell: bash
         env:

@@ -140,7 +140,7 @@ Future<List<WorkspaceModelSelectionTable>> _workspaceModelSelections(
   AppDatabase database,
   List<String> connectionIds,
 ) {
-  if (connectionIds.isEmpty) return Future.value([]);
+  if (connectionIds.isEmpty) return Future.syncValue([]);
 
   return (database.select(
     database.workspaceModelSelections,

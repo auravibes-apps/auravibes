@@ -73,7 +73,7 @@ abstract class RemovePendingConversationMessageRequest
     String? conversationId,
     int? expectedProjectionRevision,
     String? messageId,
-    List<String>? a2uiSupportedComponents,
+    List<String>? a2uiSupportedComponents = const _is.$UndefinedList<String>(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -109,8 +109,6 @@ abstract class RemovePendingConversationMessageRequest
   }
 }
 
-class _Undefined {}
-
 class _RemovePendingConversationMessageRequestImpl
     extends RemovePendingConversationMessageRequest {
   _RemovePendingConversationMessageRequestImpl({
@@ -139,7 +137,7 @@ class _RemovePendingConversationMessageRequestImpl
     String? conversationId,
     int? expectedProjectionRevision,
     String? messageId,
-    Object? a2uiSupportedComponents = _Undefined,
+    List<String>? a2uiSupportedComponents = const _is.$UndefinedList<String>(),
   }) {
     return RemovePendingConversationMessageRequest(
       workspaceId: workspaceId ?? this.workspaceId,
@@ -148,9 +146,9 @@ class _RemovePendingConversationMessageRequestImpl
       expectedProjectionRevision:
           expectedProjectionRevision ?? this.expectedProjectionRevision,
       messageId: messageId ?? this.messageId,
-      a2uiSupportedComponents: a2uiSupportedComponents is List<String>?
-          ? a2uiSupportedComponents
-          : this.a2uiSupportedComponents?.map((e0) => e0).toList(),
+      a2uiSupportedComponents: a2uiSupportedComponents is _is.UndefinedSentinel
+          ? this.a2uiSupportedComponents?.map((e0) => e0).toList()
+          : a2uiSupportedComponents,
     );
   }
 }

@@ -9,14 +9,16 @@ import 'package:csv/csv.dart';
 class const ExportWorkspaceCsvUsecase(
   final WorkspaceCsvRepository _repository,
 ) {
-  Future<String> call(String tableId) async {
-    final table = await _repository.table(tableId);
-    final rows = <List<String>>[_headers(table)];
-    await for (final record in WorkspaceCsvRecords(_repository)(tableId)) {
-      rows.add(await _row(table, record));
-    }
+  Future<String> call(String tableId) => stream(tableId).join();
 
-    return csv.encode(rows);
+  Stream<String> stream(String tableId) => csv.encoder.bind(_rows(tableId));
+
+  Stream<List<String>> _rows(String tableId) async* {
+    final table = await _repository.table(tableId);
+    yield _headers(table);
+    await for (final record in WorkspaceCsvRecords(_repository)(tableId)) {
+      yield await _row(table, record);
+    }
   }
 
   Future<List<String>> _row(

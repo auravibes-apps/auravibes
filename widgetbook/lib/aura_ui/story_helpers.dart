@@ -1,5 +1,4 @@
-import 'package:flutter_localizations/flutter_localizations.dart'
-    as sdk_localizations;
+import 'package:flutter_localizations/flutter_localizations.dart' as sdk;
 import 'package:material_ui/material_ui.dart';
 import 'package:widgetbook/widgetbook.dart';
 
@@ -104,7 +103,9 @@ abstract final class StoryHelpers {
   static const List<LocalizationsDelegate<dynamic>> auraLocalizationDelegates =
       [
         ...GlobalMaterialLocalizations.delegates,
-        sdk_localizations.GlobalMaterialLocalizations.delegate,
+        // Legacy Flutter Material widgets still need the SDK delegate.
+        // ignore: deprecated_member_use
+        sdk.GlobalMaterialLocalizations.delegate,
       ];
 
   static final _auraIconLabels = <IconData, String>{

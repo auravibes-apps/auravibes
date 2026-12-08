@@ -79,8 +79,8 @@ jobs:
           config = json.loads(config_path.read_text())
           sources = {}
           requests = {
-              'record_platform_interface': ('2.1.0', 'lib/src/types/record_config.dart', 'this.sampleRate = 44100'),
-              'record_macos': ('2.1.1', 'macos/record_macos/Sources/record_macos/delegate/AudioStreamProcessor.swift', 'sampleRate: Double(config.sampleRate)'),
+            'record_platform_interface': ('2.2.0', 'lib/src/types/record_config.dart', 'this.sampleRate = 44100'),
+            'record_darwin': ('2.0.0', 'darwin/record_darwin/Sources/record_darwin/core/engine/AudioStreamProcessor.swift', 'sampleRate: Double(config.sampleRate)'),
           }
           for package in config['packages']:
               if package['name'] not in requests:
@@ -101,20 +101,25 @@ jobs:
           Path(os.environ['EVIDENCE'], 'recorder-sources.json').write_text(json.dumps(sources, indent=2))
           PY
 
-      - name: Checkout immutable baseline on the same runner
+      - name: Checkout comparison workspace on the same runner
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ env.BASELINE_SHA }}
+          ref: ${{ env.CANDIDATE_SHA }}
+          fetch-depth: 0
           path: baseline
           persist-credentials: false
 
-      - name: Prepare baseline with identical probe and toolchain
+      - name: Prepare baseline service with candidate source and toolchain
         run: |
+          # Compare the immutable baseline service under the candidate environment.
+          service=apps/auravibes_app/lib/features/chats/services/local_chat_attachment_service_io.dart
+          git -C baseline show "$BASELINE_SHA:$service" > "$RUNNER_TEMP/baseline-recorder.dart"
+          cp "$RUNNER_TEMP/baseline-recorder.dart" "baseline/$service"
           cmp .fvmrc baseline/.fvmrc
           cmp pubspec.lock baseline/pubspec.lock
-          mkdir -p baseline/.fvm baseline/apps/auravibes_app/test/performance
+          cmp apps/auravibes_app/test/performance/voice_recording_memory_test.dart baseline/apps/auravibes_app/test/performance/voice_recording_memory_test.dart
+          mkdir -p baseline/.fvm
           ln -s "$FLUTTER_ROOT" baseline/.fvm/flutter_sdk
-          cp apps/auravibes_app/test/performance/voice_recording_memory_test.dart baseline/apps/auravibes_app/test/performance/
           cd baseline
           melos bootstrap
 

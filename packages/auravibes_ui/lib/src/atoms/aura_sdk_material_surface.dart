@@ -1,3 +1,5 @@
+// Retain Material; ponytail: Remove after UI decoupling.
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart' as sdk_material;
 import 'package:flutter/widgets.dart';
 

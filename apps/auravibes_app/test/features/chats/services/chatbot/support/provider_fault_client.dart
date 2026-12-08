@@ -36,7 +36,7 @@ final class ProviderFaultClient extends http.BaseClient {
   final Map<int, Completer<ProviderFaultRequest>> _sent = {};
 
   Future<ProviderFaultRequest> requestAt(int index) {
-    if (requests.length > index) return Future.value(requests[index]);
+    if (requests.length > index) return Future.syncValue(requests[index]);
 
     return _sent.putIfAbsent(index, Completer.new).future;
   }

@@ -106,8 +106,8 @@ abstract class ConversationTurnView
     String? status,
     int? revision,
     int? acceptedSequence,
-    DateTime? cancellationRequestedAt,
-    DateTime? terminalAt,
+    DateTime? cancellationRequestedAt = const _isc.$UndefinedDateTime(),
+    DateTime? terminalAt = const _isc.$UndefinedDateTime(),
     DateTime? createdAt,
     DateTime? updatedAt,
   });
@@ -196,8 +196,8 @@ class _ConversationTurnViewImpl extends ConversationTurnView {
     String? status,
     int? revision,
     int? acceptedSequence,
-    Object? cancellationRequestedAt = _Undefined,
-    Object? terminalAt = _Undefined,
+    DateTime? cancellationRequestedAt = const _isc.$UndefinedDateTime(),
+    DateTime? terminalAt = const _isc.$UndefinedDateTime(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -213,10 +213,12 @@ class _ConversationTurnViewImpl extends ConversationTurnView {
       status: status ?? this.status,
       revision: revision ?? this.revision,
       acceptedSequence: acceptedSequence ?? this.acceptedSequence,
-      cancellationRequestedAt: cancellationRequestedAt is DateTime?
-          ? cancellationRequestedAt
-          : this.cancellationRequestedAt,
-      terminalAt: terminalAt is DateTime? ? terminalAt : this.terminalAt,
+      cancellationRequestedAt: cancellationRequestedAt is _isc.UndefinedSentinel
+          ? this.cancellationRequestedAt
+          : cancellationRequestedAt,
+      terminalAt: terminalAt is _isc.UndefinedSentinel
+          ? this.terminalAt
+          : terminalAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

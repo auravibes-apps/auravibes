@@ -3182,13 +3182,12 @@ void _showToolsModal({
   if (!context.mounted) return;
 
   FocusManager.instance.primaryFocus?.unfocus();
-  unawaited(
-    showDialog<void>(
-      context: context,
-      builder: (context) => ToolsManagementModal(
-        workspaceId: workspaceId,
-        conversationId: conversationId,
-      ),
+
+  showDialog<void>(
+    context: context,
+    builder: (context) => ToolsManagementModal(
+      workspaceId: workspaceId,
+      conversationId: conversationId,
     ),
   );
 }

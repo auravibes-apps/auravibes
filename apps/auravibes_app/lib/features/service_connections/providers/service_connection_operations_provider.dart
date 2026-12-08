@@ -48,7 +48,10 @@ Future<ServiceConnectionOperations> _serviceConnectionOperationsForSession(
     cloudWorkspaceStateGatewayProvider(session).future,
   );
   if (gateway != null) {
-    return _cloudServiceConnectionOperations(gateway, .new(.value(gateway)));
+    return _cloudServiceConnectionOperations(
+      gateway,
+      .new(.syncValue(gateway)),
+    );
   }
   final local = ref.watch(serviceConnectionRepositoryProvider);
   final mcp = ref.watch(mcpServersRepositoryProvider(session));

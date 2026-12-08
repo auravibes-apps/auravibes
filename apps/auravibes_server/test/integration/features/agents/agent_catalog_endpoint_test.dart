@@ -219,7 +219,7 @@ void main() {
         'last-skill',
       ]);
     });
-  });
+  }, testServerOutputMode: TestServerOutputMode.verbose);
 }
 
 Matcher _cloudError(CloudWorkspaceErrorCode code) =>

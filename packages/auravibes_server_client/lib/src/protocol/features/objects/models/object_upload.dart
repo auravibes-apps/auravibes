@@ -113,7 +113,7 @@ abstract class ObjectUpload
     String? gatewayRegistrationId,
     String? gatewayRegistrationState,
     int? signingReservationCount,
-    DateTime? completedAt,
+    DateTime? completedAt = const _isc.$UndefinedDateTime(),
     DateTime? createdAt,
   });
   @override
@@ -210,7 +210,7 @@ class _ObjectUploadImpl extends ObjectUpload {
     Object? gatewayRegistrationId = _Undefined,
     String? gatewayRegistrationState,
     Object? signingReservationCount = _Undefined,
-    Object? completedAt = _Undefined,
+    DateTime? completedAt = const _isc.$UndefinedDateTime(),
     DateTime? createdAt,
   }) {
     return ObjectUpload(
@@ -229,7 +229,9 @@ class _ObjectUploadImpl extends ObjectUpload {
       signingReservationCount: signingReservationCount is int?
           ? signingReservationCount
           : this.signingReservationCount,
-      completedAt: completedAt is DateTime? ? completedAt : this.completedAt,
+      completedAt: completedAt is _isc.UndefinedSentinel
+          ? this.completedAt
+          : completedAt,
       createdAt: createdAt ?? this.createdAt,
     );
   }

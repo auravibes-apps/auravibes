@@ -13,7 +13,7 @@ class _MessageRepository(final List<MessageEntity> messages)
   @override
   Future<List<MessageEntity>> getMessagesByConversation(
     String conversationId,
-  ) => Future<List<MessageEntity>>.value(messages);
+  ) => Future<List<MessageEntity>>.syncValue(messages);
 
   @override
   Future<MessageEntity> patchMessage(

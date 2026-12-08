@@ -133,7 +133,7 @@ extension on CloudChatMessageSender {
     ChatDraft draft,
   ) =>
       attachments?.uploadDraftResults(attachments: draft.attachments) ??
-      Future.value(const []);
+      Future.syncValue(const []);
 
   Future<ConversationSnapshot> _queueMessage(_QueueMessageInput input) async {
     try {

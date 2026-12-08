@@ -4,8 +4,7 @@ import 'package:auravibes_app/widgets/responsive_sliding_drawer_controller.dart'
 import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart' show rootBundle;
-import 'package:flutter_localizations/flutter_localizations.dart'
-    as sdk_localizations;
+import 'package:flutter_localizations/flutter_localizations.dart' as legacy;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,7 +52,10 @@ void main() {
           theme: .new(),
           localizationsDelegates: const [
             ...GlobalMaterialLocalizations.delegates,
-            sdk_localizations.GlobalMaterialLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            // Keep legacy UI localization; ponytail: Remove after UI migration.
+            // ignore: deprecated_member_use
+            legacy.GlobalMaterialLocalizations.delegate,
           ],
           supportedLocales: const [Locale('en')],
         ),
@@ -75,7 +77,10 @@ void main() {
           theme: .new(),
           localizationsDelegates: const [
             ...GlobalMaterialLocalizations.delegates,
-            sdk_localizations.GlobalMaterialLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            // Keep legacy UI localization; ponytail: Remove after UI migration.
+            // ignore: deprecated_member_use
+            legacy.GlobalMaterialLocalizations.delegate,
           ],
           supportedLocales: const [Locale('en')],
         ),
@@ -99,7 +104,10 @@ void main() {
           theme: .new(),
           localizationsDelegates: const [
             ...GlobalMaterialLocalizations.delegates,
-            sdk_localizations.GlobalMaterialLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            // Keep legacy UI localization; ponytail: Remove after UI migration.
+            // ignore: deprecated_member_use
+            legacy.GlobalMaterialLocalizations.delegate,
           ],
           supportedLocales: const [Locale('en')],
         ),
@@ -125,7 +133,10 @@ void main() {
           theme: .new(),
           localizationsDelegates: const [
             ...GlobalMaterialLocalizations.delegates,
-            sdk_localizations.GlobalMaterialLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            // Keep legacy UI localization; ponytail: Remove after UI migration.
+            // ignore: deprecated_member_use
+            legacy.GlobalMaterialLocalizations.delegate,
           ],
           supportedLocales: const [Locale('en')],
         ),
@@ -176,7 +187,10 @@ void main() {
           theme: .new(),
           localizationsDelegates: const [
             ...GlobalMaterialLocalizations.delegates,
-            sdk_localizations.GlobalMaterialLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            // Keep legacy UI localization; ponytail: Remove after UI migration.
+            // ignore: deprecated_member_use
+            legacy.GlobalMaterialLocalizations.delegate,
           ],
           supportedLocales: const [Locale('en')],
         ),
@@ -232,7 +246,10 @@ void main() {
           theme: .new(),
           localizationsDelegates: const [
             ...GlobalMaterialLocalizations.delegates,
-            sdk_localizations.GlobalMaterialLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            // Keep legacy UI localization; ponytail: Remove after UI migration.
+            // ignore: deprecated_member_use
+            legacy.GlobalMaterialLocalizations.delegate,
           ],
           supportedLocales: const [Locale('en')],
         ),
@@ -262,6 +279,9 @@ Future<void> _pumpLocalizedMenu(WidgetTester tester, Locale locale) async {
               locale: context.locale,
               localizationsDelegates: [
                 ...GlobalMaterialLocalizations.delegates,
+                // Legacy UI needs this; ponytail: Remove after UI migration.
+                // ignore: deprecated_member_use
+                legacy.GlobalMaterialLocalizations.delegate,
                 ...context.localizationDelegates,
               ],
               supportedLocales: context.supportedLocales,
