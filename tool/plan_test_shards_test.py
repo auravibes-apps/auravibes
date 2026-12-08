@@ -47,7 +47,7 @@ if Path(sys.argv[0]).name == "dart":
                     "shardMode": "fixed",
                     "shardIndex": index,
                 }
-                for index in range(3)
+                for index in range(int(args[args.index("--shard-count") + 1]))
             )
         else:
             rows.append({"package": package, "shardMode": "fixed"})
@@ -170,7 +170,7 @@ class PlanTestShardsTest(unittest.TestCase):
         self.assertIn("planner rejected timings", (plan / "timing-lookup.txt").read_text())
         self.assertIn("ignoring stale timing database", (plan / "timing-lookup.txt").read_text())
         matrix = json.loads((plan / "matrix.json").read_text())
-        self.assertEqual(len(matrix["include"]), 4)
+        self.assertEqual(len(matrix["include"]), 5)
         self.assertEqual(matrix["include"][0]["shardMode"], "fixed")
         self.assertTrue(all(row["shardMode"] == "timed" for row in matrix["include"][1:]))
         calls = [json.loads(line) for line in (fixture / "calls.jsonl").read_text().splitlines()]
@@ -269,7 +269,7 @@ class PlanTestShardsTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual((plan / "timing-source.txt").read_text().strip(), "fixed shard fallback")
                 rows = json.loads((plan / "matrix.json").read_text())["include"]
-                self.assertEqual(len(rows), 4)
+                self.assertEqual(len(rows), 5)
                 self.assertTrue(all(row["shardMode"] == "fixed" for row in rows))
                 self.assertIn("::warning::", (plan / "timing-lookup.txt").read_text())
                 calls = [

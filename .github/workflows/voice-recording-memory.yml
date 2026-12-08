@@ -24,7 +24,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  measure:
+  probe:
+    name: Validate voice memory probe
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout immutable candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-workspace
+
+      - name: Check probe formatting and analysis
+        run: |
+          probe=apps/auravibes_app/test/performance/voice_recording_memory_test.dart
+          if ! dart format --line-length 80 --set-exit-if-changed "$probe"; then
+            git diff --binary > "$RUNNER_TEMP/hosted-format.patch"
+            exit 1
+          fi
+          dart analyze "$probe" --fatal-infos --fatal-warnings
+          python3 -m unittest discover -s tool -p voice_recording_memory_test.py -v
+
+      - name: Upload formatting failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: voice-recording-probe-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hosted-format.patch
+          if-no-files-found: ignore
+          retention-days: 30
+
+  collect:
+    name: Collect voice memory evidence
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: macos-15
     timeout-minutes: 45
@@ -57,16 +91,6 @@ jobs:
           PY
 
       - uses: ./.github/actions/setup-workspace
-
-      - name: Check probe formatting and analysis
-        run: |
-          probe=apps/auravibes_app/test/performance/voice_recording_memory_test.dart
-          if ! dart format --line-length 80 --set-exit-if-changed "$probe"; then
-            git diff --binary > "$EVIDENCE/hosted-format.patch"
-            exit 1
-          fi
-          dart analyze "$probe" --fatal-infos --fatal-warnings
-          python3 -m unittest discover -s tool -p voice_recording_memory_test.py -v
 
       - name: Verify pinned recorder sources
         run: |
@@ -143,3 +167,14 @@ jobs:
           path: ${{ runner.temp }}/voice-recording-memory
           if-no-files-found: error
           retention-days: 30
+
+  measure:
+    if: ${{ always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    needs: [probe, collect]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require validation and measurement success
+        env:
+          PROBE_RESULT: ${{ needs.probe.result }}
+          COLLECT_RESULT: ${{ needs.collect.result }}
+        run: test "$PROBE_RESULT" = success && test "$COLLECT_RESULT" = success

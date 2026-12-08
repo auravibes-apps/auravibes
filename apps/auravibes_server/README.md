@@ -38,7 +38,10 @@ stores registration and operation state in PostgreSQL schema `object_gateway`.
 Apply the `object-gateway` Serverpod migration before enabling the route.
 After creating a Serverpod migration, run `fvm dart run melos run
 generate:serverpod` from the repository root. It preserves the gateway schema
-in the latest fresh-database definition.
+in the latest fresh-database definition. If a later migration mentions
+`object_gateway`, generation stops: update `tool/sync_object_gateway_schema.py`
+and its tests to include the new schema before regenerating. The guard checks
+the whole migration text, including comments.
 
 Set these server secrets and settings:
 
