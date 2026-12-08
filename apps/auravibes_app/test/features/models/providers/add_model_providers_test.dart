@@ -137,9 +137,7 @@ class _FakeModelCatalogStore(final List<ApiModelEntity> models)
       );
 }
 
-class _FakeOpenAISiwcService extends OpenAISiwcService {
-  _FakeOpenAISiwcService() : super(openBrowser: (_) => Future<void>.value());
-
+class _FakeOpenAISiwcService() extends OpenAISiwcService {
   @override
   Future<OpenAISiwcAuthorization> authorize({
     String? clientId,

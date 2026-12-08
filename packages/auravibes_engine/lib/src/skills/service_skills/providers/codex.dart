@@ -29,7 +29,6 @@ ChatGPT account. Return the answer and cite sources when available.
           'content-type': 'application/json',
         },
         body: _webSearchBody,
-        bodyFormat: .json,
         credentialDefinitions: _credentialDefinitions,
       ),
     ),

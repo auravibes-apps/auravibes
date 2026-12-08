@@ -57,10 +57,10 @@ class OpenAISiwcService {
            ),
        _openBrowser = openBrowser ?? OpenSystemBrowser.call;
 
+  final Future<String> Function()? resolveHostId;
   final Dio _dio;
   final FlutterSecureStorage _storage;
   final Future<void> Function(Uri uri) _openBrowser;
-  final Future<String> Function()? resolveHostId;
   Future<String>? _hostId;
 
   Future<OpenAISiwcAuthorization> authorize({
@@ -140,7 +140,7 @@ class OpenAISiwcService {
       );
       rethrow;
     } finally {
-      await server?.close(force: true);
+      final _ = await server?.close(force: true);
     }
   }
 
@@ -307,14 +307,14 @@ class OpenAISiwcService {
         result.completeError(const OpenAISiwcCanceledException());
       }
     });
-    callback.then(
-      (value) {
+    unawaited(() async {
+      try {
+        final value = await callback;
         if (!result.isCompleted) result.complete(value);
-      },
-      onError: (Object error, StackTrace stackTrace) {
+      } on Object catch (error, stackTrace) {
         if (!result.isCompleted) result.completeError(error, stackTrace);
-      },
-    );
+      }
+    }());
     try {
       return await result.future.timeout(callbackTimeout);
     } finally {
@@ -338,7 +338,7 @@ class OpenAISiwcService {
         'redirect_uri': redirectUri,
         'resource': resource,
       },
-      options: Options(
+      options: .new(
         responseType: .json,
         contentType: Headers.formUrlEncodedContentType,
       ),
@@ -441,7 +441,7 @@ class OpenAISiwcService {
     final escapedMessage = htmlEscape.convert(message);
     final supportsAppScheme =
         Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
-    final returnUri = OpenAISiwcService.appReturnUri;
+    const returnUri = OpenAISiwcService.appReturnUri;
     final jsReturnUri = jsonEncode(returnUri);
     final autoReturn = returnToApp && supportsAppScheme
         ? '<script>window.setTimeout(() => { window.location.href = $jsReturnUri; }, 900);</script>'
@@ -461,7 +461,7 @@ class OpenAISiwcService {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>$escapedTitle · AuraVibes</title>
+  <title>$escapedTitle &middot; AuraVibes</title>
   <style>
     :root { font-family: "Avenir Next", "Segoe UI", sans-serif; color: #1d2923; background: #edf2ef; }
     * { box-sizing: border-box; }

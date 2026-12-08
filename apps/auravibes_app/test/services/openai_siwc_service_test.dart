@@ -17,7 +17,7 @@ void main() {
               Uri.parse(authorizationUri.queryParameters['redirect_uri']!)
                   .replace(
                     queryParameters: {
-                      'state': authorizationUri.queryParameters['state']!,
+                      'state': authorizationUri.queryParameters['state'],
                       'error': 'access_denied',
                     },
                   );

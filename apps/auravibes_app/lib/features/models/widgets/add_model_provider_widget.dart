@@ -8,8 +8,8 @@ import 'dart:async';
 import 'package:auravibes_app/data/repositories/model_connection_repository.dart';
 import 'package:auravibes_app/domain/entities/model_connection_entity.dart';
 import 'package:auravibes_app/domain/entities/model_providers_type.dart';
-import 'package:auravibes_app/features/models/models/model_provider_verification.dart';
 import 'package:auravibes_app/features/models/models/codex_oauth_method.dart';
+import 'package:auravibes_app/features/models/models/model_provider_verification.dart';
 import 'package:auravibes_app/features/models/providers/add_model_provider_state.dart';
 import 'package:auravibes_app/features/models/providers/api_model_repository_providers.dart';
 import 'package:auravibes_app/features/models/widgets/enhanced_model_input.dart';
@@ -1849,6 +1849,7 @@ class const _CodexBrowserAction({
 bool _supportsCodexBrowser(_AddModelProviderFormValues values) {
   final request = values.request;
   final selection = request.runtime.selection;
+
   return selection.isCodex && !kIsWeb;
 }
 
