@@ -24,6 +24,7 @@ import 'package:flutter/foundation.dart' show debugPrint, kDebugMode, kIsWeb;
 import 'package:flutter/services.dart'
     show SystemChrome, SystemUiOverlayStyle, appFlavor;
 import 'package:flutter_driver/driver_extension.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' as sdk;
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:image_picker_android/image_picker_android.dart';
@@ -524,6 +525,7 @@ _appLocalization(BuildContext context) {
     delegates: [
       ...GlobalMaterialLocalizations.delegates,
       GlobalMaterialLocalizations.delegate,
+      sdk.GlobalMaterialLocalizations.delegate,
       ...context.localizationDelegates,
     ],
     locales: context.supportedLocales,

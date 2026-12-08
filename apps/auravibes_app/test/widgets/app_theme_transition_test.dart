@@ -6,6 +6,7 @@ import 'package:auravibes_app/providers/router_providers.dart';
 import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart' as sdk;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +19,7 @@ void main() {
   ) async {
     AppFlavorConfig.instance.setAppFlavor(.dev);
     AuraTheme? observedTheme;
+    sdk.MaterialLocalizations? observedSdkLocalizations;
     ThemeData? observedMaterialTheme;
     TextSelectionThemeData? observedSelectionTheme;
     PageTransitionsTheme? observedPageTransitionsTheme;
@@ -37,6 +39,8 @@ void main() {
                       Builder(
                         builder: (context) {
                           observedTheme = context.auraTheme;
+                          observedSdkLocalizations =
+                              sdk.MaterialLocalizations.of(context);
                           final materialTheme = Theme.of(context);
                           observedMaterialTheme = materialTheme;
                           observedSelectionTheme =
@@ -87,6 +91,7 @@ void main() {
       ),
     );
     final _ = await tester.pumpAndSettle();
+    expect(observedSdkLocalizations, isNotNull);
 
     expect(observedTheme?.colors.onSurface, AuraTheme.light.colors.onSurface);
     var systemOverlayStyle = tester
