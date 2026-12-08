@@ -2195,3 +2195,20 @@ INSERT INTO "serverpod_migrations" ("module", "version", "timestamp")
 
 
 COMMIT;
+
+CREATE SCHEMA IF NOT EXISTS object_gateway;
+
+CREATE TABLE IF NOT EXISTS object_gateway.keys (
+  key_hash bytea PRIMARY KEY,
+  registration_hash bytea NOT NULL,
+  closed boolean NOT NULL DEFAULT false
+);
+
+CREATE TABLE IF NOT EXISTS object_gateway.uploads (
+  nonce_hash bytea PRIMARY KEY,
+  key_hash bytea NOT NULL REFERENCES object_gateway.keys(key_hash),
+  pending boolean NOT NULL DEFAULT true
+);
+
+CREATE INDEX IF NOT EXISTS object_gateway_pending_uploads
+  ON object_gateway.uploads(key_hash) WHERE pending;
