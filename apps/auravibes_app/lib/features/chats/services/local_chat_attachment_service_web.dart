@@ -9,18 +9,30 @@ import 'package:path/path.dart' as p;
 import 'package:riverpod/riverpod.dart';
 import 'package:uuid/v7.dart';
 
-class LocalChatAttachmentServiceWeb({
-  String storageNamespace = 'auravibes_app',
-}) {
+mixin _WebVoiceRecording {
+  Stream<bool> get voiceRecordingPaused => const Stream.empty();
+
+  Stream<bool> get voiceRecordingInterruptions => const Stream.empty();
+
+  Future<void> startVoiceRecording() {
+    throw UnsupportedError('Voice recording is unsupported on web.');
+  }
+
+  Future<void> resumeVoiceRecording() =>
+      Future.error(UnsupportedError('Voice recording is unsupported on web.'));
+
+  Future<MessageAttachmentToCreate?> stopVoiceRecording() async => null;
+
+  Future<void> cancelVoiceRecording() => Future.value();
+}
+
+class LocalChatAttachmentServiceWeb({String storageNamespace = 'auravibes_app'})
+    with _WebVoiceRecording {
   this {
     if (storageNamespace.isEmpty) {
       throw ArgumentError.value(storageNamespace, 'storageNamespace');
     }
   }
-
-  Stream<bool> get voiceRecordingPaused => const Stream.empty();
-
-  Stream<bool> get voiceRecordingInterruptions => const Stream.empty();
 
   Future<MessageAttachmentToCreate> copyIntoAppStorage(
     String _, {
@@ -79,17 +91,6 @@ class LocalChatAttachmentServiceWeb({
     );
     throw UnsupportedError('Local attachment files are unsupported on web.');
   }
-
-  Future<void> startVoiceRecording() {
-    throw UnsupportedError('Voice recording is unsupported on web.');
-  }
-
-  Future<void> resumeVoiceRecording() =>
-      Future.error(UnsupportedError('Voice recording is unsupported on web.'));
-
-  Future<MessageAttachmentToCreate?> stopVoiceRecording() async => null;
-
-  Future<void> cancelVoiceRecording() => Future.value();
 
   Future<void> deleteAttachment(String localPath) {
     ChatAttachmentBytesWeb.deleteDraftFile(localPath);

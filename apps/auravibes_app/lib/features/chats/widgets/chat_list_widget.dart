@@ -2,6 +2,7 @@
 // Required: UI callbacks stay local to their widgets.
 // Required: Feature widgets keep closely related private widgets together.
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:auravibes_app/domain/entities/conversation_entity.dart';
 import 'package:auravibes_app/features/chats/models/conversation_archive_export_preview.dart';
@@ -940,25 +941,33 @@ extension on _ChatTileState {
     final fileService = ref.read(conversationArchiveFileServiceProvider);
     final usecase = ref.read(conversationArchiveUsecaseProvider);
     if (fileService.supportsStreaming) {
-      final chunks = await usecase.exportConversationChunks(
-        conversationId: widget.chat.id,
+      return _saveConversationArchiveStream(
         includeAttachments: includeAttachments,
         expectedPreview: expectedPreview,
       );
-
-      return await fileService.saveArchiveStream(chunks);
     }
-    final archiveJson = await ref
+    final archiveJson = await usecase.exportConversation(
+      conversationId: widget.chat.id,
+      includeAttachments: includeAttachments,
+      expectedPreview: expectedPreview,
+    );
+
+    return await fileService.saveArchiveJson(archiveJson);
+  }
+
+  Future<bool> _saveConversationArchiveStream({
+    required bool includeAttachments,
+    required ConversationArchiveExportPreview expectedPreview,
+  }) async {
+    final fileService = ref.read(conversationArchiveFileServiceProvider);
+    final chunks = await ref
         .read(conversationArchiveUsecaseProvider)
-        .exportConversation(
+        .exportConversationChunks(
           conversationId: widget.chat.id,
           includeAttachments: includeAttachments,
           expectedPreview: expectedPreview,
         );
-
-    return await ref
-        .read(conversationArchiveFileServiceProvider)
-        .saveArchiveJson(archiveJson);
+    return fileService.saveArchiveStream(chunks);
   }
 
   void _reportArchiveExportError(
@@ -1355,14 +1364,11 @@ extension on _ChatListBulkActionsState {
   }) async {
     final fileService = ref.read(conversationArchiveFileServiceProvider);
     if (fileService.supportsStreaming) {
-      final chunks = await ref
-          .read(conversationArchiveUsecaseProvider)
-          .exportConversationsChunks(
-            workspaceId: widget.workspaceId,
-            conversationIds: [for (final chat in selected) chat.id],
-            includeAttachments: includeAttachments,
-            expectedPreview: expectedPreview,
-          );
+      final chunks = await _createSelectedArchiveChunks(
+        selected,
+        includeAttachments: includeAttachments,
+        expectedPreview: expectedPreview,
+      );
 
       return await fileService.saveArchiveStream(
         chunks,
@@ -1378,6 +1384,19 @@ extension on _ChatListBulkActionsState {
       ),
     );
   }
+
+  Future<Iterable<Uint8List>> _createSelectedArchiveChunks(
+    Iterable<ConversationEntity> selected, {
+    required bool includeAttachments,
+    required ConversationArchiveExportPreview expectedPreview,
+  }) => ref
+      .read(conversationArchiveUsecaseProvider)
+      .exportConversationsChunks(
+        workspaceId: widget.workspaceId,
+        conversationIds: [for (final chat in selected) chat.id],
+        includeAttachments: includeAttachments,
+        expectedPreview: expectedPreview,
+      );
 
   Future<String> _createSelectedArchive(
     Iterable<ConversationEntity> selected, {

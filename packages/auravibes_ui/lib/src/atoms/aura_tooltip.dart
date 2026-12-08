@@ -87,12 +87,9 @@ class _AuraTooltipState extends State<AuraTooltip> {
       textStyle: _textStyle(auraColors),
       waitDuration: widget.waitDuration,
       showDuration: widget.showDuration,
-      child: Focus(
-        child: widget.child,
+      child: _TooltipFocus(
         onFocusChange: _handleFocusChange,
-        canRequestFocus: false,
-        skipTraversal: true,
-        includeSemantics: false,
+        child: widget.child,
       ),
     );
   }
@@ -111,13 +108,13 @@ class _AuraTooltipState extends State<AuraTooltip> {
       return;
     }
     // Let the previously focused tooltip dismiss before showing this one.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _hasFocus) {
-        _shownForFocus =
-            _tooltipKey.currentState?.ensureTooltipVisible() ?? false;
-      }
-    });
+    WidgetsBinding.instance.addPostFrameCallback(_showFocusedTooltip);
     WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
+  void _showFocusedTooltip(Duration _) {
+    if (!mounted || !_hasFocus) return;
+    _shownForFocus = _tooltipKey.currentState?.ensureTooltipVisible() ?? false;
   }
 
   BoxDecoration _decoration(AuraColorScheme colors) => BoxDecoration(
@@ -136,5 +133,21 @@ class _AuraTooltipState extends State<AuraTooltip> {
     color: colors.onTint(widget.tint),
     fontSize: AuraTooltip._fontSize,
     fontWeight: FontWeight.w500,
+  );
+}
+
+class _TooltipFocus extends StatelessWidget {
+  const new({required this.onFocusChange, required this.child});
+
+  final ValueChanged<bool> onFocusChange;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    child: child,
+    onFocusChange: onFocusChange,
+    canRequestFocus: false,
+    skipTraversal: true,
+    includeSemantics: false,
   );
 }
