@@ -171,18 +171,54 @@ class const _ChatInputDraftHooks({
   required final ChatAttachmentAudioPreviewCoordinator audioPreviewCoordinator,
 });
 
-class const _ChatInputRecordingHooks({
-  required final ValueNotifier<bool> isRecording,
-  required final ValueNotifier<bool> isStartingRecording,
-  required final ValueNotifier<bool> isPaused,
-  required final ValueNotifier<bool> isResuming,
-  required final ObjectRef<StreamSubscription<bool>?> stateSubscription,
-  required final ObjectRef<StreamSubscription<bool>?> interruptionSubscription,
-  required final ValueNotifier<Duration> recordingElapsed,
-  required final ObjectRef<Timer?> recordingTimer,
-  required final ObjectRef<Future<void>?> recordingStart,
-  required final ObjectRef<Future<MessageAttachmentToCreate?>?> recordingStop,
-  required final ValueNotifier<bool> isStopping,
+class _ChatInputRecordingHooks {
+  _ChatInputRecordingHooks(
+    _RecordingStatus status,
+    _RecordingSubscriptions subscriptions,
+    _RecordingRefs refs,
+  ) : isRecording = status.$1,
+      isStartingRecording = status.$2,
+      isPaused = status.$3,
+      isResuming = status.$4,
+      stateSubscription = subscriptions.$1,
+      interruptionSubscription = subscriptions.$2,
+      recordingElapsed = refs.recordingElapsed,
+      recordingTimer = refs.recordingTimer,
+      recordingStart = refs.recordingStart,
+      recordingStop = refs.recordingStop,
+      isStopping = refs.isStopping;
+
+  final ValueNotifier<bool> isRecording;
+  final ValueNotifier<bool> isStartingRecording;
+  final ValueNotifier<bool> isPaused;
+  final ValueNotifier<bool> isResuming;
+  final ObjectRef<StreamSubscription<bool>?> stateSubscription;
+  final ObjectRef<StreamSubscription<bool>?> interruptionSubscription;
+  final ValueNotifier<Duration> recordingElapsed;
+  final ObjectRef<Timer?> recordingTimer;
+  final ObjectRef<Future<void>?> recordingStart;
+  final ObjectRef<Future<MessageAttachmentToCreate?>?> recordingStop;
+  final ValueNotifier<bool> isStopping;
+}
+
+typedef _RecordingStatus = (
+  ValueNotifier<bool>,
+  ValueNotifier<bool>,
+  ValueNotifier<bool>,
+  ValueNotifier<bool>,
+);
+
+typedef _RecordingSubscriptions = (
+  ObjectRef<StreamSubscription<bool>?>,
+  ObjectRef<StreamSubscription<bool>?>,
+);
+
+typedef _RecordingRefs = ({
+  ValueNotifier<Duration> recordingElapsed,
+  ObjectRef<Timer?> recordingTimer,
+  ObjectRef<Future<void>?> recordingStart,
+  ObjectRef<Future<MessageAttachmentToCreate?>?> recordingStop,
+  ValueNotifier<bool> isStopping,
 });
 
 typedef _ChatInputContext = ({String workspaceId, String? conversationId});
@@ -202,6 +238,29 @@ typedef _ChatInputStateRequest = ({
   _ChatInputCapabilities capabilities,
 });
 
+(ValueNotifier<bool>, ValueNotifier<bool>) _recordingStatusPair() =>
+    (useState(false), useState(false));
+
+_RecordingStatus _recordingStatus() {
+  final (first, second) = _recordingStatusPair();
+  final (third, fourth) = _recordingStatusPair();
+
+  return (first, second, third, fourth);
+}
+
+_RecordingSubscriptions _recordingSubscriptions() => (
+  useRef<StreamSubscription<bool>?>(null),
+  useRef<StreamSubscription<bool>?>(null),
+);
+
+_RecordingRefs _recordingRefs() => (
+  recordingElapsed: useState(Duration.zero),
+  recordingTimer: useRef<Timer?>(null),
+  recordingStart: useRef<Future<void>?>(null),
+  recordingStop: useRef<Future<MessageAttachmentToCreate?>?>(null),
+  isStopping: useState(false),
+);
+
 abstract final class _ChatInputHooksFactory {
   static _ChatInputDraftHooks draft(ChatDraft? initialDraft) =>
       _ChatInputDraftHooks(
@@ -217,17 +276,9 @@ abstract final class _ChatInputHooksFactory {
       );
 
   static _ChatInputRecordingHooks recording() => _ChatInputRecordingHooks(
-    isRecording: useState(false),
-    isStartingRecording: useState(false),
-    isPaused: useState(false),
-    isResuming: useState(false),
-    stateSubscription: useRef<StreamSubscription<bool>?>(null),
-    interruptionSubscription: useRef<StreamSubscription<bool>?>(null),
-    recordingElapsed: useState(Duration.zero),
-    recordingTimer: useRef<Timer?>(null),
-    recordingStart: useRef<Future<void>?>(null),
-    recordingStop: useRef<Future<MessageAttachmentToCreate?>?>(null),
-    isStopping: useState(false),
+    _recordingStatus(),
+    _recordingSubscriptions(),
+    _recordingRefs(),
   );
 
   static _ChatInputHooks hooks(ChatDraft? initialDraft, ChatInputWidget input) {
@@ -1256,6 +1307,14 @@ extension _ChatInputDraftActions on _ChatInputActions {
 
   void disposeDraft() {
     _draft.audioPreviewCoordinator.dispose();
+    _disposeRecording();
+    if (input.conversationId == null) {
+      _draft.attachments.value.forEach(deleteUnsentAttachment);
+    }
+    _recording.recordingTimer.value?.cancel();
+  }
+
+  void _disposeRecording() {
     unawaited(_recording.stateSubscription.value?.cancel());
     unawaited(_recording.interruptionSubscription.value?.cancel());
     if ((_recording.isRecording.value ||
@@ -1263,12 +1322,10 @@ extension _ChatInputDraftActions on _ChatInputActions {
         !_recording.isStopping.value) {
       unawaited(_attachmentUsecase.cancelVoiceRecording());
     }
-    if (input.conversationId == null) {
-      _draft.attachments.value.forEach(deleteUnsentAttachment);
-    }
-    _recording.recordingTimer.value?.cancel();
   }
+}
 
+extension _ChatInputDraftCleanupActions on _ChatInputActions {
   void discardDraft() {
     _draft.attachments.value.forEach(deleteUnsentAttachment);
     _draft.controller.clear();
@@ -1299,6 +1356,10 @@ extension _ChatInputDraftActions on _ChatInputActions {
     _recording.recordingTimer.value?.cancel();
     _recording.recordingTimer.value = null;
     if (!ref.context.mounted) return;
+    _resetRecordingFlags();
+  }
+
+  void _resetRecordingFlags() {
     _recording.recordingElapsed.value = Duration.zero;
     _recording.isRecording.value = false;
     _recording.isStartingRecording.value = false;
@@ -1631,30 +1692,37 @@ extension _ChatInputFilePickerActions on _ChatInputActions {
 
 extension _ChatInputRecordingLifecycleActions on _ChatInputActions {
   Future<void> resumeRecording() async {
-    if (!_recording.isPaused.value ||
-        _recording.isResuming.value ||
-        _recording.isStartingRecording.value ||
-        _recording.isStopping.value) {
-      return;
-    }
+    if (!_canResumeRecording) return;
     final subscription = _recording.stateSubscription.value;
     _recording.isResuming.value = true;
     try {
       await _attachmentUsecase.resumeVoiceRecording();
     } on Object catch (_) {
-      if (ref.context.mounted &&
-          !_recording.isStopping.value &&
-          identical(subscription, _recording.stateSubscription.value)) {
+      if (_isCurrentRecordingSubscription(subscription) &&
+          !_recording.isStopping.value) {
         _showAttachmentError(_resumeRecordingErrorKey);
       }
     } finally {
-      if (ref.context.mounted &&
-          identical(subscription, _recording.stateSubscription.value)) {
+      if (_isCurrentRecordingSubscription(subscription)) {
         _recording.isResuming.value = false;
       }
     }
   }
 
+  bool get _canResumeRecording =>
+      _recording.isPaused.value &&
+      !_recording.isResuming.value &&
+      !_recording.isStartingRecording.value &&
+      !_recording.isStopping.value;
+
+  bool _isCurrentRecordingSubscription(
+    StreamSubscription<bool>? subscription,
+  ) =>
+      ref.context.mounted &&
+      identical(subscription, _recording.stateSubscription.value);
+}
+
+extension _ChatInputRecordingStartActions on _ChatInputActions {
   Future<void> _startRecording() async {
     if (!_canStartRecording) return;
 
@@ -1683,6 +1751,11 @@ extension _ChatInputRecordingLifecycleActions on _ChatInputActions {
     _recording.isRecording.value = true;
     _recording.isStartingRecording.value = true;
     _recording.recordingElapsed.value = Duration.zero;
+    _subscribeRecordingState();
+    _subscribeRecordingInterruptions();
+  }
+
+  void _subscribeRecordingState() {
     _recording.stateSubscription.value = _attachmentUsecase.voiceRecordingPaused
         .listen(
           _handleRecordingState,
@@ -1694,6 +1767,9 @@ extension _ChatInputRecordingLifecycleActions on _ChatInputActions {
             );
           },
         );
+  }
+
+  void _subscribeRecordingInterruptions() {
     _recording.interruptionSubscription.value = _attachmentUsecase
         .voiceRecordingInterruptions
         .listen(
@@ -1707,7 +1783,9 @@ extension _ChatInputRecordingLifecycleActions on _ChatInputActions {
           },
         );
   }
+}
 
+extension _ChatInputRecordingStateActions on _ChatInputActions {
   void _handleRecordingInterruption() {
     if (!ref.context.mounted ||
         !_recording.isRecording.value ||
@@ -1725,13 +1803,17 @@ extension _ChatInputRecordingLifecycleActions on _ChatInputActions {
       return;
     }
     if (isPaused) {
-      _recording.isPaused.value = true;
-      _recording.recordingTimer.value?.cancel();
-      _recording.recordingTimer.value = null;
+      _pauseRecordingTimer();
     } else if (_recording.isPaused.value) {
       _recording.isPaused.value = false;
       if (!_recording.isStartingRecording.value) _startRecordingTimer();
     }
+  }
+
+  void _pauseRecordingTimer() {
+    _recording.isPaused.value = true;
+    _recording.recordingTimer.value?.cancel();
+    _recording.recordingTimer.value = null;
   }
 
   Future<void> _startVoiceRecording() {
@@ -2702,10 +2784,11 @@ class const _RecordingIndicatorSlot({required final _ChatInputState state})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final recording = state.hooks.recording;
     return Expanded(
       child: _RecordingIndicator(
-        elapsed: state.hooks.recording.recordingElapsed.value,
-        isPaused: state.hooks.recording.isPaused.value,
+        elapsed: recording.recordingElapsed.value,
+        isPaused: recording.isPaused.value,
       ),
     );
   }
@@ -2715,27 +2798,35 @@ class const _RecordingStopControlsSlot({required final _ChatInputState state})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final recording = state.hooks.recording;
     return Row(
       mainAxisSize: .min,
       children: [
         const AuraSizedBox(width: .xs),
-        if (state.hooks.recording.isPaused.value)
-          _RecordingButton(
-            icon: Icons.play_arrow_rounded,
-            onPressed: () => unawaited(state.actions.resumeRecording()),
-            disabled:
-                state.hooks.recording.isResuming.value ||
-                state.hooks.recording.isStartingRecording.value ||
-                state.hooks.recording.isStopping.value,
-            tooltip: _resumeRecordingKey.tr(),
-            selectorId: 'chat_voice_resume_button',
-          ),
+        if (recording.isPaused.value) _RecordingResumeButton(state: state),
         _RecordingStopButton(state: state),
         const AuraSizedBox(width: .xs),
       ],
     );
   }
 }
+
+class const _RecordingResumeButton({required final _ChatInputState state})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => _RecordingButton(
+    icon: Icons.play_arrow_rounded,
+    onPressed: () => unawaited(state.actions.resumeRecording()),
+    disabled: _resumeRecordingDisabled(state.hooks.recording),
+    tooltip: _resumeRecordingKey.tr(),
+    selectorId: 'chat_voice_resume_button',
+  );
+}
+
+bool _resumeRecordingDisabled(_ChatInputRecordingHooks recording) =>
+    recording.isResuming.value ||
+    recording.isStartingRecording.value ||
+    recording.isStopping.value;
 
 class const _ChatInputAudioControl({required final _ChatInputState state})
     extends StatelessWidget {
@@ -3006,7 +3097,7 @@ class const _RecordingIndicatorRow({
         const SizedBox(width: 6),
         Expanded(
           child: Text(
-            '${(isPaused ? _recordingPausedKey : _recordingStatusKey).tr()} ${_formatElapsed(elapsed)} / ${_formatElapsed(_maxVoiceRecordingDuration)}',
+            _recordingStatusText(isPaused, elapsed),
             style: const TextStyle(
               fontFeatures: [FontFeature.tabularFigures()],
             ),
@@ -3017,6 +3108,9 @@ class const _RecordingIndicatorRow({
     );
   }
 }
+
+String _recordingStatusText(bool isPaused, Duration elapsed) =>
+    '${(isPaused ? _recordingPausedKey : _recordingStatusKey).tr()} ${_formatElapsed(elapsed)} / ${_formatElapsed(_maxVoiceRecordingDuration)}';
 
 String _formatElapsed(Duration elapsed) {
   final minutes = elapsed.inMinutes.remainder(60).toString().padLeft(2, '0');
