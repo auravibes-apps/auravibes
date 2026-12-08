@@ -26,9 +26,11 @@ class SonarWorkflowTest(unittest.TestCase):
         self.assertIn("needs.test-plan.outputs.mode == 'none'", fallback)
         self.assertIn('sonar-without-coverage, platform-builds', workflow)
 
-    def test_dependency_preflight_gates_validation_fanout(self):
+    def test_dependency_preflight_runs_in_parallel_and_gates_ci(self):
         workflow = (Path(__file__).resolve().parent.parent / '.github/workflows/ci.yml').read_text()
-        change = workflow.split('\n  change:\n', 1)[1].split('\n  renovate-validation:', 1)[0]
+        change = workflow.split('\n  change:\n', 1)[1].split('\n  dependency-preflight:', 1)[0]
+        preflight = workflow.split('\n  dependency-preflight:\n', 1)[1].split('\n  renovate-validation:', 1)[0]
+        aggregate = workflow.split('\n  ci-success:\n', 1)[1]
 
         self.assertIn(
             'run_dependency_preflight: ${{ steps.platforms.outputs.run_dependency_preflight }}',
@@ -36,12 +38,16 @@ class SonarWorkflowTest(unittest.TestCase):
         )
         self.assertIn('run_dependency_preflight=true', change)
         self.assertIn('run_dependency_preflight="$(jq -r', change)
-        self.assertIn('Resolve dependencies before validation fan-out', change)
+        self.assertNotIn('uses: ./.github/actions/setup-workspace', change)
+        self.assertIn('needs: change', preflight)
         self.assertIn(
-            'if: ${{ steps.platforms.outputs.run_dependency_preflight == \'true\' }}',
-            change,
+            'if: ${{ needs.change.outputs.run_dependency_preflight == \'true\' }}',
+            preflight,
         )
-        self.assertIn('uses: ./.github/actions/setup-workspace', change)
+        self.assertIn('uses: ./.github/actions/setup-workspace', preflight)
+        self.assertRegex(aggregate, r'needs: \[[^\n]*\bdependency-preflight\b')
+        self.assertIn("contains(needs.*.result, 'failure')", aggregate)
+        self.assertIn("contains(needs.*.result, 'cancelled')", aggregate)
         self.assertIn('python3 tool/sonar_workflow_test.py', workflow)
 
     def test_every_ci_job_depends_on_change_job(self):

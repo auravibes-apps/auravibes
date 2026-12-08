@@ -284,7 +284,7 @@ class CiSummaryTest(unittest.TestCase):
         )
         block = workflow.split("      - name: Determine changed platforms\n", 1)[1]
         script = block.split("        run: |\n", 1)[1].split(
-            "\n      - name: Resolve dependencies before validation fan-out", 1
+            "\n  dependency-preflight:", 1
         )[0]
         script = "\n".join(line[10:] for line in script.splitlines())
         all_platforms = '["android","ios","macos","linux","windows","web"]'

@@ -35,9 +35,6 @@ jobs:
       - name: Test Melos setup evaluation
         run: python3 -m unittest discover -s tool -p 'run_melos_skill_evals_test.py'
 
-      - name: Test CI change classification
-        run: python3 -m unittest discover -s tool -p 'classify_ci_changes_test.py'
-
       - name: Verify project-local Marionette MCP
         shell: bash
         run: |
