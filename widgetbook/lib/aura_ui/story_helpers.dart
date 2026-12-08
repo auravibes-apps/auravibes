@@ -1,3 +1,4 @@
+import 'package:flutter_localizations/flutter_localizations.dart' as sdk;
 import 'package:material_ui/material_ui.dart';
 import 'package:widgetbook/widgetbook.dart';
 
@@ -102,7 +103,7 @@ abstract final class StoryHelpers {
   static const List<LocalizationsDelegate<dynamic>> auraLocalizationDelegates =
       [
         ...GlobalMaterialLocalizations.delegates,
-        GlobalMaterialLocalizations.delegate,
+        sdk.GlobalMaterialLocalizations.delegate,
       ];
 
   static final _auraIconLabels = <IconData, String>{

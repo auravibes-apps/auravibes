@@ -24,10 +24,7 @@ abstract final class WidgetbookConfig {
 
   static Widget applyApp(BuildContext _, Widget child) => MaterialApp(
     home: child,
-    localizationsDelegates: const [
-      ...GlobalMaterialLocalizations.delegates,
-      GlobalMaterialLocalizations.delegate,
-    ],
+    localizationsDelegates: StoryHelpers.auraLocalizationDelegates,
     supportedLocales: _auraLocales,
     debugShowCheckedModeBanner: false,
   );
