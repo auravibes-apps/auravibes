@@ -18,7 +18,7 @@ import 'package:flutter/material.dart';
 ///   ),
 /// )
 /// ```
-class AuraTooltip extends StatelessWidget {
+class AuraTooltip extends StatefulWidget {
   static const _verticalPadding = 4.0;
   static const _horizontalPadding = 8.0;
   static const _cornerRadius = 8.0;
@@ -60,9 +60,39 @@ class AuraTooltip extends StatelessWidget {
   /// Defaults to true.
   final bool preferBelow;
 
+  @override
+  State<AuraTooltip> createState() => _AuraTooltipState();
+}
+
+class _AuraTooltipState extends State<AuraTooltip> {
+  final _tooltipKey = GlobalKey<TooltipState>();
+  bool _hasFocus = false;
+  bool _shownForFocus = false;
+
+  void _handleFocusChange(bool hasFocus) {
+    _hasFocus = hasFocus;
+    if (!hasFocus) {
+      if (_shownForFocus) Tooltip.dismissAllToolTips();
+      _shownForFocus = false;
+
+      return;
+    }
+    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) {
+      return;
+    }
+    // Let the previously focused tooltip dismiss before showing this one.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _hasFocus) {
+        _shownForFocus =
+            _tooltipKey.currentState?.ensureTooltipVisible() ?? false;
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
   EdgeInsets get _padding => const EdgeInsets.symmetric(
-    vertical: _verticalPadding,
-    horizontal: _horizontalPadding,
+    vertical: AuraTooltip._verticalPadding,
+    horizontal: AuraTooltip._horizontalPadding,
   );
 
   @override
@@ -70,32 +100,39 @@ class AuraTooltip extends StatelessWidget {
     final auraColors = context.auraColors;
 
     return Tooltip(
-      message: message,
+      key: _tooltipKey,
+      message: widget.message,
       padding: _padding,
-      preferBelow: preferBelow,
+      preferBelow: widget.preferBelow,
       decoration: _decoration(auraColors),
       textStyle: _textStyle(auraColors),
-      waitDuration: waitDuration,
-      showDuration: showDuration,
-      child: child,
+      waitDuration: widget.waitDuration,
+      showDuration: widget.showDuration,
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        includeSemantics: false,
+        onFocusChange: _handleFocusChange,
+        child: widget.child,
+      ),
     );
   }
 
   BoxDecoration _decoration(AuraColorScheme colors) => BoxDecoration(
-    color: colors.colorFor(tint),
-    borderRadius: const BorderRadius.all(.circular(_cornerRadius)),
+    color: colors.colorFor(widget.tint),
+    borderRadius: const BorderRadius.all(.circular(AuraTooltip._cornerRadius)),
     boxShadow: [_shadow(colors)],
   );
 
   BoxShadow _shadow(AuraColorScheme colors) => BoxShadow(
-    color: colors.shadow.withValues(alpha: _shadowAlpha),
-    offset: const Offset(0, _shadowOffset),
-    blurRadius: _cornerRadius,
+    color: colors.shadow.withValues(alpha: AuraTooltip._shadowAlpha),
+    offset: const Offset(0, AuraTooltip._shadowOffset),
+    blurRadius: AuraTooltip._cornerRadius,
   );
 
   TextStyle _textStyle(AuraColorScheme colors) => .new(
-    color: colors.onTint(tint),
-    fontSize: _fontSize,
+    color: colors.onTint(widget.tint),
+    fontSize: AuraTooltip._fontSize,
     fontWeight: FontWeight.w500,
   );
 }

@@ -90,6 +90,7 @@ class AuraIconButton extends StatelessWidget {
   final String? semanticLabel;
 
   /// The tooltip message to display when the button is long-pressed.
+  /// It also appears on hover and keyboard focus.
   final String? tooltip;
 
   /// Returns the outer button size for [size].

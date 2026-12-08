@@ -6,6 +6,87 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('AuraTooltip', () {
+    testWidgets('shows the focused tooltip during keyboard navigation', (
+      tester,
+    ) async {
+      final previous = FocusManager.instance.highlightStrategy;
+      FocusManager.instance.highlightStrategy = .alwaysTraditional;
+      addTearDown(() => FocusManager.instance.highlightStrategy = previous);
+      final firstFocus = FocusNode();
+      final secondFocus = FocusNode();
+      addTearDown(firstFocus.dispose);
+      addTearDown(secondFocus.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                AuraTooltip(
+                  message: 'First tooltip',
+                  child: TextButton(
+                    focusNode: firstFocus,
+                    onPressed: () {},
+                    child: const Text('First'),
+                  ),
+                ),
+                AuraTooltip(
+                  message: 'Second tooltip',
+                  child: TextButton(
+                    focusNode: secondFocus,
+                    onPressed: () {},
+                    child: const Text('Second'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      firstFocus.requestFocus();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('First tooltip'), findsOneWidget);
+
+      secondFocus.requestFocus();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('First tooltip'), findsNothing);
+      expect(find.text('Second tooltip'), findsOneWidget);
+
+      secondFocus.unfocus();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Second tooltip'), findsNothing);
+    });
+
+    testWidgets('does not show a tooltip from touch focus alone', (tester) async {
+      final previous = FocusManager.instance.highlightStrategy;
+      FocusManager.instance.highlightStrategy = .alwaysTouch;
+      addTearDown(() => FocusManager.instance.highlightStrategy = previous);
+      final focusNode = FocusNode();
+      addTearDown(focusNode.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: AuraTooltip(
+              message: 'Tooltip text',
+              child: TextButton(
+                focusNode: focusNode,
+                onPressed: () {},
+                child: const Text('Target'),
+              ),
+            ),
+          ),
+        ),
+      );
+      focusNode.requestFocus();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Tooltip text'), findsNothing);
+    });
+
     testWidgets('shows styled default tooltip on long press', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(
