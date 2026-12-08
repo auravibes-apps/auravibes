@@ -1,7 +1,5 @@
 // Required: Existing test and UI helpers keep compact return flow.
 import 'package:auravibes_ui/ui.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'
-    as sdk_localizations;
 import 'package:material_ui/material_ui.dart' hide ThemeMode;
 import 'package:widgetbook/widgetbook.dart';
 import 'package:widgetbook_workspace/aura_ui/story_helpers.dart';
@@ -26,10 +24,7 @@ abstract final class WidgetbookConfig {
 
   static Widget applyApp(BuildContext _, Widget child) => MaterialApp(
     home: child,
-    localizationsDelegates: const [
-      ...GlobalMaterialLocalizations.delegates,
-      sdk_localizations.GlobalMaterialLocalizations.delegate,
-    ],
+    localizationsDelegates: StoryHelpers.auraLocalizationDelegates,
     supportedLocales: _auraLocales,
     debugShowCheckedModeBanner: false,
   );

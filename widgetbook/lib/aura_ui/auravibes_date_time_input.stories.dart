@@ -37,7 +37,7 @@ abstract final class _StorybookDefinitions {
       initialValue: DateTimeArg(
         .new(2026, 8, 28, 12),
         name: 'Initial Value',
-        start: .new(2026, 1),
+        start: .new(2026),
         end: .new(2026, 12, 31, 23, 59),
       ),
     ),

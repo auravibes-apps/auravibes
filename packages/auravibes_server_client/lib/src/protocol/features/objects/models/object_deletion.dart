@@ -139,11 +139,11 @@ abstract class ObjectDeletion
     String? requestId,
     int? expectedRevision,
     DateTime? requestedAt,
-    DateTime? completedAt,
+    DateTime? completedAt = const _isc.$UndefinedDateTime(),
     int? cleanupGeneration,
-    DateTime? uploadCleanupVerifiedAt,
+    DateTime? uploadCleanupVerifiedAt = const _isc.$UndefinedDateTime(),
     int? uploadCleanupVerifiedGeneration,
-    DateTime? uploadCleanupVerifiedExpiresAt,
+    DateTime? uploadCleanupVerifiedExpiresAt = const _isc.$UndefinedDateTime(),
     String? uploadCleanupVerifiedRegistrationId,
     int? attempts,
     DateTime? availableAt,
@@ -265,11 +265,11 @@ class _ObjectDeletionImpl extends ObjectDeletion {
     String? requestId,
     int? expectedRevision,
     DateTime? requestedAt,
-    Object? completedAt = _Undefined,
+    DateTime? completedAt = const _isc.$UndefinedDateTime(),
     int? cleanupGeneration,
-    Object? uploadCleanupVerifiedAt = _Undefined,
+    DateTime? uploadCleanupVerifiedAt = const _isc.$UndefinedDateTime(),
     Object? uploadCleanupVerifiedGeneration = _Undefined,
-    Object? uploadCleanupVerifiedExpiresAt = _Undefined,
+    DateTime? uploadCleanupVerifiedExpiresAt = const _isc.$UndefinedDateTime(),
     Object? uploadCleanupVerifiedRegistrationId = _Undefined,
     int? attempts,
     DateTime? availableAt,
@@ -283,18 +283,20 @@ class _ObjectDeletionImpl extends ObjectDeletion {
       requestId: requestId ?? this.requestId,
       expectedRevision: expectedRevision ?? this.expectedRevision,
       requestedAt: requestedAt ?? this.requestedAt,
-      completedAt: completedAt is DateTime? ? completedAt : this.completedAt,
+      completedAt: completedAt is _isc.UndefinedSentinel
+          ? this.completedAt
+          : completedAt,
       cleanupGeneration: cleanupGeneration ?? this.cleanupGeneration,
-      uploadCleanupVerifiedAt: uploadCleanupVerifiedAt is DateTime?
-          ? uploadCleanupVerifiedAt
-          : this.uploadCleanupVerifiedAt,
+      uploadCleanupVerifiedAt: uploadCleanupVerifiedAt is _isc.UndefinedSentinel
+          ? this.uploadCleanupVerifiedAt
+          : uploadCleanupVerifiedAt,
       uploadCleanupVerifiedGeneration: uploadCleanupVerifiedGeneration is int?
           ? uploadCleanupVerifiedGeneration
           : this.uploadCleanupVerifiedGeneration,
       uploadCleanupVerifiedExpiresAt:
-          uploadCleanupVerifiedExpiresAt is DateTime?
-          ? uploadCleanupVerifiedExpiresAt
-          : this.uploadCleanupVerifiedExpiresAt,
+          uploadCleanupVerifiedExpiresAt is _isc.UndefinedSentinel
+          ? this.uploadCleanupVerifiedExpiresAt
+          : uploadCleanupVerifiedExpiresAt,
       uploadCleanupVerifiedRegistrationId:
           uploadCleanupVerifiedRegistrationId is String?
           ? uploadCleanupVerifiedRegistrationId

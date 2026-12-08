@@ -54,7 +54,7 @@ abstract final class _StorybookDefinitions {
         values: AuraMessageDeliveryStatus.values,
       ),
       timestamp: NullableDateTimeArg(
-        .new(2026, 8, 28, 12, 0),
+        .new(2026, 8, 28, 12),
         name: 'Show Timestamp',
         start: .new(2023),
         end: .new(2030),

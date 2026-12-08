@@ -7,6 +7,8 @@ import 'package:auravibes_ui/src/organisms/aura_field_wrapper.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
 import 'package:auravibes_ui/src/tokens/design_tokens.dart';
 import 'package:flutter/foundation.dart';
+// Retain Material; ponytail: Remove after UI decoupling.
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart';
 
 part 'aura_date_time_input_labels.dart';

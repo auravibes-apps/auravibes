@@ -1,5 +1,7 @@
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
 import 'package:auravibes_ui/src/tokens/design_tokens.dart';
+// Retain Material; ponytail: Remove after UI decoupling.
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart';
 
 export 'aura_loading_overlay.dart';

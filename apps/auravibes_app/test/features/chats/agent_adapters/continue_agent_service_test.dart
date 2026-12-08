@@ -1725,7 +1725,7 @@ void main() {
       ) {
         final message = invocation.positionalArguments.first as MessageToCreate;
 
-        return Future.value(
+        return Future.syncValue(
           message.messageType == MessageType.system
               ? errorMessage
               : _unfinishedAssistantMessage,

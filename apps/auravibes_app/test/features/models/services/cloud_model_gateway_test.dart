@@ -34,7 +34,7 @@ void main() {
       listRecentSelections: (request) {
         expect(request.workspaceId, 1);
 
-        return Future.value(['selection']);
+        return Future.syncValue(['selection']);
       },
     );
 

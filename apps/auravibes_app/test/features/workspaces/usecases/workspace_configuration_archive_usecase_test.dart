@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:auravibes_app/data/database/drift/app_database.dart';
 import 'package:auravibes_app/data/repositories/workspace_repository.dart';
 import 'package:auravibes_app/domain/entities/workspace_entity.dart';
@@ -36,6 +38,17 @@ void main() {
       WorkspaceConfigurationArchiveCodec.decode(savedJson).workspaceName,
       workspace.name,
     );
+    final streamedFileService = _MemoryFileService(streaming: true);
+    final streamedUsecase = WorkspaceConfigurationArchiveUsecase(
+      localRepository: .new(database),
+      localImporter: .new(database),
+      cloudRepositoryFor: (_) async =>
+          throw StateError('Local export must not request cloud repository.'),
+      fileService: streamedFileService,
+    );
+    expect(await streamedUsecase.exportArchive(workspace), isTrue);
+    expect(streamedFileService.savedJson, savedJson);
+    expect(streamedFileService.usedStream, isTrue);
   });
 
   test('preview is read-only and applying it imports once', () async {
@@ -84,9 +97,15 @@ void main() {
   });
 }
 
-class _MemoryFileService({final String? pickedJson})
-    extends WorkspaceConfigurationFileService {
+class _MemoryFileService({
+  final String? pickedJson,
+  final bool streaming = false,
+}) extends WorkspaceConfigurationFileService {
   String? savedJson;
+  bool usedStream = false;
+
+  @override
+  bool get supportsStreaming => streaming;
 
   @override
   Future<String?> pickArchiveJson() async => pickedJson;
@@ -94,6 +113,14 @@ class _MemoryFileService({final String? pickedJson})
   @override
   Future<bool> saveArchiveJson(String json) async {
     savedJson = json;
+
+    return true;
+  }
+
+  @override
+  Future<bool> saveArchiveStream(Iterable<Uint8List> chunks) async {
+    usedStream = true;
+    savedJson = utf8.decode(chunks.expand((chunk) => chunk).toList());
 
     return true;
   }

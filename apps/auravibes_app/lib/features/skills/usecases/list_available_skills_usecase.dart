@@ -446,7 +446,7 @@ extension ListAvailableSkillsUsecaseAppSkills on ListAvailableSkillsUsecase {
     String workspaceId,
     AppSkillDefinition skill,
   ) {
-    if (skill.contentOnly) return Future.value(true);
+    if (skill.contentOnly) return Future.syncValue(true);
     if (cloud != null) return cloud.isAppSkillEnabled(skill.identifier);
 
     return _requiredAppSkillSettingsRepository.isAppSkillEnabled(
@@ -547,11 +547,11 @@ extension ListAvailableSkillsAppSupport on ListAvailableSkillsUsecase {
     String workspaceId,
     AppSkillDefinition skill,
   ) {
-    if (skill.contentOnly) return Future.value(true);
+    if (skill.contentOnly) return Future.syncValue(true);
     final usecase = _listConnectorConnectionCandidatesUsecase;
     if (skill.connectorToolIds.isNotEmpty) {
       return usecase == null
-          ? Future.value(false)
+          ? Future.syncValue(false)
           : ConnectorToolReferenceReadiness.areReady(
               connectorToolIds: skill.connectorToolIds,
               workspaceId: workspaceId,
@@ -559,7 +559,7 @@ extension ListAvailableSkillsAppSupport on ListAvailableSkillsUsecase {
             );
     }
 
-    return Future.value(skill.tools.isNotEmpty);
+    return Future.syncValue(skill.tools.isNotEmpty);
   }
 }
 

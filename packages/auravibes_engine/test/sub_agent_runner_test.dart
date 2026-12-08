@@ -854,13 +854,13 @@ class _Tracker {
 
   Future<SubAgentCompletionStatus> waitForCompletion(String childId) {
     if (_stoppedChildIds.remove(childId)) {
-      return Future<SubAgentCompletionStatus>.value(
+      return Future<SubAgentCompletionStatus>.syncValue(
         SubAgentCompletionStatus.stopped,
       );
     }
 
     return _completers[childId]?.future ??
-        Future<SubAgentCompletionStatus>.value(
+        Future<SubAgentCompletionStatus>.syncValue(
           _statuses[childId] ?? SubAgentCompletionStatus.done,
         );
   }

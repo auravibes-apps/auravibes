@@ -10,6 +10,8 @@
 // ignore_for_file: invalid_use_of_internal_member
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'dart:async' as _ida;
+
 import 'package:serverpod/serverpod.dart' as _is;
 
 abstract class Conversation
@@ -193,11 +195,11 @@ abstract class Conversation
     String? activeCompactionCheckpointId,
     DateTime? createdAt,
     DateTime? updatedAt,
-    DateTime? deletedAt,
+    DateTime? deletedAt = const _is.$UndefinedDateTime(),
     String? forkSourceConversationId,
     String? forkSourceTitle,
     String? forkThroughMessageId,
-    DateTime? forkMaterializedAt,
+    DateTime? forkMaterializedAt = const _is.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -380,11 +382,11 @@ class _ConversationImpl extends Conversation {
     Object? activeCompactionCheckpointId = _Undefined,
     DateTime? createdAt,
     DateTime? updatedAt,
-    Object? deletedAt = _Undefined,
+    DateTime? deletedAt = const _is.$UndefinedDateTime(),
     Object? forkSourceConversationId = _Undefined,
     Object? forkSourceTitle = _Undefined,
     Object? forkThroughMessageId = _Undefined,
-    Object? forkMaterializedAt = _Undefined,
+    DateTime? forkMaterializedAt = const _is.$UndefinedDateTime(),
   }) {
     return Conversation(
       id: id is int? ? id : this.id,
@@ -414,7 +416,9 @@ class _ConversationImpl extends Conversation {
           : this.activeCompactionCheckpointId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      deletedAt: deletedAt is DateTime? ? deletedAt : this.deletedAt,
+      deletedAt: deletedAt is _is.UndefinedSentinel
+          ? this.deletedAt
+          : deletedAt,
       forkSourceConversationId: forkSourceConversationId is String?
           ? forkSourceConversationId
           : this.forkSourceConversationId,
@@ -424,9 +428,9 @@ class _ConversationImpl extends Conversation {
       forkThroughMessageId: forkThroughMessageId is String?
           ? forkThroughMessageId
           : this.forkThroughMessageId,
-      forkMaterializedAt: forkMaterializedAt is DateTime?
-          ? forkMaterializedAt
-          : this.forkMaterializedAt,
+      forkMaterializedAt: forkMaterializedAt is _is.UndefinedSentinel
+          ? this.forkMaterializedAt
+          : forkMaterializedAt,
     );
   }
 }
@@ -814,6 +818,69 @@ class ConversationRepository {
       transaction: transaction,
       lockMode: lockMode,
       lockBehavior: lockBehavior,
+    );
+  }
+
+  /// Emits [Conversation]s matching the given query parameters every time the
+  /// source tables are modified.
+  ///
+  /// Use [where] to specify which items to include in the return value.
+  /// If none is specified, all items will be returned.
+  ///
+  /// To specify the order of the items use [orderBy] or [orderByList]
+  /// when sorting by multiple columns.
+  ///
+  /// The maximum number of items can be set by [limit]. If no limit is set,
+  /// all items matching the query will be returned.
+  ///
+  /// [offset] defines how many items to skip, after which [limit] (or all)
+  /// items are read from the database.
+  ///
+  /// Use [throttle] to specify the minimum interval between queries. It can
+  /// also be set to `null`, in which case the stream will only be throttled
+  /// when its subscription is paused.
+  ///
+  /// Source tables are collected from the queried table, [where], [orderBy],
+  /// [orderByList], and the [include] graph. [alsoTriggerOnTables] is added
+  /// to that set. Pass [Table] instances such as `Conversation.t`.
+  ///
+  /// Raw [Expression] SQL is not inspected. Tables referenced only in raw
+  /// SQL must be passed via [alsoTriggerOnTables].
+  ///
+  /// The stream always reads committed state and never joins an ambient
+  /// [Transaction]. Emissions for a write fire after that write commits.
+  ///
+  /// Currently only supported on SQLite. Calling this method on PostgreSQL
+  /// throws an [UnsupportedError].
+  ///
+  /// ```dart
+  /// var subscription = Persons.db.watch(
+  ///   session,
+  ///   where: (t) => t.lastName.equals('Jones'),
+  ///   orderBy: (t) => t.firstName,
+  ///   limit: 100,
+  /// ).listen((persons) {
+  ///   // Handle the latest matching rows.
+  /// });
+  /// ```
+  _ida.Stream<List<Conversation>> watch(
+    _is.DatabaseSession session, {
+    _is.WhereExpressionBuilder<ConversationTable>? where,
+    int? limit,
+    int? offset,
+    _is.OrderByBuilder<ConversationTable>? orderBy,
+    _is.OrderByListBuilder<ConversationTable>? orderByList,
+    Duration? throttle = const Duration(milliseconds: 30),
+    Iterable<_is.Table>? alsoTriggerOnTables,
+  }) {
+    return session.db.watch<Conversation>(
+      where: where?.call(Conversation.t),
+      orderBy: orderBy?.call(Conversation.t),
+      orderByList: orderByList?.call(Conversation.t),
+      limit: limit,
+      offset: offset,
+      throttle: throttle,
+      alsoTriggerOnTables: alsoTriggerOnTables,
     );
   }
 

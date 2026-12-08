@@ -45,7 +45,8 @@ void main() {
       () async {
         final values = <String, String>{};
         when(() => mockStorage.read(key: any(named: 'key'))).thenAnswer(
-          (call) => Future.value(values[call.namedArguments[#key] as String]),
+          (call) =>
+              Future.syncValue(values[call.namedArguments[#key] as String]),
         );
         when(
           () => mockStorage.write(

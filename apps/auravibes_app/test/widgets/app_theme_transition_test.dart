@@ -87,7 +87,6 @@ void main() {
       ),
     );
     final _ = await tester.pumpAndSettle();
-
     expect(observedTheme?.colors.onSurface, AuraTheme.light.colors.onSurface);
     var systemOverlayStyle = tester
         .widget<AnnotatedRegion<SystemUiOverlayStyle>>(
@@ -203,6 +202,53 @@ void main() {
     );
     expect(find.byType(AuraSdkMaterialSurface), findsWidgets);
     expect(find.byType(Scrollbar), findsNWidgets(2));
+  });
+
+  testWidgets('legacy app bar receives localized back navigation', (
+    tester,
+  ) async {
+    AppFlavorConfig.instance.setAppFlavor(.dev);
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const SizedBox.shrink()),
+        GoRoute(
+          path: '/details',
+          builder: (_, _) =>
+              const Scaffold(appBar: AuraAppBar(title: Text('Details'))),
+        ),
+      ],
+    );
+    final container = ProviderContainer(
+      overrides: [
+        themeProvider.overrideWith(_TestThemeNotifier.new),
+        accentHueProvider.overrideWith(_TestAccentHueNotifier.new),
+        routerProvider.overrideWith((_) => router),
+      ],
+    );
+    addTearDown(container.dispose);
+    addTearDown(router.dispose);
+    final _ = await tester.runAsync(
+      () => tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: EasyLocalization(
+            child: const app.MyApp(),
+            supportedLocales: const [Locale('en')],
+            path: 'assets/i18n',
+            fallbackLocale: const Locale('en'),
+            startLocale: const Locale('en'),
+            useOnlyLangCode: true,
+          ),
+        ),
+      ),
+    );
+    final _ = await tester.pumpAndSettle();
+    final _ = router.push<void>('/details');
+    final _ = await tester.pumpAndSettle();
+
+    expect(find.byType(AuraAppBar), findsOneWidget);
+    expect(find.byTooltip('Back'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
 

@@ -163,7 +163,7 @@ void main() {
           );
         }),
         toolsGroupsRepositoryProvider(cloud)
-            .overrideWithValue(CloudToolsRepository(.value(gateway))),
+            .overrideWithValue(CloudToolsRepository(.syncValue(gateway))),
         workspaceSkillsProvider('mirror-a').overrideWith((_) async => const []),
         workspaceAccessProvider('mirror-a')
             .overrideWith((_) async => (role: 'owner')),

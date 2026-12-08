@@ -465,7 +465,9 @@ void main() {
         nextCursor: 'next',
       ),
     );
-    final gatewayFuture = Future<CloudWorkspaceStateGateway?>.value(gateway);
+    final gatewayFuture = Future<CloudWorkspaceStateGateway?>.syncValue(
+      gateway,
+    );
     final repository = CloudAgentRepository.fromStore(
       workspaceId: 'local',
       store: .deferred(gatewayFuture),

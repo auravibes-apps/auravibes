@@ -206,6 +206,14 @@ abstract final class ConversationArchiveCodec {
     return encoded;
   }
 
+  static Iterable<Uint8List> encodeManyChunks(
+    List<ConversationArchive> archives,
+  ) => _prepareArchiveChunks({
+    'format': bundleFormat,
+    'version': bundleVersion,
+    'conversations': _encodeArchives(archives),
+  });
+
   static String encode(ConversationArchive archive) {
     final archiveJson = _archiveToJson(archive);
     final _ = _decodeArchive(archiveJson);
@@ -216,6 +224,13 @@ abstract final class ConversationArchiveCodec {
     _validateJsonDepth(json);
 
     return json;
+  }
+
+  static Iterable<Uint8List> encodeChunks(ConversationArchive archive) {
+    final archiveJson = _archiveToJson(archive);
+    final _ = _decodeArchive(archiveJson);
+
+    return _prepareArchiveChunks(archiveJson);
   }
 
   static ConversationArchive decode(String json) {
@@ -246,6 +261,153 @@ abstract final class ConversationArchiveCodec {
       ),
   ];
 }
+
+Iterable<Uint8List> _prepareArchiveChunks(Object value) {
+  final snapshot = _snapshotArchiveJson(value, 0);
+  final _ = _encodedArchiveChunks(snapshot).length;
+
+  return _encodedArchiveChunks(snapshot);
+}
+
+Object? _snapshotArchiveJson(Object? value, int depth) {
+  if (value is! Map && value is! List) return value;
+  if (depth >= ConversationArchiveCodec.maxJsonDepth) {
+    throw const MalformedConversationArchiveException();
+  }
+  if (value is Map) return _snapshotArchiveMap(value, depth + 1);
+
+  if (value is List) {
+    return [for (final item in value) _snapshotArchiveJson(item, depth + 1)];
+  }
+
+  return value;
+}
+
+Map<String, Object?> _snapshotArchiveMap(
+  Map<Object?, Object?> value,
+  int depth,
+) {
+  final result = <String, Object?>{};
+  for (final entry in value.entries) {
+    final key = entry.key;
+    if (key is! String) throw const MalformedConversationArchiveException();
+    result[key] = _snapshotArchiveJson(entry.value, depth);
+  }
+
+  return result;
+}
+
+const int _archiveChunkBytes = 64 * 1024;
+const _highSurrogateStart = 0xD800;
+const _highSurrogateEnd = 0xDBFF;
+const _lowSurrogateStart = 0xDC00;
+const _lowSurrogateEnd = 0xDFFF;
+
+Iterable<Uint8List> _encodedArchiveChunks(Object? value) sync* {
+  final buffer = BytesBuilder(copy: false);
+  for (final bytes in _validatedArchiveBytes(value)) {
+    if (buffer.length + bytes.length > _archiveChunkBytes &&
+        buffer.isNotEmpty) {
+      yield buffer.takeBytes();
+    }
+    buffer.add(bytes);
+    if (buffer.length >= _archiveChunkBytes) yield buffer.takeBytes();
+  }
+  if (buffer.isNotEmpty) yield buffer.takeBytes();
+}
+
+Iterable<Uint8List> _validatedArchiveBytes(Object? value) sync* {
+  var length = 0;
+  var state = (depth: 0, insideString: false, escaped: false);
+  for (final chunk in _archiveJsonPieces(value)) {
+    state = _scanJsonDepth(state, chunk);
+    final bytes = Uint8List.fromList(utf8.encode(chunk));
+    length = _checkedArchiveLength(length + bytes.length);
+    yield bytes;
+  }
+}
+
+int _checkedArchiveLength(int length) {
+  if (length > ConversationArchiveCodec.maxArchiveBytes) {
+    throw const MalformedConversationArchiveException();
+  }
+
+  return length;
+}
+
+Iterable<String> _archiveJsonPieces(Object? value) sync* {
+  if (value is Map<String, Object?>) {
+    yield* _archiveJsonMapPieces(value);
+
+    return;
+  }
+  if (value is List) {
+    yield* _archiveJsonListPieces(value);
+
+    return;
+  }
+  if (value is String) {
+    yield* _archiveJsonStringPieces(value);
+
+    return;
+  }
+  yield jsonEncode(value);
+}
+
+Iterable<String> _archiveJsonMapPieces(Map<String, Object?> value) sync* {
+  yield '{';
+  var first = true;
+  for (final entry in value.entries) {
+    if (!first) yield ',';
+    first = false;
+    yield* _archiveJsonStringPieces(entry.key);
+    yield ':';
+    yield* _archiveJsonPieces(entry.value);
+  }
+  yield '}';
+}
+
+Iterable<String> _archiveJsonListPieces(List<Object?> value) sync* {
+  yield '[';
+  var first = true;
+  for (final item in value) {
+    if (!first) yield ',';
+    first = false;
+    yield* _archiveJsonPieces(item);
+  }
+  yield ']';
+}
+
+Iterable<String> _archiveJsonStringPieces(String value) sync* {
+  yield '"';
+  final codeUnits = value.codeUnits;
+  var start = 0;
+  while (start < value.length) {
+    final end = _archiveStringChunkEnd(value, start);
+    final encoded = jsonEncode(String.fromCharCodes(codeUnits, start, end));
+    yield String.fromCharCodes(encoded.codeUnits, 1, encoded.length - 1);
+    start = end;
+  }
+  yield '"';
+}
+
+int _archiveStringChunkEnd(String value, int start) {
+  final end = start + 8192;
+  if (end >= value.length) return value.length;
+  final last = value.codeUnitAt(end - 1);
+  final next = value.codeUnitAt(end);
+  if (_isSurrogatePair(last, next)) {
+    return end - 1;
+  }
+
+  return end;
+}
+
+bool _isSurrogatePair(int last, int next) =>
+    last >= _highSurrogateStart &&
+    last <= _highSurrogateEnd &&
+    next >= _lowSurrogateStart &&
+    next <= _lowSurrogateEnd;
 
 List<Map<String, Object?>> _encodeArchives(List<ConversationArchive> archives) {
   if (archives.isEmpty ||
@@ -703,13 +865,23 @@ const _jsonCloseBrace = 0x7D;
 const _jsonCloseBracket = 0x5D;
 
 void _validateJsonDepth(String json) {
-  var state = (depth: 0, insideString: false, escaped: false);
+  const initialState = (depth: 0, insideString: false, escaped: false);
+  final _ = _scanJsonDepth(initialState, json);
+}
+
+({int depth, bool insideString, bool escaped}) _scanJsonDepth(
+  ({int depth, bool insideString, bool escaped}) initialState,
+  String json,
+) {
+  var state = initialState;
   for (final codeUnit in json.codeUnits) {
     state = _nextJsonScanState(state, codeUnit);
     if (state.depth > ConversationArchiveCodec.maxJsonDepth) {
       throw const MalformedConversationArchiveException();
     }
   }
+
+  return state;
 }
 
 ({int depth, bool insideString, bool escaped}) _nextJsonScanState(
@@ -1259,7 +1431,7 @@ _archiveMessageAttachmentsIfIncluded(
   bool includeAttachments,
 ) {
   if (!includeAttachments) {
-    return Future.value(const <ConversationArchiveAttachment>[]);
+    return Future.syncValue(const <ConversationArchiveAttachment>[]);
   }
 
   return _archiveMessageAttachments(

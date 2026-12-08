@@ -176,7 +176,7 @@ void main() {
       when(() => gateway.submitToolDecision(any())).thenAnswer((invocation) {
         final request =
             invocation.positionalArguments.single as _SubmitToolDecisionRequest;
-        if (request.toolCallId == 'call-1') return Future.value(first);
+        if (request.toolCallId == 'call-1') return Future.syncValue(first);
         if (request.expectedTurnRevision == 2) {
           throw const CloudAppException(
             localizationKey: 'unused',
@@ -185,7 +185,7 @@ void main() {
           );
         }
 
-        return Future.value(second);
+        return Future.syncValue(second);
       });
       when(() => gateway.getTurn(turnId: 'turn-1'))
           .thenAnswer((_) async => snapshot);

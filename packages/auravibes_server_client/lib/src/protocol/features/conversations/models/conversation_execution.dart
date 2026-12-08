@@ -120,7 +120,7 @@ abstract class ConversationExecution
     String? createdByUserId,
     DateTime? createdAt,
     DateTime? updatedAt,
-    DateTime? terminalAt,
+    DateTime? terminalAt = const _isc.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -218,7 +218,7 @@ class _ConversationExecutionImpl extends ConversationExecution {
     String? createdByUserId,
     DateTime? createdAt,
     DateTime? updatedAt,
-    Object? terminalAt = _Undefined,
+    DateTime? terminalAt = const _isc.$UndefinedDateTime(),
   }) {
     return ConversationExecution(
       id: id is int? ? id : this.id,
@@ -236,7 +236,9 @@ class _ConversationExecutionImpl extends ConversationExecution {
       createdByUserId: createdByUserId ?? this.createdByUserId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      terminalAt: terminalAt is DateTime? ? terminalAt : this.terminalAt,
+      terminalAt: terminalAt is _isc.UndefinedSentinel
+          ? this.terminalAt
+          : terminalAt,
     );
   }
 }

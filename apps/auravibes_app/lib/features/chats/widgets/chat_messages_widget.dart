@@ -1875,6 +1875,7 @@ Widget _chatMarkdown({
     child: GptMarkdown(
       content,
       style: style,
+      html: true,
       onLinkTap: (url, _) => unawaited(ChatExternalLink.open(context, url)),
     ),
   ),

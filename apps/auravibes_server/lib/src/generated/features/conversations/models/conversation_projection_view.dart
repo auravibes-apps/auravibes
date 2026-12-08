@@ -132,7 +132,7 @@ abstract class ConversationProjectionView
     String? forkSourceConversationId,
     String? forkSourceTitle,
     String? forkThroughMessageId,
-    DateTime? forkMaterializedAt,
+    DateTime? forkMaterializedAt = const _is.$UndefinedDateTime(),
     String? activeExecutionId,
     String? activeCompactionCheckpointId,
     DateTime? updatedAt,
@@ -255,7 +255,7 @@ class _ConversationProjectionViewImpl extends ConversationProjectionView {
     Object? forkSourceConversationId = _Undefined,
     Object? forkSourceTitle = _Undefined,
     Object? forkThroughMessageId = _Undefined,
-    Object? forkMaterializedAt = _Undefined,
+    DateTime? forkMaterializedAt = const _is.$UndefinedDateTime(),
     Object? activeExecutionId = _Undefined,
     Object? activeCompactionCheckpointId = _Undefined,
     DateTime? updatedAt,
@@ -281,9 +281,9 @@ class _ConversationProjectionViewImpl extends ConversationProjectionView {
       forkThroughMessageId: forkThroughMessageId is String?
           ? forkThroughMessageId
           : this.forkThroughMessageId,
-      forkMaterializedAt: forkMaterializedAt is DateTime?
-          ? forkMaterializedAt
-          : this.forkMaterializedAt,
+      forkMaterializedAt: forkMaterializedAt is _is.UndefinedSentinel
+          ? this.forkMaterializedAt
+          : forkMaterializedAt,
       activeExecutionId: activeExecutionId is String?
           ? activeExecutionId
           : this.activeExecutionId,

@@ -58,7 +58,7 @@ void main() {
 
     test('falls back when clearing a stale selection fails', () async {
       final usecase = ResolveWorkspaceSelectionUsecase(
-        loadWorkspaces: () => Future.value([_workspace('ws-1')]),
+        loadWorkspaces: () => Future.syncValue([_workspace('ws-1')]),
         selectionRepository: _ClearFailingSelectionRepository(),
       );
 
@@ -70,7 +70,7 @@ void main() {
 
     test('falls back when reading the saved selection fails', () async {
       final usecase = ResolveWorkspaceSelectionUsecase(
-        loadWorkspaces: () => Future.value([_workspace('ws-1')]),
+        loadWorkspaces: () => Future.syncValue([_workspace('ws-1')]),
         selectionRepository: _ReadFailingSelectionRepository(),
       );
 
@@ -89,7 +89,7 @@ class _ClearFailingSelectionRepository implements WorkspaceSelectionRepository {
       Future<void>.error(StateError('clear failed'));
 
   @override
-  Future<String?> read() => Future<String?>.value('missing');
+  Future<String?> read() => Future<String?>.syncValue('missing');
 
   @override
   Future<void> save(String workspaceId) => Future<void>.value();
@@ -110,7 +110,7 @@ Future<LastWorkspaceSelectionRepository> _createRepository() async {
   final preferences = await _preferences();
 
   return LastWorkspaceSelectionRepository(
-    Future<SharedPreferences>.value(preferences),
+    Future<SharedPreferences>.syncValue(preferences),
   );
 }
 

@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 /// Use [select] to establish a themed radius and [adjust] to change the
 /// nearest scope by a logical-pixel delta.
 class const AuraCornerRadiusScope._({
+  /// The resolved corner radius in logical pixels.
   required final double radius,
   required super.child,
 }) extends InheritedTheme {

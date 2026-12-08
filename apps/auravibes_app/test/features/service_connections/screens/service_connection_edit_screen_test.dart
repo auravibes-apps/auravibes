@@ -303,9 +303,10 @@ ServiceConnectionOperations _serviceOperations({
     required apiKey,
   }) => Future<void>.value(),
   getGenericForEdit: (id) =>
-      Future.value(genericConnection?.id == id ? genericConnection : null),
+      Future.syncValue(genericConnection?.id == id ? genericConnection : null),
   updateGeneric: (_, update) async => onUpdate?.call(update),
-  getMcpForEdit: (id) => Future.value(mcpServer?.id == id ? mcpServer : null),
+  getMcpForEdit: (id) =>
+      Future.syncValue(mcpServer?.id == id ? mcpServer : null),
   updateMcp: (_, update) async => onMcpUpdate?.call(update),
 );
 

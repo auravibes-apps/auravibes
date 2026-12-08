@@ -7,8 +7,6 @@ import 'package:auravibes_app/services/log_redaction.dart';
 import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'
-    as sdk_localizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -44,7 +42,7 @@ void main() {
             locale: context.locale,
             localizationsDelegates: [
               ...GlobalMaterialLocalizations.delegates,
-              sdk_localizations.GlobalMaterialLocalizations.delegate,
+              GlobalMaterialLocalizations.delegate,
               ...context.localizationDelegates,
             ],
             supportedLocales: context.supportedLocales,

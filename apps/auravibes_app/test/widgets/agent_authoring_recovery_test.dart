@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:auravibes_app/data/repositories/skill_resources_repository.dart';
 import 'package:auravibes_app/data/repositories/skills_repository.dart';
 import 'package:auravibes_app/domain/entities/tool_permission_mode.dart';
@@ -319,17 +317,16 @@ void main() {
             ),
           );
       final context = tester.element(find.byType(AppScreen).first);
-      unawaited(
-        showDialog<void>(
-          context: context,
-          builder: (_) => Dialog(
-            child: SizedBox(
-              height: 500,
-              child: WorkspaceConnectedEditor(
-                workspaceId: fixture.workspaceId,
-                view: view,
-                onDone: () => cancelled = true,
-              ),
+
+      showDialog<void>(
+        context: context,
+        builder: (_) => Dialog(
+          child: SizedBox(
+            height: 500,
+            child: WorkspaceConnectedEditor(
+              workspaceId: fixture.workspaceId,
+              view: view,
+              onDone: () => cancelled = true,
             ),
           ),
         ),

@@ -29,7 +29,7 @@ void main() {
   });
 
   test('throws when url launcher cannot open URI', () {
-    messenger.setMockMethodCallHandler(channel, (_) => Future.value(false));
+    messenger.setMockMethodCallHandler(channel, (_) => Future.syncValue(false));
 
     final uri = Uri.parse('https://auth.openai.com/codex/device');
 

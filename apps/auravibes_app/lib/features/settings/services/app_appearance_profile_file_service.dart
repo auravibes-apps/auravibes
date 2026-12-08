@@ -24,6 +24,7 @@ class const AppAppearanceProfileFileService() {
       fileName: 'auravibes-appearance.json',
       bytes: bytes,
       mimeType: 'application/json',
+      allowedExtensions: const ['json'],
     );
 
     return saved != null;

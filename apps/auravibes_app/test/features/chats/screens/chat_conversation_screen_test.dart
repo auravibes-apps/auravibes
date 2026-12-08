@@ -56,8 +56,6 @@ import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'
-    as sdk_localizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -1258,7 +1256,7 @@ void main() {
         conversationBusyStateProvider.overrideWith((ref, _) {
           final refresh = ref.watch(_busyRefreshProvider);
           if (refresh == 0) {
-            return Future.value(
+            return Future.syncValue(
               const ConversationBusyState(
                 isStreaming: false,
                 hasPendingTools: false,
@@ -2189,7 +2187,7 @@ Future<void> _pumpCloudConversationScreen(
     modelId: 'model-1',
     parentConversationId: parentId,
   );
-  final cloudUsecase = usecaseFuture ?? Future.value(usecase);
+  final cloudUsecase = usecaseFuture ?? Future.syncValue(usecase);
 
   await tester.runAsync(() async {
     await tester.pumpWidget(
@@ -2222,7 +2220,7 @@ Future<void> _pumpCloudConversationScreen(
                     locale: context.locale,
                     localizationsDelegates: [
                       ...GlobalMaterialLocalizations.delegates,
-                      sdk_localizations.GlobalMaterialLocalizations.delegate,
+                      GlobalMaterialLocalizations.delegate,
                       ...context.localizationDelegates,
                     ],
                     supportedLocales: context.supportedLocales,
@@ -2233,7 +2231,7 @@ Future<void> _pumpCloudConversationScreen(
                     locale: context.locale,
                     localizationsDelegates: [
                       ...GlobalMaterialLocalizations.delegates,
-                      sdk_localizations.GlobalMaterialLocalizations.delegate,
+                      GlobalMaterialLocalizations.delegate,
                       ...context.localizationDelegates,
                     ],
                     supportedLocales: context.supportedLocales,

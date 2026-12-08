@@ -37,8 +37,6 @@ import 'package:drift/drift.dart' hide isNull;
 import 'package:drift/native.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'
-    as flutter_localizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1365,7 +1363,7 @@ Future<void> _pumpScreen(
                   locale: context.locale,
                   localizationsDelegates: [
                     ...GlobalMaterialLocalizations.delegates,
-                    flutter_localizations.GlobalMaterialLocalizations.delegate,
+                    GlobalMaterialLocalizations.delegate,
                     ...context.localizationDelegates,
                   ],
                   supportedLocales: context.supportedLocales,

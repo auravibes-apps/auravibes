@@ -302,11 +302,10 @@ class const _BrowsingPage({
 
       return;
     }
-    unawaited(
-      showDialog<void>(
-        context: context,
-        builder: (_) => _NewRecordDialog(owner: owner, navigation: navigation),
-      ),
+
+    showDialog<void>(
+      context: context,
+      builder: (_) => _NewRecordDialog(owner: owner, navigation: navigation),
     );
   }
 
@@ -315,13 +314,11 @@ class const _BrowsingPage({
   }
 
   void _addColumn(BuildContext context, WorkspaceColumnType type) {
-    unawaited(
-      showDialog<void>(
-        context: context,
-        builder: (_) =>
-            _NewColumnDialog(owner: owner, navigation: navigation, type: type),
-        barrierDismissible: false,
-      ),
+    showDialog<void>(
+      context: context,
+      builder: (_) =>
+          _NewColumnDialog(owner: owner, navigation: navigation, type: type),
+      barrierDismissible: false,
     );
   }
 }

@@ -41,7 +41,7 @@ Future<Map<WorkspaceConfigurationArchiveEntryId, String>> _archiveIdMapping(
   WorkspaceConfigurationArchive archive,
   String? targetWorkspaceId,
 ) => targetWorkspaceId == null
-    ? Future.value(const {})
+    ? Future.syncValue(const {})
     : _existingEntryIds(database, workspaceId, archive);
 
 Future<void> _insertRemappedArchive(
