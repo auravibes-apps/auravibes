@@ -8,11 +8,8 @@ import 'package:http_parser/http_parser.dart';
 
 class AppOpenAICodexPlugin({
   required final String accessToken,
-  final String? accountId,
-  final String? sessionId,
   final List<String> models = const [],
   final ReasoningConfiguration? reasoningConfiguration,
-  final String baseUrl = 'https://chatgpt.com/backend-api/codex/responses',
   final http.Client? httpClient,
   final Duration requestTimeout = const Duration(seconds: 30),
 }) extends GenkitPlugin {
@@ -148,18 +145,12 @@ extension on AppOpenAICodexPlugin {
   ) =>
       http.AbortableRequest(
           'POST',
-          .parse(baseUrl),
+          .parse('https://api.openai.com/v1/responses'),
           abortTrigger: context.cancel?.whenCancelled,
         )
         ..headers.addAll({
           'authorization': 'Bearer ${accessToken.trim()}',
           'content-type': 'application/json',
-          'originator': 'auravibes',
-          'user-agent': 'AuraVibes',
-          if (accountId case final value? when value.isNotEmpty)
-            'ChatGPT-Account-Id': value,
-          if (sessionId case final value? when value.isNotEmpty)
-            'session-id': value,
         })
         ..body = jsonEncode(body);
 

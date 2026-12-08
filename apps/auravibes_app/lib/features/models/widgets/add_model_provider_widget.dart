@@ -9,6 +9,7 @@ import 'package:auravibes_app/data/repositories/model_connection_repository.dart
 import 'package:auravibes_app/domain/entities/model_connection_entity.dart';
 import 'package:auravibes_app/domain/entities/model_providers_type.dart';
 import 'package:auravibes_app/features/models/models/model_provider_verification.dart';
+import 'package:auravibes_app/features/models/models/codex_oauth_method.dart';
 import 'package:auravibes_app/features/models/providers/add_model_provider_state.dart';
 import 'package:auravibes_app/features/models/providers/api_model_repository_providers.dart';
 import 'package:auravibes_app/features/models/widgets/enhanced_model_input.dart';
@@ -19,7 +20,6 @@ import 'package:auravibes_app/features/workspaces/models/workspace_ref.dart';
 import 'package:auravibes_app/features/workspaces/providers/workspace_session_provider.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/router/draft_exit_guard.dart';
-import 'package:auravibes_app/services/codex_oauth_service.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
 import 'package:auravibes_app/utils/open_system_browser.dart';
 import 'package:auravibes_app/widgets/setup_page_frame.dart';
@@ -1007,8 +1007,6 @@ Future<ModelConnectionEntity?> _addModelProviderFromTransaction(
   );
 
   return notifier.addModelProvider(
-    codexOAuthMethod: request.codexOAuthMethod,
-    onCodexDeviceCode: request.onCodexDeviceCode,
     isCodexOAuthCancelled: request.isCodexOAuthCancelled,
   );
 }
@@ -1739,7 +1737,6 @@ class const _CodexCreateActions({
   Widget build(BuildContext context) => Column(
     children: [
       _CodexBrowserAction(values: values, state: state, callbacks: callbacks),
-      _CodexDeviceAction(values: values, state: state, callbacks: callbacks),
     ],
   );
 }
@@ -1852,33 +1849,7 @@ class const _CodexBrowserAction({
 bool _supportsCodexBrowser(_AddModelProviderFormValues values) {
   final request = values.request;
   final selection = request.runtime.selection;
-  final controls = request.runtime.controls;
-
-  return selection.isCodex &&
-      controls.isDesktop &&
-      request.capabilities.modelBrowserOAuth;
-}
-
-class const _CodexDeviceAction({
-  required final _AddModelProviderFormValues values,
-  required final ({bool isSubmitting, bool disabled}) state,
-  required final _AddModelProviderFormCallbacks callbacks,
-}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext _) => _supportsCodexDevice(values)
-      ? _CodexDeviceCreateButton.from(
-          values: values,
-          state: state,
-          callbacks: callbacks,
-        )
-      : const TextLocale('connection_setup.device_restriction');
-}
-
-bool _supportsCodexDevice(_AddModelProviderFormValues values) {
-  final request = values.request;
-
-  return !request.runtime.selection.isCodex ||
-      request.capabilities.modelDeviceOAuth;
+  return selection.isCodex && !kIsWeb;
 }
 
 class const _CodexBrowserCreateButton({
@@ -1917,61 +1888,6 @@ class const _CodexBrowserButton({
     ),
     size: .large,
     isLoading: isSubmitting && activeOAuthMethod == CodexOAuthMethod.browser,
-    isFullWidth: true,
-    disabled: disabled,
-  );
-}
-
-class const _CodexDeviceCreateButton({
-  required final bool isSubmitting,
-  required final bool disabled,
-  required final bool isCodex,
-  required final CodexOAuthMethod? activeOAuthMethod,
-  required final VoidCallback onSubmit,
-  required final VoidCallback onCodexDeviceSubmit,
-}) extends StatelessWidget {
-  new from({
-    required _AddModelProviderFormValues values,
-    required ({bool isSubmitting, bool disabled}) state,
-    required _AddModelProviderFormCallbacks callbacks,
-  }) : this(
-         isSubmitting: state.isSubmitting,
-         disabled: state.disabled,
-         isCodex: values.request.runtime.selection.isCodex,
-         activeOAuthMethod: values.state.activeOAuthMethod.value,
-         onSubmit: callbacks.onSubmit,
-         onCodexDeviceSubmit: callbacks.onCodexDeviceSubmit,
-       );
-
-  VoidCallback get _onPressed => isCodex ? onCodexDeviceSubmit : onSubmit;
-  String get _label => isCodex
-      ? LocaleKeys.models_screens_add_provider_use_device_code
-      : LocaleKeys.models_screens_add_provider_create_button;
-  bool get _isLoading =>
-      isSubmitting &&
-      (!isCodex || activeOAuthMethod == CodexOAuthMethod.deviceCode);
-
-  @override
-  Widget build(BuildContext _) => _CodexDeviceButton(
-    onPressed: _onPressed,
-    disabled: disabled,
-    label: _label,
-    isLoading: _isLoading,
-  );
-}
-
-class const _CodexDeviceButton({
-  required final VoidCallback onPressed,
-  required final bool disabled,
-  required final String label,
-  required final bool isLoading,
-}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext _) => AuraButton(
-    onPressed: onPressed,
-    child: TextLocale(label),
-    size: .large,
-    isLoading: isLoading,
     isFullWidth: true,
     disabled: disabled,
   );

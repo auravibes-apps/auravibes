@@ -183,7 +183,7 @@
       "back_to_selection": "Back to model selection",
       "create_button": "Create Provider",
       "save_changes": "Save changes",
-      "connect_browser": "Connect with browser",
+      "connect_browser": "Connect ChatGPT plan",
       "use_device_code": "Use device code",
       "oauth_waiting": "Waiting for authorization...",
       "cancel_connection": "Cancel connection",
@@ -198,6 +198,15 @@
       "device_code_link_actions_title": "Open verification link?",
       "device_code_open_browser": "Open browser",
       "device_code_copy_link": "Copy link",
+"oauth_callback": {
+"success_title": "Authorization received",
+"success_message": "AuraVibes is finishing sign-in.",
+"error_title": "Sign-in could not continue",
+"error_message": "Return to AuraVibes to see the error and try again.",
+"return_button": "Return to AuraVibes",
+"fallback": "If AuraVibes did not open, select the button above.",
+"manual_return": "Switch back to AuraVibes to finish sign-in."
+},
       "sections": {
         "advanced": "Advanced"
       },

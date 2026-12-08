@@ -205,6 +205,35 @@ class ModelConnectionRepository({
   }
 }
 
+extension ModelConnectionRepositoryCloudOAuth on ModelConnectionRepository {
+  Future<void> saveCloudOAuthCredential(
+    String connectionId,
+    ModelConnectionToCreate modelConnection,
+  ) async {
+    final validated = _validatedOAuthData(modelConnection);
+    final encryptedToken = await _encryptOAuthToken(validated.token);
+    final data = (
+      token: validated.token,
+      metadata: validated.metadata,
+      encryptedToken: encryptedToken,
+      modelIds: const <String>[],
+    );
+    try {
+      await _database.transaction(() async {
+        final _ = await _database.modelConnectionsDao.insertModelConnection(
+          _oauthConnectionToCompanion(
+            modelConnection,
+            data,
+          ).copyWith(id: .new(connectionId)),
+        );
+      });
+    } on Object {
+      await _encryptionService.deleteCredential(encryptedToken);
+      rethrow;
+    }
+  }
+}
+
 extension ModelConnectionRepositoryHelpers on ModelConnectionRepository {
   Future<ModelConnectionEntity> _createApiKeyModelConnection(
     ModelConnectionToCreate modelConnection,

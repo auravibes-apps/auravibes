@@ -1499,11 +1499,6 @@ const localizationDynamicKeyRegistry = <LocalizationDynamicRegistry>[
       DynamicTranslationSite(
         file: 'features/models/widgets/add_model_provider_widget.dart',
         method: 'TextLocale',
-        keyExpression: 'label',
-      ),
-      DynamicTranslationSite(
-        file: 'features/models/widgets/add_model_provider_widget.dart',
-        method: 'TextLocale',
         keyExpression: 'localeKey',
       ),
       DynamicTranslationSite(

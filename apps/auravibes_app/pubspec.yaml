@@ -55,6 +55,7 @@ dependencies:
   image_picker_platform_interface: ^2.11.2
   in_app_webview_flutter: ^1.1.0
   intl: ^0.20.3
+  jose: ^0.3.8
   json_annotation: ^4.12.0
   json_schema_builder: ^0.1.7
   just_audio: ^0.10.6

@@ -63,14 +63,6 @@ import 'features/agents/models/agent_catalog_type.dart' as _icsw3jh1;
 import 'features/agents/models/agent_catalog_visibility.dart' as _izubbx9m;
 import 'features/agents/models/get_agent_resources_request.dart' as _i84solqu;
 import 'features/agents/models/list_agents_request.dart' as _ilueer9m;
-import 'features/codex_oauth/models/codex_oauth_transaction.dart' as _ify5ufwn;
-import 'features/codex_oauth/models/complete_codex_oauth_request.dart'
-    as _i2qdkbo8;
-import 'features/codex_oauth/models/complete_codex_oauth_result.dart'
-    as _ibhl6ekj;
-import 'features/codex_oauth/models/start_codex_oauth_request.dart'
-    as _iv7ukgnj;
-import 'features/codex_oauth/models/start_codex_oauth_result.dart' as _itptq7z5;
 import 'features/conversations/models/background_work_record.dart' as _i76zqh14;
 import 'features/conversations/models/background_work_view.dart' as _ikckz8j1;
 import 'features/conversations/models/bookmark_message_request.dart'
@@ -402,11 +394,6 @@ export 'features/agents/models/agent_catalog_type.dart';
 export 'features/agents/models/agent_catalog_visibility.dart';
 export 'features/agents/models/get_agent_resources_request.dart';
 export 'features/agents/models/list_agents_request.dart';
-export 'features/codex_oauth/models/codex_oauth_transaction.dart';
-export 'features/codex_oauth/models/complete_codex_oauth_request.dart';
-export 'features/codex_oauth/models/complete_codex_oauth_result.dart';
-export 'features/codex_oauth/models/start_codex_oauth_request.dart';
-export 'features/codex_oauth/models/start_codex_oauth_result.dart';
 export 'features/conversations/models/background_work_record.dart';
 export 'features/conversations/models/background_work_view.dart';
 export 'features/conversations/models/bookmark_message_request.dart';
@@ -627,11 +614,6 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_izubbx9m.AgentCatalogVisibility>,
           _isc.getType<_i84solqu.GetAgentResourcesRequest>,
           _isc.getType<_ilueer9m.ListAgentsRequest>,
-          _isc.getType<_ify5ufwn.CodexOAuthTransaction>,
-          _isc.getType<_i2qdkbo8.CompleteCodexOAuthRequest>,
-          _isc.getType<_ibhl6ekj.CompleteCodexOAuthResult>,
-          _isc.getType<_iv7ukgnj.StartCodexOAuthRequest>,
-          _isc.getType<_itptq7z5.StartCodexOAuthResult>,
           _isc.getType<_i76zqh14.BackgroundWorkRecord>,
           _isc.getType<_ikckz8j1.BackgroundWorkView>,
           _isc.getType<_ihrj16d1.BookmarkMessageRequest>,
@@ -837,11 +819,6 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_izubbx9m.AgentCatalogVisibility?>,
           _isc.getType<_i84solqu.GetAgentResourcesRequest?>,
           _isc.getType<_ilueer9m.ListAgentsRequest?>,
-          _isc.getType<_ify5ufwn.CodexOAuthTransaction?>,
-          _isc.getType<_i2qdkbo8.CompleteCodexOAuthRequest?>,
-          _isc.getType<_ibhl6ekj.CompleteCodexOAuthResult?>,
-          _isc.getType<_iv7ukgnj.StartCodexOAuthRequest?>,
-          _isc.getType<_itptq7z5.StartCodexOAuthResult?>,
           _isc.getType<_i76zqh14.BackgroundWorkRecord?>,
           _isc.getType<_ikckz8j1.BackgroundWorkView?>,
           _isc.getType<_ihrj16d1.BookmarkMessageRequest?>,
@@ -1093,11 +1070,6 @@ class Protocol extends _isc.SerializationManager
           'AgentCatalogVisibility',
           'GetAgentResourcesRequest',
           'ListAgentsRequest',
-          'CodexOAuthTransaction',
-          'CompleteCodexOAuthRequest',
-          'CompleteCodexOAuthResult',
-          'StartCodexOAuthRequest',
-          'StartCodexOAuthResult',
           'BackgroundWorkRecord',
           'BackgroundWorkView',
           'BookmarkMessageRequest',
@@ -1345,21 +1317,6 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _ilueer9m.ListAgentsRequest) {
       return _ilueer9m.ListAgentsRequest.fromJson(data) as T;
-    }
-    if (t == _ify5ufwn.CodexOAuthTransaction) {
-      return _ify5ufwn.CodexOAuthTransaction.fromJson(data) as T;
-    }
-    if (t == _i2qdkbo8.CompleteCodexOAuthRequest) {
-      return _i2qdkbo8.CompleteCodexOAuthRequest.fromJson(data) as T;
-    }
-    if (t == _ibhl6ekj.CompleteCodexOAuthResult) {
-      return _ibhl6ekj.CompleteCodexOAuthResult.fromJson(data) as T;
-    }
-    if (t == _iv7ukgnj.StartCodexOAuthRequest) {
-      return _iv7ukgnj.StartCodexOAuthRequest.fromJson(data) as T;
-    }
-    if (t == _itptq7z5.StartCodexOAuthResult) {
-      return _itptq7z5.StartCodexOAuthResult.fromJson(data) as T;
     }
     if (t == _i76zqh14.BackgroundWorkRecord) {
       return _i76zqh14.BackgroundWorkRecord.fromJson(data) as T;
@@ -1992,36 +1949,6 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _isc.getType<_ilueer9m.ListAgentsRequest?>()) {
       return (data != null ? _ilueer9m.ListAgentsRequest.fromJson(data) : null)
-          as T;
-    }
-    if (t == _isc.getType<_ify5ufwn.CodexOAuthTransaction?>()) {
-      return (data != null
-              ? _ify5ufwn.CodexOAuthTransaction.fromJson(data)
-              : null)
-          as T;
-    }
-    if (t == _isc.getType<_i2qdkbo8.CompleteCodexOAuthRequest?>()) {
-      return (data != null
-              ? _i2qdkbo8.CompleteCodexOAuthRequest.fromJson(data)
-              : null)
-          as T;
-    }
-    if (t == _isc.getType<_ibhl6ekj.CompleteCodexOAuthResult?>()) {
-      return (data != null
-              ? _ibhl6ekj.CompleteCodexOAuthResult.fromJson(data)
-              : null)
-          as T;
-    }
-    if (t == _isc.getType<_iv7ukgnj.StartCodexOAuthRequest?>()) {
-      return (data != null
-              ? _iv7ukgnj.StartCodexOAuthRequest.fromJson(data)
-              : null)
-          as T;
-    }
-    if (t == _isc.getType<_itptq7z5.StartCodexOAuthResult?>()) {
-      return (data != null
-              ? _itptq7z5.StartCodexOAuthResult.fromJson(data)
-              : null)
           as T;
     }
     if (t == _isc.getType<_i76zqh14.BackgroundWorkRecord?>()) {
@@ -3391,11 +3318,6 @@ class Protocol extends _isc.SerializationManager
       _izubbx9m.AgentCatalogVisibility => 'AgentCatalogVisibility',
       _i84solqu.GetAgentResourcesRequest => 'GetAgentResourcesRequest',
       _ilueer9m.ListAgentsRequest => 'ListAgentsRequest',
-      _ify5ufwn.CodexOAuthTransaction => 'CodexOAuthTransaction',
-      _i2qdkbo8.CompleteCodexOAuthRequest => 'CompleteCodexOAuthRequest',
-      _ibhl6ekj.CompleteCodexOAuthResult => 'CompleteCodexOAuthResult',
-      _iv7ukgnj.StartCodexOAuthRequest => 'StartCodexOAuthRequest',
-      _itptq7z5.StartCodexOAuthResult => 'StartCodexOAuthResult',
       _i76zqh14.BackgroundWorkRecord => 'BackgroundWorkRecord',
       _ikckz8j1.BackgroundWorkView => 'BackgroundWorkView',
       _ihrj16d1.BookmarkMessageRequest => 'BookmarkMessageRequest',
@@ -3662,16 +3584,6 @@ class Protocol extends _isc.SerializationManager
         return 'GetAgentResourcesRequest';
       case _ilueer9m.ListAgentsRequest():
         return 'ListAgentsRequest';
-      case _ify5ufwn.CodexOAuthTransaction():
-        return 'CodexOAuthTransaction';
-      case _i2qdkbo8.CompleteCodexOAuthRequest():
-        return 'CompleteCodexOAuthRequest';
-      case _ibhl6ekj.CompleteCodexOAuthResult():
-        return 'CompleteCodexOAuthResult';
-      case _iv7ukgnj.StartCodexOAuthRequest():
-        return 'StartCodexOAuthRequest';
-      case _itptq7z5.StartCodexOAuthResult():
-        return 'StartCodexOAuthResult';
       case _i76zqh14.BackgroundWorkRecord():
         return 'BackgroundWorkRecord';
       case _ikckz8j1.BackgroundWorkView():
@@ -4111,21 +4023,6 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'ListAgentsRequest') {
       return deserialize<_ilueer9m.ListAgentsRequest>(data['data']);
-    }
-    if (dataClassName == 'CodexOAuthTransaction') {
-      return deserialize<_ify5ufwn.CodexOAuthTransaction>(data['data']);
-    }
-    if (dataClassName == 'CompleteCodexOAuthRequest') {
-      return deserialize<_i2qdkbo8.CompleteCodexOAuthRequest>(data['data']);
-    }
-    if (dataClassName == 'CompleteCodexOAuthResult') {
-      return deserialize<_ibhl6ekj.CompleteCodexOAuthResult>(data['data']);
-    }
-    if (dataClassName == 'StartCodexOAuthRequest') {
-      return deserialize<_iv7ukgnj.StartCodexOAuthRequest>(data['data']);
-    }
-    if (dataClassName == 'StartCodexOAuthResult') {
-      return deserialize<_itptq7z5.StartCodexOAuthResult>(data['data']);
     }
     if (dataClassName == 'BackgroundWorkRecord') {
       return deserialize<_i76zqh14.BackgroundWorkRecord>(data['data']);

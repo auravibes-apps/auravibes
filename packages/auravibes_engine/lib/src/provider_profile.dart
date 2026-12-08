@@ -71,7 +71,7 @@ ProviderRuntimeSelection selectProviderRuntime({
 ProviderProfile providerProfile(String id) => switch (id) {
   'openai-codex' => const ProviderProfile(
     id: 'openai-codex',
-    defaultUrl: 'https://chatgpt.com/backend-api/codex/',
+    defaultUrl: 'https://api.openai.com/v1',
     catalogPath: 'models',
     usesApiKeyHeader: false,
   ),
@@ -100,12 +100,6 @@ Map<String, String> providerAuthorizationHeaders(String id, String credential) {
   final profile = providerProfile(id);
   return profile.usesApiKeyHeader
       ? {'x-api-key': credential, 'anthropic-version': '2023-06-01'}
-      : id == 'openai-codex'
-      ? {
-          'authorization': 'Bearer $credential',
-          'originator': 'auravibes',
-          'user-agent': 'AuraVibes',
-        }
       : {'authorization': 'Bearer $credential'};
 }
 

@@ -280,6 +280,20 @@ abstract class LocaleKeys {
       'models_screens.add_provider.device_code_open_browser';
   static const models_screens_add_provider_device_code_copy_link =
       'models_screens.add_provider.device_code_copy_link';
+  static const models_screens_add_provider_oauth_callback_success_title =
+      'models_screens.add_provider.oauth_callback.success_title';
+  static const models_screens_add_provider_oauth_callback_success_message =
+      'models_screens.add_provider.oauth_callback.success_message';
+  static const models_screens_add_provider_oauth_callback_error_title =
+      'models_screens.add_provider.oauth_callback.error_title';
+  static const models_screens_add_provider_oauth_callback_error_message =
+      'models_screens.add_provider.oauth_callback.error_message';
+  static const models_screens_add_provider_oauth_callback_return_button =
+      'models_screens.add_provider.oauth_callback.return_button';
+  static const models_screens_add_provider_oauth_callback_fallback =
+      'models_screens.add_provider.oauth_callback.fallback';
+  static const models_screens_add_provider_oauth_callback_manual_return =
+      'models_screens.add_provider.oauth_callback.manual_return';
   static const models_screens_add_provider_sections_advanced =
       'models_screens.add_provider.sections.advanced';
   static const models_screens_add_provider_fields_name_label =

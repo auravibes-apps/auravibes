@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:auravibes_server/src/features/objects/object_cleanup_service.dart';
 import 'package:auravibes_server/src/features/objects/object_scanner.dart';
@@ -1885,24 +1884,8 @@ void main() {
               ownerUserId: userId,
               now: now,
             );
-        final oauthTransactionId = 'oauth-target-$userId';
-        final retainedOauthTransactionId = 'oauth-retained-$userId';
         final samplingConnectionId = 'sampling-target-$userId';
         final retainedSamplingConnectionId = 'sampling-retained-$userId';
-        await _insertOAuthTransaction(
-          session,
-          workspaceId: workspace.id!,
-          userId: userId,
-          transactionId: oauthTransactionId,
-          now: now,
-        );
-        await _insertOAuthTransaction(
-          session,
-          workspaceId: legacyWorkspace.id!,
-          userId: userId,
-          transactionId: retainedOauthTransactionId,
-          now: now,
-        );
         await _insertToolSamplingPolicy(
           session,
           workspaceId: workspace.id!,
@@ -2151,30 +2134,6 @@ void main() {
           retainedSamplingPolicy.single.toolSamplingPolicy,
           '{"mode":"synthetic"}',
         );
-        expect(
-          await CodexOAuthTransaction.db.find(
-            session,
-            where: (row) => row.transactionId.equals(oauthTransactionId),
-          ),
-          isEmpty,
-        );
-        final retainedOauthTransaction = await CodexOAuthTransaction.db.find(
-          session,
-          where: (row) => row.transactionId.equals(retainedOauthTransactionId),
-        );
-        expect(retainedOauthTransaction, hasLength(1));
-        expect(
-          retainedOauthTransaction.single.verifierCiphertext.lengthInBytes,
-          24,
-        );
-        expect(retainedOauthTransaction.single.verifierNonce.lengthInBytes, 12);
-        expect(
-          retainedOauthTransaction
-              .single
-              .verifierAuthenticationTag
-              .lengthInBytes,
-          16,
-        );
         final complete = await endpoints.cloudWorkspace.listWorkspaceErasures(
           authenticated,
         );
@@ -2210,14 +2169,6 @@ void main() {
           isNull,
         );
         expect(
-          await CodexOAuthTransaction.db.find(
-            session,
-            where: (row) =>
-                row.transactionId.equals(retainedOauthTransactionId),
-          ),
-          isEmpty,
-        );
-        expect(
           await WorkspaceModelSelectionToolSamplingPolicy.db.find(
             session,
             where: (row) => row.workspaceId.equals(legacyWorkspace.id!),
@@ -2247,31 +2198,6 @@ Future<void> _clearCoordinator(Session session) =>
 
 String _registrationId(int objectId) =>
     objectId.toRadixString(16).padLeft(64, '0');
-
-Future<void> _insertOAuthTransaction(
-  Session session, {
-  required int workspaceId,
-  required String userId,
-  required String transactionId,
-  required DateTime now,
-}) async {
-  final _ = await CodexOAuthTransaction.db.insertRow(
-    session,
-    CodexOAuthTransaction(
-      transactionId: transactionId,
-      workspaceId: workspaceId,
-      connectionId: 'connection-$transactionId',
-      userId: userId,
-      stateHash: 'synthetic-state-hash',
-      verifierCiphertext: _syntheticBytes(24),
-      verifierNonce: _syntheticBytes(12),
-      verifierAuthenticationTag: _syntheticBytes(16),
-      redirectUri: 'http://localhost/callback',
-      expiresAt: now.add(const Duration(minutes: 10)),
-      createdAt: now,
-    ),
-  );
-}
 
 Future<WorkspaceObject> _insertRegisteredUpload(
   Session session, {
@@ -2314,8 +2240,6 @@ Future<WorkspaceObject> _insertRegisteredUpload(
   );
   return object;
 }
-
-ByteData _syntheticBytes(int length) => ByteData(length)..setUint8(0, 1);
 
 Future<void> _insertToolSamplingPolicy(
   Session session, {

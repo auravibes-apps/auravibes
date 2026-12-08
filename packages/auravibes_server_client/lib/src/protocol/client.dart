@@ -20,14 +20,6 @@ import 'package:auravibes_server_client/src/protocol/features/agents/models/get_
     as _ilf9sz6u;
 import 'package:auravibes_server_client/src/protocol/features/agents/models/list_agents_request.dart'
     as _ix3w0365;
-import 'package:auravibes_server_client/src/protocol/features/codex_oauth/models/complete_codex_oauth_request.dart'
-    as _irjpqi75;
-import 'package:auravibes_server_client/src/protocol/features/codex_oauth/models/complete_codex_oauth_result.dart'
-    as _iynqi7ry;
-import 'package:auravibes_server_client/src/protocol/features/codex_oauth/models/start_codex_oauth_request.dart'
-    as _ijrb3tyt;
-import 'package:auravibes_server_client/src/protocol/features/codex_oauth/models/start_codex_oauth_result.dart'
-    as _i614hct4;
 import 'package:auravibes_server_client/src/protocol/features/conversations/models/background_work_view.dart'
     as _ii9na0oj;
 import 'package:auravibes_server_client/src/protocol/features/conversations/models/bookmark_message_request.dart'
@@ -570,30 +562,6 @@ class EndpointAgentCatalog extends _isc.EndpointRef {
   ) => caller.callServerEndpoint<List<_iar0fwau.WorkspaceResource>>(
     'agentCatalog',
     'getResources',
-    {'request': request},
-  );
-}
-
-/// {@category Endpoint}
-class EndpointCodexOAuth extends _isc.EndpointRef {
-  EndpointCodexOAuth(_isc.EndpointCaller caller) : super(caller);
-
-  @override
-  String get name => 'codexOAuth';
-
-  _ida.Future<_i614hct4.StartCodexOAuthResult> start(
-    _ijrb3tyt.StartCodexOAuthRequest request,
-  ) => caller.callServerEndpoint<_i614hct4.StartCodexOAuthResult>(
-    'codexOAuth',
-    'start',
-    {'request': request},
-  );
-
-  _ida.Future<_iynqi7ry.CompleteCodexOAuthResult> complete(
-    _irjpqi75.CompleteCodexOAuthRequest request,
-  ) => caller.callServerEndpoint<_iynqi7ry.CompleteCodexOAuthResult>(
-    'codexOAuth',
-    'complete',
     {'request': request},
   );
 }
@@ -1821,8 +1789,6 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointAgentCatalog agentCatalog = EndpointAgentCatalog(this);
 
-  late final EndpointCodexOAuth codexOAuth = EndpointCodexOAuth(this);
-
   late final EndpointConversation conversation = EndpointConversation(this);
 
   late final EndpointMcpCatalog mcpCatalog = EndpointMcpCatalog(this);
@@ -1881,7 +1847,6 @@ class Client extends _isc.ServerpodClientShared {
     'jwtRefresh': jwtRefresh,
     'account': account,
     'agentCatalog': agentCatalog,
-    'codexOAuth': codexOAuth,
     'conversation': conversation,
     'mcpCatalog': mcpCatalog,
     'mcpServer': mcpServer,

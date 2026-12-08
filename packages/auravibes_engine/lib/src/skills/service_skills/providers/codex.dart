@@ -21,16 +21,12 @@ ChatGPT account. Return the answer and cite sources when available.
       inputJsonSchema: _codexWebSearchInputSchema,
       requiresConnection: true,
       urlTemplate: declarativeTemplate(
-        url: 'https://chatgpt.com/backend-api/codex/responses',
+        url: 'https://api.openai.com/v1/responses',
         inputSchema: _codexWebSearchInputSchema,
         headers: {
           'authorization': 'Bearer {{ credential.apiKey }}',
-          'ChatGPT-Account-Id': '{{ credential.accountId }}',
-          'OpenAI-Beta': 'responses=experimental',
           'accept': 'text/event-stream',
           'content-type': 'application/json',
-          'originator': 'auravibes',
-          'user-agent': 'AuraVibes',
         },
         body: _webSearchBody,
         bodyFormat: .json,
@@ -92,11 +88,6 @@ const Map<String, Object> _codexWebSearchInputSchema = {
 
 const _credentialDefinitions = {
   'apiKey': ConnectorCredentialAttributeDefinition(description: 'API key.'),
-  'accountId': ConnectorCredentialAttributeDefinition(
-    description: 'Optional ChatGPT account id.',
-    optional: true,
-    secret: false,
-  ),
 };
 
 const _webSearchBody = '''

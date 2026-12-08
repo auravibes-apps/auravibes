@@ -183,7 +183,7 @@
       "back_to_selection": "Volver a la selección de modelo",
       "create_button": "Crear Proveedor",
       "save_changes": "Guardar cambios",
-      "connect_browser": "Conectar con navegador",
+      "connect_browser": "Conectar plan de ChatGPT",
       "use_device_code": "Usar código de dispositivo",
       "oauth_waiting": "Esperando autorización...",
       "cancel_connection": "Cancelar conexión",
@@ -198,6 +198,15 @@
       "device_code_link_actions_title": "¿Abrir enlace de verificación?",
       "device_code_open_browser": "Abrir navegador",
       "device_code_copy_link": "Copiar enlace",
+"oauth_callback": {
+"success_title": "Autorización recibida",
+"success_message": "AuraVibes está terminando la conexión.",
+"error_title": "No se pudo completar la conexión",
+"error_message": "Vuelve a AuraVibes para ver el error e intentarlo de nuevo.",
+"return_button": "Volver a AuraVibes",
+"fallback": "Si AuraVibes no se abrió, selecciona el botón de arriba.",
+"manual_return": "Vuelve a AuraVibes para terminar la conexión."
+},
       "sections": {
         "advanced": "Avanzado"
       },
