@@ -316,9 +316,18 @@ void main() {
       expect(focus.descendants.any((node) => node.hasPrimaryFocus), isTrue);
       final _ = await tester.sendKeyEvent(.space);
       final _ = await tester.pumpAndSettle();
+      expect(tester.widget<AuraPopupMenu>(popup).controller.isShowing, isTrue);
       final _ = await tester.sendKeyEvent(.escape);
       final _ = await tester.pumpAndSettle();
-      expect(find.text('Default'), findsOneWidget);
+      expect(tester.widget<AuraPopupMenu>(popup).controller.isShowing, isTrue);
+      final _ = await tester.sendKeyEvent(.escape);
+      final _ = await tester.pumpAndSettle();
+      expect(tester.widget<AuraPopupMenu>(popup).controller.isShowing, isFalse);
+      expect(
+        find.descendant(of: control, matching: find.text('Default')),
+        findsOneWidget,
+      );
+      expect(find.text('Allow all'), findsNothing);
       expect(focus.hasFocus, isTrue);
       final _ = await tester.sendKeyEvent(.enter);
       final _ = await tester.pumpAndSettle();
@@ -631,7 +640,7 @@ void main() {
     await tester.tap(
       find.byKey(const ValueKey<String>('chat_voice_stop_button')),
     );
-    await tester.pumpAndSettle();
+    final _ = await tester.pumpAndSettle();
     expect(service.stopCount, 1);
     expect(find.text('recording.wav'), findsOneWidget);
   });
@@ -654,8 +663,8 @@ void main() {
     final resumed = Completer<void>();
     final service = _FakeLocalChatAttachmentService(
       attachment,
-      recordingStates: states.stream,
       stopCompleter: stopped,
+      recordingStates: states.stream,
       resumeCompleter: resumed,
     );
     final _ = await pumpAndInit(
@@ -695,7 +704,7 @@ void main() {
     resumed.complete();
     await tester.pump();
     stopped.complete(attachment);
-    await tester.pumpAndSettle();
+    final _ = await tester.pumpAndSettle();
     expect(service.resumeCount, 1);
     expect(find.text('recording.wav'), findsOneWidget);
   });
@@ -791,7 +800,7 @@ void main() {
     expect(service.cancelCount, 1);
     expect(service.stopCount, 0);
     canceled.complete();
-    await tester.pumpAndSettle();
+    final _ = await tester.pumpAndSettle();
     expect(find.text('recording.wav'), findsNothing);
   });
 
@@ -812,8 +821,8 @@ void main() {
     final stopped = Completer<MessageAttachmentToCreate?>();
     final service = _FakeLocalChatAttachmentService(
       attachment,
-      recordingInterruptions: interruptions.stream,
       stopCompleter: stopped,
+      recordingInterruptions: interruptions.stream,
     );
     final _ = await pumpAndInit(
       tester,
@@ -836,7 +845,7 @@ void main() {
     await tester.pump();
     expect(service.stopCount, 1);
     stopped.complete(attachment);
-    await tester.pumpAndSettle();
+    final _ = await tester.pumpAndSettle();
     expect(find.text('recording.wav'), findsOneWidget);
   });
 
@@ -3046,6 +3055,16 @@ class _FakeLocalChatAttachmentService(
   final Completer<void>? resumeCompleter,
   final Completer<void>? cancelCompleter,
 }) implements LocalChatAttachmentService {
+  final String storageNamespace = 'test';
+  final deletedPaths = <String>[];
+
+  Uint8List? copiedBytes;
+  String? copiedFileName;
+  int startCount = 0;
+  int stopCount = 0;
+  int cancelCount = 0;
+  int resumeCount = 0;
+
   @override
   Stream<bool> get voiceRecordingPaused =>
       recordingStates ?? const Stream.empty();
@@ -3059,16 +3078,6 @@ class _FakeLocalChatAttachmentService(
     resumeCount++;
     await resumeCompleter?.future;
   }
-
-  final String storageNamespace = 'test';
-  final deletedPaths = <String>[];
-
-  Uint8List? copiedBytes;
-  String? copiedFileName;
-  int startCount = 0;
-  int stopCount = 0;
-  int cancelCount = 0;
-  int resumeCount = 0;
 
   @override
   Future<MessageAttachmentToCreate> copyIntoAppStorage(
