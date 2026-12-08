@@ -10,8 +10,11 @@ import 'package:material_ui/material_ui.dart';
 class const MarkdownPreview({required final String text, super.key})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) =>
-      GptMarkdown(text, onLinkTap: (url, _) => _onLinkTap(context, url));
+  Widget build(BuildContext context) => GptMarkdown(
+    text,
+    html: true,
+    onLinkTap: (url, _) => _onLinkTap(context, url),
+  );
 
   static void _onLinkTap(BuildContext context, String url) => unawaited(
     ConfirmedExternalLink.open(

@@ -1873,6 +1873,7 @@ class const _SkillTileDescription({required final String description})
   Widget build(BuildContext context) {
     return GptMarkdown(
       description,
+      html: true,
       style: .new(
         color: context.auraColors.onSurfaceVariant,
         fontWeight: context.auraTheme.typography.fontWeightRegular,

@@ -264,6 +264,28 @@ void main() {
     expect(result, _editedMarkdown);
   });
 
+  testWidgets('preserves composing text and link cursor offsets on Apply', (
+    tester,
+  ) async {
+    String? result;
+    await _openMarkdownEditor(tester, onResult: (value) => result = value);
+    await tester.showKeyboard(_markdownEditorInput);
+    const value = TextEditingValue(
+      text: 'file_name_x and [# a](https://example.com)',
+      selection: TextSelection.collapsed(offset: 20),
+      composing: TextRange(start: 17, end: 20),
+    );
+    tester.testTextInput.updateEditingValue(value);
+    await tester.pump();
+    final controller = tester
+        .widget<EditableText>(_markdownEditorInput)
+        .controller;
+    expect(controller.value, value);
+    await tester.tap(find.text('Apply'));
+    final _ = await tester.pumpAndSettle();
+    expect(result, value.text);
+  });
+
   testWidgets('preview renders toolbar-formatted markdown and empty drafts', (
     tester,
   ) async {

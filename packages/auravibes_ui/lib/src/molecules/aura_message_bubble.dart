@@ -274,6 +274,7 @@ class const _AuraTextMessage({
       child: GptMarkdown(
         content,
         key: ValueKey(content),
+        html: true,
         style: _messageBodyStyle(context, textColor),
       ),
     ),
