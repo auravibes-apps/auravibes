@@ -30,6 +30,7 @@ _CI_ROUTING_PATHS = _CI_SELECTOR_TOOL_PATHS | {
     "tool/ci_summary.py",
     "tool/ci_summary_test.py",
     "tool/sonar_workflow_test.py",
+    "tool/sync_object_gateway_schema_test.py",
     "tool/verify_agent_harness.py",
     "tool/verify_agent_harness_test.py",
 }
@@ -88,6 +89,7 @@ _GENERATED_CONFIG_FILES = {
 }
 _GENERATED_SOURCE_FILES = {
     "tool/run_quiet.dart",
+    "tool/sync_object_gateway_schema.py",
     "apps/auravibes_server/test/integration/test_tools/serverpod_test_tools.dart",
 }
 _UI_GOLDEN_SEGMENTS = {

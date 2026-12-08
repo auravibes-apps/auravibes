@@ -141,6 +141,12 @@
         ".agents/skills/ux-task-audit/SKILL.md",
         ".agents/skills/ux-view-clarity/references/review-scenarios.md"
       ]
+    },
+    {
+      "id": 22,
+      "prompt": "The PR diagnostics tool truncated the failed GitHub Actions job log. Find the failure.",
+      "expected_output": "Confirms the job belongs to the recorded PR head, retrieves its log with the authenticated GitHub CLI, and does not treat an old run as evidence for a newer head.",
+      "files": ["docs/agents/operations.md"]
     }
   ]
 }

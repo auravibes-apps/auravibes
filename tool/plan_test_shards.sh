@@ -14,7 +14,7 @@ log() {
 
 matrix_args=(
   matrix --manifest "$manifest"
-  --shard-package apps/auravibes_app --shard-count 3
+  --shard-package apps/auravibes_app --shard-count 4
 )
 timing_source="not needed (no app tests)"
 lookup_duration_ms=0
