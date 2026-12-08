@@ -371,28 +371,6 @@ class _ConversationArchiveExporter(ConversationArchiveUsecase usecase) {
     );
   }
 
-  ConversationArchiveExportPreview _previewSnapshots(
-    List<_ConversationArchiveExportSnapshot> snapshots,
-  ) => ConversationArchiveExportPreview(
-    sourceConversations: [
-      for (final snapshot in snapshots)
-        ConversationArchivePreviewConversation(
-          conversationId: snapshot.conversation.id,
-          title: snapshot.conversation.title,
-          sourceAttachments: _previewAttachments(snapshot.transcript),
-        ),
-    ],
-  );
-
-  void _requireMatchingPreview(
-    ConversationArchiveExportPreview expectedPreview,
-    List<_ConversationArchiveExportSnapshot> snapshots,
-  ) {
-    if (!expectedPreview.matchesSnapshot(_previewSnapshots(snapshots))) {
-      throw const ArchiveExportPreviewChangedException();
-    }
-  }
-
   Future<ConversationArchiveAgentContext> _archiveAgentContext(
     ConversationEntity conversation,
     List<MessageEntity> transcript,
@@ -411,6 +389,28 @@ class _ConversationArchiveExporter(ConversationArchiveUsecase usecase) {
       entriesInput: isComplete ? context.entries : const [],
       toolSelectionsInput: selections.selections,
     );
+  }
+}
+
+ConversationArchiveExportPreview _previewSnapshots(
+  List<_ConversationArchiveExportSnapshot> snapshots,
+) => ConversationArchiveExportPreview(
+  sourceConversations: [
+    for (final snapshot in snapshots)
+      ConversationArchivePreviewConversation(
+        conversationId: snapshot.conversation.id,
+        title: snapshot.conversation.title,
+        sourceAttachments: _previewAttachments(snapshot.transcript),
+      ),
+  ],
+);
+
+void _requireMatchingPreview(
+  ConversationArchiveExportPreview expectedPreview,
+  List<_ConversationArchiveExportSnapshot> snapshots,
+) {
+  if (!expectedPreview.matchesSnapshot(_previewSnapshots(snapshots))) {
+    throw const ArchiveExportPreviewChangedException();
   }
 }
 
