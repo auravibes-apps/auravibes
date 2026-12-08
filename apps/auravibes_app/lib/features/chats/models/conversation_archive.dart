@@ -276,12 +276,17 @@ Object? _snapshotArchiveJson(Object? value, int depth) {
   }
   if (value is Map) return _snapshotArchiveMap(value, depth + 1);
 
-  return [
-    for (final item in value as List) _snapshotArchiveJson(item, depth + 1),
-  ];
+  if (value is List) {
+    return [for (final item in value) _snapshotArchiveJson(item, depth + 1)];
+  }
+
+  return value;
 }
 
-Map<String, Object?> _snapshotArchiveMap(Map value, int depth) {
+Map<String, Object?> _snapshotArchiveMap(
+  Map<Object?, Object?> value,
+  int depth,
+) {
   final result = <String, Object?>{};
   for (final entry in value.entries) {
     final key = entry.key;
@@ -292,7 +297,7 @@ Map<String, Object?> _snapshotArchiveMap(Map value, int depth) {
   return result;
 }
 
-const _archiveChunkBytes = 64 * 1024;
+const int _archiveChunkBytes = 64 * 1024;
 const _highSurrogateStart = 0xD800;
 const _highSurrogateEnd = 0xDBFF;
 const _lowSurrogateStart = 0xDC00;
@@ -362,7 +367,7 @@ Iterable<String> _archiveJsonMapPieces(Map<String, Object?> value) sync* {
   yield '}';
 }
 
-Iterable<String> _archiveJsonListPieces(List value) sync* {
+Iterable<String> _archiveJsonListPieces(List<Object?> value) sync* {
   yield '[';
   var first = true;
   for (final item in value) {
@@ -860,11 +865,8 @@ const _jsonCloseBrace = 0x7D;
 const _jsonCloseBracket = 0x5D;
 
 void _validateJsonDepth(String json) {
-  final _ = _scanJsonDepth((
-    depth: 0,
-    insideString: false,
-    escaped: false,
-  ), json);
+  const initialState = (depth: 0, insideString: false, escaped: false);
+  final _ = _scanJsonDepth(initialState, json);
 }
 
 ({int depth, bool insideString, bool escaped}) _scanJsonDepth(

@@ -150,7 +150,8 @@ Future<bool> _handleVoiceInterruption(
   final start = service._recordingStart;
   if (start == null || !await _recordingStartSucceeded(start)) return false;
   if (!identical(start, service._recordingStart)) return false;
-  return _markVoiceInterruption(service, event);
+
+  return await _markVoiceInterruption(service, event);
 }
 
 Future<bool> _markVoiceInterruption(
@@ -725,7 +726,7 @@ Future<Stream<Uint8List>> _startMacRecordingStream(
 ) async {
   final _ = await file.writeFrom(Uint8List(_wavHeaderSize));
 
-  return recorder.startStream(
+  return await recorder.startStream(
     .new(
       encoder: AudioEncoder.pcm16bits,
       numChannels: _macRecordingChannels,

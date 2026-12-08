@@ -172,16 +172,16 @@ class const _ChatInputDraftHooks({
 });
 
 class _ChatInputRecordingHooks {
-  _ChatInputRecordingHooks(
+  new(
     _RecordingStatus status,
     _RecordingSubscriptions subscriptions,
     _RecordingRefs refs,
-  ) : isRecording = status.$1,
-      isStartingRecording = status.$2,
-      isPaused = status.$3,
-      isResuming = status.$4,
-      stateSubscription = subscriptions.$1,
-      interruptionSubscription = subscriptions.$2,
+  ) : isRecording = status.isRecording,
+      isStartingRecording = status.isStartingRecording,
+      isPaused = status.isPaused,
+      isResuming = status.isResuming,
+      stateSubscription = subscriptions.state,
+      interruptionSubscription = subscriptions.interruption,
       recordingElapsed = refs.recordingElapsed,
       recordingTimer = refs.recordingTimer,
       recordingStart = refs.recordingStart,
@@ -201,17 +201,17 @@ class _ChatInputRecordingHooks {
   final ValueNotifier<bool> isStopping;
 }
 
-typedef _RecordingStatus = (
-  ValueNotifier<bool>,
-  ValueNotifier<bool>,
-  ValueNotifier<bool>,
-  ValueNotifier<bool>,
-);
+typedef _RecordingStatus = ({
+  ValueNotifier<bool> isRecording,
+  ValueNotifier<bool> isStartingRecording,
+  ValueNotifier<bool> isPaused,
+  ValueNotifier<bool> isResuming,
+});
 
-typedef _RecordingSubscriptions = (
-  ObjectRef<StreamSubscription<bool>?>,
-  ObjectRef<StreamSubscription<bool>?>,
-);
+typedef _RecordingSubscriptions = ({
+  ObjectRef<StreamSubscription<bool>?> state,
+  ObjectRef<StreamSubscription<bool>?> interruption,
+});
 
 typedef _RecordingRefs = ({
   ValueNotifier<Duration> recordingElapsed,
@@ -238,19 +238,24 @@ typedef _ChatInputStateRequest = ({
   _ChatInputCapabilities capabilities,
 });
 
-(ValueNotifier<bool>, ValueNotifier<bool>) _recordingStatusPair() =>
-    (useState(false), useState(false));
+({ValueNotifier<bool> first, ValueNotifier<bool> second})
+_recordingStatusPair() => (first: useState(false), second: useState(false));
 
 _RecordingStatus _recordingStatus() {
-  final (first, second) = _recordingStatusPair();
-  final (third, fourth) = _recordingStatusPair();
+  final first = _recordingStatusPair();
+  final second = _recordingStatusPair();
 
-  return (first, second, third, fourth);
+  return (
+    isRecording: first.first,
+    isStartingRecording: first.second,
+    isPaused: second.first,
+    isResuming: second.second,
+  );
 }
 
 _RecordingSubscriptions _recordingSubscriptions() => (
-  useRef<StreamSubscription<bool>?>(null),
-  useRef<StreamSubscription<bool>?>(null),
+  state: useRef<StreamSubscription<bool>?>(null),
+  interruption: useRef<StreamSubscription<bool>?>(null),
 );
 
 _RecordingRefs _recordingRefs() => (
@@ -2785,6 +2790,7 @@ class const _RecordingIndicatorSlot({required final _ChatInputState state})
   @override
   Widget build(BuildContext context) {
     final recording = state.hooks.recording;
+
     return Expanded(
       child: _RecordingIndicator(
         elapsed: recording.recordingElapsed.value,
@@ -2799,6 +2805,7 @@ class const _RecordingStopControlsSlot({required final _ChatInputState state})
   @override
   Widget build(BuildContext context) {
     final recording = state.hooks.recording;
+
     return Row(
       mainAxisSize: .min,
       children: [

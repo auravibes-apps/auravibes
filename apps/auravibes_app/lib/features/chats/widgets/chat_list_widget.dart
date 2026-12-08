@@ -941,7 +941,7 @@ extension on _ChatTileState {
     final fileService = ref.read(conversationArchiveFileServiceProvider);
     final usecase = ref.read(conversationArchiveUsecaseProvider);
     if (fileService.supportsStreaming) {
-      return _saveConversationArchiveStream(
+      return await _saveConversationArchiveStream(
         includeAttachments: includeAttachments,
         expectedPreview: expectedPreview,
       );
@@ -967,7 +967,8 @@ extension on _ChatTileState {
           includeAttachments: includeAttachments,
           expectedPreview: expectedPreview,
         );
-    return fileService.saveArchiveStream(chunks);
+
+    return await fileService.saveArchiveStream(chunks);
   }
 
   void _reportArchiveExportError(
