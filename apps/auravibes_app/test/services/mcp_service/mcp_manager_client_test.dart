@@ -70,18 +70,30 @@ void main() {
   });
 
   test('disconnect ends an outstanding tools/list request', () async {
-    final transport = _FakeTransport(const {});
+    final transport = _FakeTransport(const {}, ignoreRequests: true);
     final pending = McpManagerClient.requestToolsPage(
       transport: transport,
       requestId: 1,
     );
     transport.close();
-    await expectLater(pending, throwsFormatException);
+    await expectLater(
+      pending,
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          'MCP connection closed.',
+        ),
+      ),
+    );
   });
 }
 
-final class _FakeTransport(final Map<String?, Map<String, Object?>> pages)
-    implements mcp.ClientTransport {
+final class _FakeTransport(
+  final Map<String?, Map<String, Object?>> pages, {
+  this.ignoreRequests = false,
+}) implements mcp.ClientTransport {
+  final bool ignoreRequests;
   final cursors = <String?>[];
   final methods = <String>[];
   final requestIds = <int>[];
@@ -103,6 +115,7 @@ final class _FakeTransport(final Map<String?, Map<String, Object?>> pages)
     final cursor = params['cursor'] as String?;
     cursors.add(cursor);
     methods.add(request['method'] as String);
+    if (ignoreRequests) return;
     final page = pages[cursor];
     if (page == null) {
       _messages.add({
