@@ -2,6 +2,7 @@ import 'package:auravibes_app/features/chats/services/cloud_chat_gateway.dart';
 import 'package:auravibes_app/features/chats/services/cloud_tool_decision_item.dart';
 import 'package:auravibes_app/features/workspaces/services/cloud_app_exception.dart';
 import 'package:auravibes_server_client/auravibes_server_client.dart';
+import 'package:uuid/v7.dart';
 
 typedef _DecisionRequest = ({
   String conversationId,
@@ -33,7 +34,7 @@ class const CloudTurnUsecase(final CloudChatGateway _gateway) {
     List<CloudToolDecisionItem> calls, {
     required bool approved,
   }) => _gateway.submitToolDecisionBatch(
-    requestId: DateTime.now().microsecondsSinceEpoch.toString(),
+    requestId: _newRequestId(),
     decision: approved ? 'approve' : 'deny',
     calls: calls,
   );
@@ -45,7 +46,7 @@ class const CloudTurnUsecase(final CloudChatGateway _gateway) {
     turnId,
     revision,
     (expectedRevision) => _gateway.cancelTurn(
-      requestId: DateTime.now().microsecondsSinceEpoch.toString(),
+      requestId: _newRequestId(),
       turnId: turnId,
       expectedTurnRevision: expectedRevision,
     ),
@@ -61,7 +62,7 @@ class const CloudTurnUsecase(final CloudChatGateway _gateway) {
     required int projectionRevision,
     String languageCode = 'en',
   }) => _gateway.continueConversation(
-    requestId: DateTime.now().microsecondsSinceEpoch.toString(),
+    requestId: _newRequestId(),
     conversationId: conversationId,
     expectedProjectionRevision: projectionRevision,
     languageCode: languageCode,
@@ -71,7 +72,7 @@ class const CloudTurnUsecase(final CloudChatGateway _gateway) {
     required String conversationId,
     required int projectionRevision,
   }) => _gateway.stopConversation(
-    requestId: DateTime.now().microsecondsSinceEpoch.toString(),
+    requestId: _newRequestId(),
     conversationId: conversationId,
     expectedProjectionRevision: projectionRevision,
   );
@@ -79,7 +80,7 @@ class const CloudTurnUsecase(final CloudChatGateway _gateway) {
 
 extension on CloudTurnUsecase {
   _DecisionRetryRequest _decisionRetryRequest(_DecisionRequest request) {
-    final requestId = DateTime.now().microsecondsSinceEpoch.toString();
+    final requestId = _newRequestId();
 
     return (
       conversationId: request.conversationId,
@@ -116,7 +117,7 @@ extension on CloudTurnUsecase {
     int revision,
     String? languageCode,
   ) => _gateway.continueTurn(
-    requestId: DateTime.now().microsecondsSinceEpoch.toString(),
+    requestId: _newRequestId(),
     conversationId: conversationId,
     expectedConversationRevision: revision,
     languageCode: languageCode,
@@ -187,3 +188,5 @@ extension on CloudTurnUsecase {
     }
   }
 }
+
+String _newRequestId() => const UuidV7().generate();
