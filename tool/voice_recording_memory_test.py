@@ -68,12 +68,14 @@ class VoiceMemoryRunnerTest(unittest.TestCase):
                 file.parent.mkdir(parents=True, exist_ok=True)
                 file.write_text("fixture")
             (root / ".fvmrc").write_text('{"flutter":"3.47.9"}')
+            (root / "pubspec.lock").write_text("fixture lockfile")
             output = root / "evidence"
             case = {"label": "baseline", "seconds": 5, "irregular": False,
                     "status": "failed"}
             arguments = ["probe", "--baseline", str(root), "--candidate", str(root),
                          "--output", str(output)]
             with patch.object(probe.sys, "argv", arguments), \
+                    patch.dict(probe.os.environ, {"BASELINE_SHA": "b" * 40}), \
                     patch.object(probe.platform, "platform", return_value="fixture-os"), \
                     patch.object(probe.platform, "machine", return_value="fixture-machine"), \
                     patch.object(probe.subprocess, "check_output", return_value="a" * 40), \
@@ -83,6 +85,11 @@ class VoiceMemoryRunnerTest(unittest.TestCase):
             self.assertEqual(run.call_count, 1)
             self.assertEqual(json.loads((output / "results.json").read_text()), [case])
             self.assertTrue((output / "summary.json").exists())
+            metadata = json.loads((output / "metadata.json").read_text())
+            self.assertEqual(metadata["revisions"]["baseline"]["service_revision"], "b" * 40)
+            self.assertEqual(metadata["revisions"]["candidate"]["service_revision"], "a" * 40)
+            self.assertEqual(metadata["revisions"]["baseline"]["lockfile_sha256"],
+                             metadata["revisions"]["candidate"]["lockfile_sha256"])
 
 
 if __name__ == "__main__":
