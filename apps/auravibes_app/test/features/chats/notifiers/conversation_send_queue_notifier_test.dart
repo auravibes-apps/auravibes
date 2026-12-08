@@ -453,6 +453,9 @@ const _attachment = MessageAttachmentToCreate(
 );
 
 class _FakeLocalChatAttachmentService implements LocalChatAttachmentService {
+  final String storageNamespace = 'test';
+  final deletedPaths = <String>[];
+
   @override
   Stream<bool> get voiceRecordingPaused => const Stream.empty();
 
@@ -460,10 +463,7 @@ class _FakeLocalChatAttachmentService implements LocalChatAttachmentService {
   Stream<bool> get voiceRecordingInterruptions => const Stream.empty();
 
   @override
-  Future<void> resumeVoiceRecording() async {}
-
-  final String storageNamespace = 'test';
-  final deletedPaths = <String>[];
+  Future<void> resumeVoiceRecording() => Future.value();
 
   @override
   Future<void> deleteAttachment(String localPath) {

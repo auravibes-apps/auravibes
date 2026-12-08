@@ -42,7 +42,7 @@ class const ConversationArchiveFileService() {
   }) async {
     final saved = await FilePicker.saveFileFromStream(
       fileName: fileName,
-      data: Stream.fromIterable(chunks),
+      data: .fromIterable(chunks),
       mimeType: 'application/json',
     );
 

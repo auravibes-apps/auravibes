@@ -25,16 +25,16 @@ void main() {
                 AuraTooltip(
                   message: 'First tooltip',
                   child: TextButton(
+                    onPressed: firstFocus.requestFocus,
                     focusNode: firstFocus,
-                    onPressed: () {},
                     child: const Text('First'),
                   ),
                 ),
                 AuraTooltip(
                   message: 'Second tooltip',
                   child: TextButton(
+                    onPressed: secondFocus.requestFocus,
                     focusNode: secondFocus,
-                    onPressed: () {},
                     child: const Text('Second'),
                   ),
                 ),
@@ -60,7 +60,9 @@ void main() {
       expect(find.text('Second tooltip'), findsNothing);
     });
 
-    testWidgets('does not show a tooltip from touch focus alone', (tester) async {
+    testWidgets('does not show a tooltip from touch focus alone', (
+      tester,
+    ) async {
       final previous = FocusManager.instance.highlightStrategy;
       FocusManager.instance.highlightStrategy = .alwaysTouch;
       addTearDown(() => FocusManager.instance.highlightStrategy = previous);
@@ -73,8 +75,8 @@ void main() {
             body: AuraTooltip(
               message: 'Tooltip text',
               child: TextButton(
+                onPressed: focusNode.requestFocus,
                 focusNode: focusNode,
-                onPressed: () {},
                 child: const Text('Target'),
               ),
             ),

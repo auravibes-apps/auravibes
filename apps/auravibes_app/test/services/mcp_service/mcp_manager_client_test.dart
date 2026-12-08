@@ -91,9 +91,8 @@ void main() {
 
 final class _FakeTransport(
   final Map<String?, Map<String, Object?>> pages, {
-  this.ignoreRequests = false,
+  final bool ignoreRequests = false,
 }) implements mcp.ClientTransport {
-  final bool ignoreRequests;
   final cursors = <String?>[];
   final methods = <String>[];
   final requestIds = <int>[];

@@ -360,10 +360,10 @@ void main() {
   });
 }
 
-class _CsvSavePicker({required this.streaming}) extends fp.FilePickerPlatform {
-  final bool streaming;
+class _CsvSavePicker({required final bool streaming})
+    extends fp.FilePickerPlatform {
   final bytes = <int>[];
-  var usedStream = false;
+  bool usedStream = false;
 
   @override
   bool get supportsSaveFileFromStream => streaming;
@@ -382,6 +382,7 @@ class _CsvSavePicker({required this.streaming}) extends fp.FilePickerPlatform {
     fp.WebOptions webOptions = const fp.WebOptions(),
   }) async {
     this.bytes.addAll(bytes);
+
     return Uri.parse('file:///table.csv');
   }
 
@@ -398,9 +399,8 @@ class _CsvSavePicker({required this.streaming}) extends fp.FilePickerPlatform {
     fp.WebOptions webOptions = const fp.WebOptions(),
   }) async {
     usedStream = true;
-    await for (final chunk in data) {
-      bytes.addAll(chunk);
-    }
+    await data.forEach(bytes.addAll);
+
     return Uri.parse('content://table.csv');
   }
 }

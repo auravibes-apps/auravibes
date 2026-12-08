@@ -7,6 +7,11 @@ import 'package:riverpod/riverpod.dart';
 class const LocalChatAttachmentUsecase(
   final LocalChatAttachmentService _service,
 ) {
+  Stream<bool> get voiceRecordingPaused => _service.voiceRecordingPaused;
+
+  Stream<bool> get voiceRecordingInterruptions =>
+      _service.voiceRecordingInterruptions;
+
   Future<MessageAttachmentToCreate> copyIntoAppStorage(
     String sourcePath, {
     required String displayName,
@@ -31,11 +36,6 @@ class const LocalChatAttachmentUsecase(
   Future<void> startVoiceRecording() {
     return _service.startVoiceRecording();
   }
-
-  Stream<bool> get voiceRecordingPaused => _service.voiceRecordingPaused;
-
-  Stream<bool> get voiceRecordingInterruptions =>
-      _service.voiceRecordingInterruptions;
 
   Future<void> resumeVoiceRecording() => _service.resumeVoiceRecording();
 

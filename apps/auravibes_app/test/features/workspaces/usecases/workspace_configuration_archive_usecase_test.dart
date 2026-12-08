@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:auravibes_app/data/database/drift/app_database.dart';
 import 'package:auravibes_app/data/repositories/workspace_repository.dart';
@@ -98,11 +97,12 @@ void main() {
   });
 }
 
-class _MemoryFileService({final String? pickedJson, this.streaming = false})
-    extends WorkspaceConfigurationFileService {
+class _MemoryFileService({
+  final String? pickedJson,
+  final bool streaming = false,
+}) extends WorkspaceConfigurationFileService {
   String? savedJson;
-  final bool streaming;
-  var usedStream = false;
+  bool usedStream = false;
 
   @override
   bool get supportsStreaming => streaming;
@@ -121,6 +121,7 @@ class _MemoryFileService({final String? pickedJson, this.streaming = false})
   Future<bool> saveArchiveStream(Iterable<Uint8List> chunks) async {
     usedStream = true;
     savedJson = utf8.decode(chunks.expand((chunk) => chunk).toList());
+
     return true;
   }
 }

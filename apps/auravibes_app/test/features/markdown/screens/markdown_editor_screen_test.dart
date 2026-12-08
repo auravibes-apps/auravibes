@@ -272,8 +272,8 @@ void main() {
     await tester.showKeyboard(_markdownEditorInput);
     const value = TextEditingValue(
       text: 'file_name_x and [# a](https://example.com)',
-      selection: TextSelection.collapsed(offset: 20),
-      composing: TextRange(start: 17, end: 20),
+      selection: .collapsed(offset: 20),
+      composing: .new(start: 17, end: 20),
     );
     tester.testTextInput.updateEditingValue(value);
     await tester.pump();

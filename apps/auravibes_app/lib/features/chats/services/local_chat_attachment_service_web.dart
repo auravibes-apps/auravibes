@@ -18,6 +18,10 @@ class LocalChatAttachmentServiceWeb({
     }
   }
 
+  Stream<bool> get voiceRecordingPaused => const Stream.empty();
+
+  Stream<bool> get voiceRecordingInterruptions => const Stream.empty();
+
   Future<MessageAttachmentToCreate> copyIntoAppStorage(
     String _, {
     required String displayName,
@@ -79,10 +83,6 @@ class LocalChatAttachmentServiceWeb({
   Future<void> startVoiceRecording() {
     throw UnsupportedError('Voice recording is unsupported on web.');
   }
-
-  Stream<bool> get voiceRecordingPaused => const Stream.empty();
-
-  Stream<bool> get voiceRecordingInterruptions => const Stream.empty();
 
   Future<void> resumeVoiceRecording() =>
       Future.error(UnsupportedError('Voice recording is unsupported on web.'));

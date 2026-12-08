@@ -169,6 +169,7 @@ void main() {
     final launchedUrls = <String>[];
     _mockUrlLauncher(tester, (call) async {
       launchedUrls.add((call.arguments as Map)['url'] as String);
+
       return true;
     });
     final controller = TextEditingController(

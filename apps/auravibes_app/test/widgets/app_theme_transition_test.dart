@@ -6,7 +6,6 @@ import 'package:auravibes_app/providers/router_providers.dart';
 import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
-import 'package:flutter/material.dart' as sdk;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -19,7 +18,6 @@ void main() {
   ) async {
     AppFlavorConfig.instance.setAppFlavor(.dev);
     AuraTheme? observedTheme;
-    sdk.MaterialLocalizations? observedSdkLocalizations;
     ThemeData? observedMaterialTheme;
     TextSelectionThemeData? observedSelectionTheme;
     PageTransitionsTheme? observedPageTransitionsTheme;
@@ -39,8 +37,6 @@ void main() {
                       Builder(
                         builder: (context) {
                           observedTheme = context.auraTheme;
-                          observedSdkLocalizations =
-                              sdk.MaterialLocalizations.of(context);
                           final materialTheme = Theme.of(context);
                           observedMaterialTheme = materialTheme;
                           observedSelectionTheme =
@@ -91,8 +87,6 @@ void main() {
       ),
     );
     final _ = await tester.pumpAndSettle();
-    expect(observedSdkLocalizations, isNotNull);
-
     expect(observedTheme?.colors.onSurface, AuraTheme.light.colors.onSurface);
     var systemOverlayStyle = tester
         .widget<AnnotatedRegion<SystemUiOverlayStyle>>(
@@ -208,6 +202,53 @@ void main() {
     );
     expect(find.byType(AuraSdkMaterialSurface), findsWidgets);
     expect(find.byType(Scrollbar), findsNWidgets(2));
+  });
+
+  testWidgets('legacy app bar receives localized back navigation', (
+    tester,
+  ) async {
+    AppFlavorConfig.instance.setAppFlavor(.dev);
+    final router = GoRouter(
+      routes: [
+        GoRoute(path: '/', builder: (_, _) => const SizedBox.shrink()),
+        GoRoute(
+          path: '/details',
+          builder: (_, _) =>
+              const Scaffold(appBar: AuraAppBar(title: Text('Details'))),
+        ),
+      ],
+    );
+    final container = ProviderContainer(
+      overrides: [
+        themeProvider.overrideWith(_TestThemeNotifier.new),
+        accentHueProvider.overrideWith(_TestAccentHueNotifier.new),
+        routerProvider.overrideWith((_) => router),
+      ],
+    );
+    addTearDown(container.dispose);
+    addTearDown(router.dispose);
+    final _ = await tester.runAsync(
+      () => tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: EasyLocalization(
+            child: const app.MyApp(),
+            supportedLocales: const [Locale('en')],
+            path: 'assets/i18n',
+            fallbackLocale: const Locale('en'),
+            startLocale: const Locale('en'),
+            useOnlyLangCode: true,
+          ),
+        ),
+      ),
+    );
+    final _ = await tester.pumpAndSettle();
+    final _ = router.push<void>('/details');
+    final _ = await tester.pumpAndSettle();
+
+    expect(find.byType(AuraAppBar), findsOneWidget);
+    expect(find.byTooltip('Back'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
 

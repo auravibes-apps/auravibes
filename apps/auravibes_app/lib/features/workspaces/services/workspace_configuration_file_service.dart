@@ -36,7 +36,7 @@ class const WorkspaceConfigurationFileService() {
   Future<bool> saveArchiveStream(Iterable<Uint8List> chunks) async {
     final saved = await FilePicker.saveFileFromStream(
       fileName: 'workspace-configuration.auravibes.json',
-      data: Stream.fromIterable(chunks),
+      data: .fromIterable(chunks),
       mimeType: 'application/json',
     );
 

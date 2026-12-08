@@ -10,17 +10,18 @@ void main() {
   tearDown(() => fp.FilePickerPlatform.instance = original);
 
   test('streams archive chunks to the picker', () async {
-    final picker = _ArchivePicker(result: Uri.parse('content://archive'));
+    final title = 'caf${String.fromCharCode(0xe9)}';
+    final picker = _ArchivePicker(result: .parse('content://archive'));
     fp.FilePickerPlatform.instance = picker;
     final saved = await const ConversationArchiveFileService()
         .saveArchiveStream([
           Uint8List.fromList(utf8.encode('{"title":')),
-          Uint8List.fromList(utf8.encode('"café"}')),
+          Uint8List.fromList(utf8.encode('"$title"}')),
         ]);
     expect(saved, isTrue);
     expect(picker.fileName, 'conversation.auravibes.json');
     expect(picker.mimeType, 'application/json');
-    expect(utf8.decode(picker.bytes), '{"title":"café"}');
+    expect(utf8.decode(picker.bytes), '{"title":"$title"}');
   });
 
   test('returns false when save is canceled', () async {
@@ -32,8 +33,7 @@ void main() {
   });
 }
 
-class _ArchivePicker({this.result}) extends fp.FilePickerPlatform {
-  final Uri? result;
+class _ArchivePicker({final Uri? result}) extends fp.FilePickerPlatform {
   final bytes = <int>[];
   String? fileName;
   String? mimeType;
@@ -55,9 +55,8 @@ class _ArchivePicker({this.result}) extends fp.FilePickerPlatform {
   }) async {
     this.fileName = fileName;
     this.mimeType = mimeType;
-    await for (final chunk in data) {
-      bytes.addAll(chunk);
-    }
+    await data.forEach(bytes.addAll);
+
     return result;
   }
 }

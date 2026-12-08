@@ -103,6 +103,8 @@ abstract final class StoryHelpers {
   static const List<LocalizationsDelegate<dynamic>> auraLocalizationDelegates =
       [
         ...GlobalMaterialLocalizations.delegates,
+        // Legacy Flutter Material widgets still need the SDK delegate.
+        // ignore: deprecated_member_use
         sdk.GlobalMaterialLocalizations.delegate,
       ];
 

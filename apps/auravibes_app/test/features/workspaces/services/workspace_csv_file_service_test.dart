@@ -10,24 +10,25 @@ void main() {
   tearDown(() => fp.FilePickerPlatform.instance = original);
 
   test('streams CSV chunks and preserves Unicode', () async {
-    final picker = _StreamingPicker(result: Uri.parse('content://csv'));
+    final title = 'caf${String.fromCharCode(0xe9)}';
+    final picker = _StreamingPicker(result: .parse('content://csv'));
     fp.FilePickerPlatform.instance = picker;
 
     final saved = await const WorkspaceCsvFileService().saveStream(
-      Stream.fromIterable(['name\r\n', 'café']),
+      .fromIterable(['name\r\n', title]),
     );
 
     expect(saved, isTrue);
     expect(picker.fileName, 'table.csv');
     expect(picker.mimeType, 'text/csv');
-    expect(utf8.decode(picker.bytes), 'name\r\ncafé');
+    expect(utf8.decode(picker.bytes), 'name\r\n$title');
     expect(picker.chunks, 2);
   });
 
   test('reports canceled stream save', () async {
     fp.FilePickerPlatform.instance = _StreamingPicker();
     expect(
-      await const WorkspaceCsvFileService().saveStream(Stream.value('csv')),
+      await const WorkspaceCsvFileService().saveStream(.value('csv')),
       isFalse,
     );
   });
@@ -36,19 +37,18 @@ void main() {
     fp.FilePickerPlatform.instance = _StreamingPicker();
     await expectLater(
       const WorkspaceCsvFileService().saveStream(
-        Stream.error(StateError('export failed')),
+        .error(StateError('export failed')),
       ),
       throwsStateError,
     );
   });
 }
 
-class _StreamingPicker({this.result}) extends fp.FilePickerPlatform {
-  final Uri? result;
+class _StreamingPicker({final Uri? result}) extends fp.FilePickerPlatform {
   String? fileName;
   String? mimeType;
   final bytes = <int>[];
-  var chunks = 0;
+  int chunks = 0;
 
   @override
   bool get supportsSaveFileFromStream => true;
@@ -71,6 +71,7 @@ class _StreamingPicker({this.result}) extends fp.FilePickerPlatform {
       bytes.addAll(chunk);
       chunks++;
     }
+
     return result;
   }
 }

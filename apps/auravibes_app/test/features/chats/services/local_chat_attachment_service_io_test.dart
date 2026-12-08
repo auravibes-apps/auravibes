@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:auravibes_app/domain/entities/message_tool_call_entity.dart';
 import 'package:auravibes_app/features/chats/services/chat_attachment_modality.dart';
@@ -57,10 +56,11 @@ void main() {
     final received = <bool>[];
     final subscription = service.voiceRecordingPaused.listen(received.add);
     addTearDown(subscription.cancel);
-    await Future<void>.delayed(Duration.zero);
-    states.add(RecordState.pause);
-    states.add(RecordState.record);
-    await Future<void>.delayed(Duration.zero);
+    await Future<void>.delayed(.zero);
+    states
+      ..add(.pause)
+      ..add(.record);
+    await Future<void>.delayed(.zero);
     await service.resumeVoiceRecording();
     expect(received, [true, false]);
     expect(platform.resumeCount, 1);
@@ -80,26 +80,26 @@ void main() {
       final interrupted = interruptions.first;
       await service.startVoiceRecording();
       final unowned = File('${tempDirectory.path}/unowned.wav');
-      await unowned.writeAsBytes([7]);
+      final _ = await unowned.writeAsBytes([7]);
       if (Platform.isMacOS) {
         platform.addStreamBytes([1, 2, 3, 4]);
         await platform.closeAudioStream();
       } else {
         final path = platform.outputPath;
         if (path == null) fail('Expected recording path.');
-        await File(path).writeAsBytes([1, 2, 3, 4]);
+        final _ = await File(path).writeAsBytes([1, 2, 3, 4]);
       }
       stops.add(
         RecordStop(
-          reason: RecordStopReason.error,
+          reason: .error,
           path: Platform.isMacOS ? unowned.path : platform.outputPath,
         ),
       );
       expect(await interrupted, isTrue);
       final attachment = await service.stopVoiceRecording();
       expect(platform.stopCalled, isFalse);
-      expect(attachment, isNotNull);
-      expect(await File(attachment!.localPath).exists(), isTrue);
+      if (attachment == null) fail('Expected voice attachment.');
+      expect(File(attachment.localPath).existsSync(), isTrue);
       if (Platform.isMacOS) {
         final bytes = await File(attachment.localPath).readAsBytes();
         expect(bytes.sublist(44), [1, 2, 3, 4]);
@@ -123,15 +123,15 @@ void main() {
       final interrupted = service.voiceRecordingInterruptions.first;
       await service.startVoiceRecording();
       platform.addStreamBytes([1, 2, 3, 4]);
-      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(.zero);
       platform.addStreamError();
-      await Future<void>.delayed(Duration.zero);
-      stops.add(const RecordStop(reason: RecordStopReason.error));
+      await Future<void>.delayed(.zero);
+      stops.add(const RecordStop(reason: .error));
       expect(await interrupted, isTrue);
       final attachment = await service.stopVoiceRecording();
       expect(platform.stopCalled, isFalse);
-      expect(attachment, isNotNull);
-      final bytes = await File(attachment!.localPath).readAsBytes();
+      if (attachment == null) fail('Expected voice attachment.');
+      final bytes = await File(attachment.localPath).readAsBytes();
       expect(bytes.sublist(44), [1, 2, 3, 4]);
       await service.deleteAttachment(attachment.localPath);
     },
@@ -151,13 +151,13 @@ void main() {
       final interrupted = service.voiceRecordingInterruptions.first;
       await service.startVoiceRecording();
       platform.addStreamBytes([1, 2, 3, 4]);
-      await Future<void>.delayed(Duration.zero);
-      stops.add(const RecordStop(reason: RecordStopReason.error));
+      await Future<void>.delayed(.zero);
+      stops.add(const RecordStop(reason: .error));
       expect(await interrupted, isTrue);
       final attachment = await service.stopVoiceRecording();
       expect(platform.stopCalled, isFalse);
-      expect(attachment, isNotNull);
-      final bytes = await File(attachment!.localPath).readAsBytes();
+      if (attachment == null) fail('Expected voice attachment.');
+      final bytes = await File(attachment.localPath).readAsBytes();
       expect(bytes.sublist(44), [1, 2, 3, 4]);
       await service.deleteAttachment(attachment.localPath);
     },
@@ -178,7 +178,7 @@ void main() {
     addTearDown(subscription.cancel);
     await service.startVoiceRecording();
     platform.active = true;
-    stops.add(const RecordStop(reason: RecordStopReason.error));
+    stops.add(const RecordStop(reason: .error));
     await Future<void>.delayed(const Duration(milliseconds: 20));
     expect(interruptions, isEmpty);
     platform.active = false;
@@ -451,8 +451,8 @@ void main() {
       final bytes = await File(attachment.localPath).readAsBytes();
       expect(bytes.sublist(44), [1, 2, 3, 4]);
       final header = ByteData.sublistView(bytes);
-      expect(header.getUint32(4, Endian.little), 40);
-      expect(header.getUint32(40, Endian.little), 4);
+      expect(header.getUint32(4, .little), 40);
+      expect(header.getUint32(40, .little), 4);
       expect(tempDirectory.listSync().whereType<File>(), isEmpty);
     }
   });
@@ -482,54 +482,79 @@ void main() {
     }
   });
 
-  test('empty macOS recordings remove their temporary file', () async {
-    final platform = _FakeRecordPlatform();
-    RecordPlatform.instance = platform;
-    final service = LocalChatAttachmentService();
-    await service.startVoiceRecording();
+  test(
+    'empty macOS recordings remove their temporary file',
+    () async {
+      final platform = _FakeRecordPlatform();
+      RecordPlatform.instance = platform;
+      final service = LocalChatAttachmentService();
+      await service.startVoiceRecording();
 
-    expect(await service.stopVoiceRecording(), isNull);
-    expect(tempDirectory.listSync().whereType<File>(), isEmpty);
-  }, skip: !Platform.isMacOS);
+      expect(await service.stopVoiceRecording(), isNull);
+      expect(tempDirectory.listSync().whereType<File>(), isEmpty);
+    },
+    skip: Platform.isMacOS
+        ? false
+        : 'Requires macOS audio capture through a recording stream',
+  );
 
-  test('macOS recorder startup errors remove the temporary file', () async {
-    RecordPlatform.instance = _FakeRecordPlatform(startStreamFails: true);
-    final service = LocalChatAttachmentService();
+  test(
+    'macOS recorder startup errors remove the temporary file',
+    () async {
+      RecordPlatform.instance = _FakeRecordPlatform(startStreamFails: true);
+      final service = LocalChatAttachmentService();
 
-    await expectLater(service.startVoiceRecording(), throwsStateError);
-    expect(tempDirectory.listSync().whereType<File>(), isEmpty);
-  }, skip: !Platform.isMacOS);
+      await expectLater(service.startVoiceRecording(), throwsStateError);
+      expect(tempDirectory.listSync().whereType<File>(), isEmpty);
+    },
+    skip: Platform.isMacOS
+        ? false
+        : 'Requires macOS audio capture through a recording stream',
+  );
 
-  test('macOS stream errors remove the partial recording', () async {
-    final platform = _FakeRecordPlatform();
-    RecordPlatform.instance = platform;
-    final service = LocalChatAttachmentService();
-    await service.startVoiceRecording();
-    platform.addStreamBytes([1, 2, 3, 4]);
-    platform.addStreamError();
+  test(
+    'macOS stream errors remove the partial recording',
+    () async {
+      final platform = _FakeRecordPlatform();
+      RecordPlatform.instance = platform;
+      final service = LocalChatAttachmentService();
+      await service.startVoiceRecording();
+      platform
+        ..addStreamBytes([1, 2, 3, 4])
+        ..addStreamError();
 
-    await expectLater(service.stopVoiceRecording(), throwsStateError);
-    expect(tempDirectory.listSync().whereType<File>(), isEmpty);
-    await service.startVoiceRecording();
-    platform.addStreamBytes([5, 6]);
-    final attachment = await service.stopVoiceRecording();
-    expect(attachment, isNotNull);
-    expect(await File(attachment!.localPath).readAsBytes(), hasLength(46));
-  }, skip: !Platform.isMacOS);
+      await expectLater(service.stopVoiceRecording(), throwsStateError);
+      expect(tempDirectory.listSync().whereType<File>(), isEmpty);
+      await service.startVoiceRecording();
+      platform.addStreamBytes([5, 6]);
+      final attachment = await service.stopVoiceRecording();
+      if (attachment == null) fail('Expected voice attachment.');
+      expect(await File(attachment.localPath).readAsBytes(), hasLength(46));
+    },
+    skip: Platform.isMacOS
+        ? false
+        : 'Requires macOS audio capture through a recording stream',
+  );
 
-  test('macOS recording enforces the attachment size limit', () async {
-    final platform = _FakeRecordPlatform();
-    RecordPlatform.instance = platform;
-    final service = LocalChatAttachmentService();
-    await service.startVoiceRecording();
-    platform.addStreamBytes(Uint8List(25 * 1024 * 1024));
+  test(
+    'macOS recording enforces the attachment size limit',
+    () async {
+      final platform = _FakeRecordPlatform();
+      RecordPlatform.instance = platform;
+      final service = LocalChatAttachmentService();
+      await service.startVoiceRecording();
+      platform.addStreamBytes(Uint8List(25 * 1024 * 1024));
 
-    await expectLater(
-      service.stopVoiceRecording(),
-      throwsA(isA<ChatAttachmentTooLargeException>()),
-    );
-    expect(tempDirectory.listSync().whereType<File>(), isEmpty);
-  }, skip: !Platform.isMacOS);
+      await expectLater(
+        service.stopVoiceRecording(),
+        throwsA(isA<ChatAttachmentTooLargeException>()),
+      );
+      expect(tempDirectory.listSync().whereType<File>(), isEmpty);
+    },
+    skip: Platform.isMacOS
+        ? false
+        : 'Requires macOS audio capture through a recording stream',
+  );
 
   test('waitForRecordedFile waits until recorder flushes file', () async {
     final dir = await Directory.systemTemp.createTemp('recording_test_');
@@ -618,7 +643,7 @@ class _FakeRecordPlatform({
   }
 
   Future<void> closeAudioStream() async {
-    await _streamController?.close();
+    final _ = await _streamController?.close();
   }
 
   @override

@@ -15,16 +15,16 @@ void main() {
       'streamed archives match the buffered JSON for singles and bundles',
       () {
         final archive = ConversationArchive(
-          title: 'Quotes " and emoji 🌍',
-          createdAt: DateTime.utc(2026),
-          updatedAt: DateTime.utc(2026),
+          title: 'Quotes " and emoji ${String.fromCharCode(0x1f30d)}',
+          createdAt: .utc(2026),
+          updatedAt: .utc(2026),
           messages: [
             ConversationArchiveMessage(
-              content: 'Line\nwith Unicode: café',
+              content: 'Line\nwith Unicode: caf${String.fromCharCode(0xe9)}',
               messageType: .text,
               isUser: true,
               status: .sent,
-              createdAt: DateTime.utc(2026),
+              createdAt: .utc(2026),
               metadata: const ConversationArchiveMetadata(),
               attachments: const [],
             ),
@@ -55,15 +55,15 @@ void main() {
         messageType: .text,
         isUser: true,
         status: .sent,
-        createdAt: DateTime.utc(2026),
+        createdAt: .utc(2026),
         metadata: const ConversationArchiveMetadata(),
         attachments: const [],
       );
       final archive = ConversationArchive(
         title: 'Large',
-        createdAt: DateTime.utc(2026),
-        updatedAt: DateTime.utc(2026),
-        messages: List.filled(9, message),
+        createdAt: .utc(2026),
+        updatedAt: .utc(2026),
+        messages: .filled(9, message),
       );
       expect(
         () => ConversationArchiveCodec.encodeChunks(archive),
@@ -88,24 +88,24 @@ void main() {
           title: 'Boundary',
           createdAt: time,
           updatedAt: time,
-          messages: List.filled(9, message),
+          messages: .filled(9, message),
         );
         final baseLength = utf8
             .encode(ConversationArchiveCodec.encode(base))
             .length;
         final padding = ConversationArchiveCodec.maxArchiveBytes - baseLength;
         expect(padding, greaterThan(0));
-        final messages = List<ConversationArchiveMessage>.of(base.messages);
-        messages[messages.length - 1] = message.copyWith(
-          content: '${message.content}${'b' * padding}',
-        );
+        final messages = <ConversationArchiveMessage>[...base.messages]
+          ..last = message.copyWith(
+            content: '${message.content}${'b' * padding}',
+          );
         final exact = base.copyWith(messages: messages);
         expect(
           ConversationArchiveCodec.encodeChunks(exact)
               .fold<int>(0, (sum, chunk) => sum + chunk.length),
           ConversationArchiveCodec.maxArchiveBytes,
         );
-        messages[messages.length - 1] = message.copyWith(
+        messages.last = message.copyWith(
           content: '${message.content}${'b' * (padding + 1)}',
         );
         expect(
@@ -121,16 +121,16 @@ void main() {
       'streaming bounds chunks for attachments and split surrogate pairs',
       () {
         final archive = ConversationArchive(
-          title: 'a' * 8191 + '🌍',
-          createdAt: DateTime.utc(2026),
-          updatedAt: DateTime.utc(2026),
+          title: 'a' * 8191 + .fromCharCode(0x1f30d),
+          createdAt: .utc(2026),
+          updatedAt: .utc(2026),
           messages: [
             ConversationArchiveMessage(
               content: 'Document',
               messageType: .text,
               isUser: true,
               status: .sent,
-              createdAt: DateTime.utc(2026),
+              createdAt: .utc(2026),
               metadata: const ConversationArchiveMetadata(),
               attachments: [
                 ConversationArchiveAttachment(
@@ -138,7 +138,7 @@ void main() {
                   displayName: 'file.pdf',
                   mimeType: 'application/pdf',
                   modality: .file,
-                  bytes: Uint8List(1024 * 1024),
+                  bytes: .new(1024 * 1024),
                 ),
               ],
             ),
@@ -972,7 +972,9 @@ void main() {
         for (var index = 0; index < depth; index++) {
           schema = {'nested': schema};
         }
+
         final time = DateTime.utc(2026);
+
         return ConversationArchive(
           title: 'Depth',
           createdAt: time,

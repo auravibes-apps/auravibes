@@ -69,27 +69,6 @@ class _AuraTooltipState extends State<AuraTooltip> {
   bool _hasFocus = false;
   bool _shownForFocus = false;
 
-  void _handleFocusChange(bool hasFocus) {
-    _hasFocus = hasFocus;
-    if (!hasFocus) {
-      if (_shownForFocus) Tooltip.dismissAllToolTips();
-      _shownForFocus = false;
-
-      return;
-    }
-    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) {
-      return;
-    }
-    // Let the previously focused tooltip dismiss before showing this one.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _hasFocus) {
-        _shownForFocus =
-            _tooltipKey.currentState?.ensureTooltipVisible() ?? false;
-      }
-    });
-    WidgetsBinding.instance.ensureVisualUpdate();
-  }
-
   EdgeInsets get _padding => const EdgeInsets.symmetric(
     vertical: AuraTooltip._verticalPadding,
     horizontal: AuraTooltip._horizontalPadding,
@@ -109,13 +88,36 @@ class _AuraTooltipState extends State<AuraTooltip> {
       waitDuration: widget.waitDuration,
       showDuration: widget.showDuration,
       child: Focus(
+        child: widget.child,
+        onFocusChange: _handleFocusChange,
         canRequestFocus: false,
         skipTraversal: true,
         includeSemantics: false,
-        onFocusChange: _handleFocusChange,
-        child: widget.child,
       ),
     );
+  }
+
+  void _handleFocusChange(bool hasFocus) {
+    _hasFocus = hasFocus;
+    if (!hasFocus) {
+      if (_shownForFocus) {
+        final _ = Tooltip.dismissAllToolTips();
+      }
+      _shownForFocus = false;
+
+      return;
+    }
+    if (FocusManager.instance.highlightMode != FocusHighlightMode.traditional) {
+      return;
+    }
+    // Let the previously focused tooltip dismiss before showing this one.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _hasFocus) {
+        _shownForFocus =
+            _tooltipKey.currentState?.ensureTooltipVisible() ?? false;
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
   }
 
   BoxDecoration _decoration(AuraColorScheme colors) => BoxDecoration(

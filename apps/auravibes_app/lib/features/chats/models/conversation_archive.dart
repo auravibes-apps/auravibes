@@ -262,7 +262,7 @@ abstract final class ConversationArchiveCodec {
   ];
 }
 
-Iterable<Uint8List> _prepareArchiveChunks(Object? value) {
+Iterable<Uint8List> _prepareArchiveChunks(Object value) {
   final snapshot = _snapshotArchiveJson(value, 0);
   final _ = _encodedArchiveChunks(snapshot).length;
 

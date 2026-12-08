@@ -525,6 +525,7 @@ _appLocalization(BuildContext context) {
     delegates: [
       ...GlobalMaterialLocalizations.delegates,
       GlobalMaterialLocalizations.delegate,
+      // ignore: deprecated_member_use - Legacy Flutter widgets require this delegate.
       sdk.GlobalMaterialLocalizations.delegate,
       ...context.localizationDelegates,
     ],

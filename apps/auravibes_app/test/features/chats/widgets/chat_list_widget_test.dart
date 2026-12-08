@@ -1,7 +1,6 @@
 // Required: Tests repeat finders and fixture lookups for clarity.
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:auravibes_app/data/database/drift/app_database.dart';
 import 'package:auravibes_app/data/repositories/conversation_labels_repository.dart';
@@ -1623,7 +1622,8 @@ void main() {
 
     for (final streaming in [false, true]) {
       testWidgets(
-        'exports selected local conversations as one archive (streaming: $streaming)',
+        'exports selected local conversations as one archive '
+        '(streaming: $streaming)',
         (tester) => testArchiveExport(tester, streaming),
       );
     }
@@ -2154,6 +2154,11 @@ class _RecordingArchiveFileService extends ConversationArchiveFileService {
 
   final bool streaming;
   int streamCalls = 0;
+  String? savedJson;
+  String? offeredJson;
+  String? savedFileName;
+  bool saveResult = true;
+  int saveCalls = 0;
 
   @override
   bool get supportsStreaming => streaming;
@@ -2164,17 +2169,12 @@ class _RecordingArchiveFileService extends ConversationArchiveFileService {
     String fileName = 'conversation.auravibes.json',
   }) {
     streamCalls++;
+
     return saveArchiveJson(
       utf8.decode(chunks.expand((chunk) => chunk).toList()),
       fileName: fileName,
     );
   }
-
-  String? savedJson;
-  String? offeredJson;
-  String? savedFileName;
-  bool saveResult = true;
-  int saveCalls = 0;
 
   @override
   Future<bool> saveArchiveJson(
