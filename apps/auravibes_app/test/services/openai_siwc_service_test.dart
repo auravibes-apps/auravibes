@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test(
-    'styles callback page and returns to app with button fallback',
+    'styles callback page and returns to app where app links are supported',
     () async {
       final client = HttpClient();
       addTearDown(client.close);
@@ -35,11 +35,14 @@ void main() {
 
       expect(callbackPage, contains('place-items: center'));
       expect(callbackPage, contains('font-family:'));
-      expect(callbackPage, contains('href="auravibes://auth/return"'));
+      final supportsAppScheme =
+          Platform.isAndroid || Platform.isIOS || Platform.isMacOS;
       expect(
-        callbackPage,
-        contains('window.location.href = "auravibes://auth/return"'),
+        callbackPage.contains('href="auravibes://auth/return"'),
+        supportsAppScheme,
       );
+      expect(callbackPage.contains('window.location.href'), supportsAppScheme);
+      expect(callbackPage.contains('manual_return'), !supportsAppScheme);
     },
   );
 

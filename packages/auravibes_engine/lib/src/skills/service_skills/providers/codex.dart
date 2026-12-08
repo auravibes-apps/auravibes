@@ -1,5 +1,4 @@
 import 'package:auravibes_engine/src/connectors/connector_tool_definition.dart';
-import 'package:auravibes_engine/src/connectors/models/connector_credential_attribute_definition.dart';
 import 'package:auravibes_engine/src/skills/service_skills/providers/shared.dart';
 import 'package:auravibes_engine/src/skills/service_skills/service_skill_preset.dart';
 
@@ -29,7 +28,6 @@ ChatGPT account. Return the answer and cite sources when available.
           'content-type': 'application/json',
         },
         body: _webSearchBody,
-        credentialDefinitions: _credentialDefinitions,
       ),
     ),
   ],
@@ -83,10 +81,6 @@ const Map<String, Object> _codexWebSearchInputSchema = {
   },
   'required': ['question'],
   'additionalProperties': false,
-};
-
-const _credentialDefinitions = {
-  'apiKey': ConnectorCredentialAttributeDefinition(description: 'API key.'),
 };
 
 const _webSearchBody = '''

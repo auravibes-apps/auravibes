@@ -2,6 +2,7 @@ import 'package:auravibes_app/data/database/drift/app_database.dart';
 import 'package:auravibes_app/data/repositories/agent_tools_repository.dart';
 import 'package:auravibes_app/data/repositories/agents_repository.dart';
 import 'package:auravibes_app/data/repositories/mcp_servers_repository.dart';
+import 'package:auravibes_app/data/repositories/model_connection_repository.dart';
 import 'package:auravibes_app/data/repositories/tools_groups_repository.dart';
 import 'package:auravibes_app/data/repositories/workspace_tools_repository.dart';
 import 'package:auravibes_app/domain/entities/conversation_entity.dart';
@@ -43,7 +44,6 @@ import 'package:auravibes_app/features/workspaces/services/cloud_workspace_state
 import 'package:auravibes_app/features/workspaces/usecases/organize_workspace_tables_usecase.dart';
 import 'package:auravibes_app/notifiers/mcp_connection_status.dart';
 import 'package:auravibes_app/providers/app_providers.dart';
-import 'package:auravibes_app/services/encryption_service.dart';
 import 'package:auravibes_app/services/oauth_credential_service.dart';
 import 'package:auravibes_server_client/auravibes_server_client.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
@@ -57,6 +57,9 @@ class _Gateway extends Mock implements CloudWorkspaceStateGateway;
 class _Client extends Mock implements Client;
 
 class _Conversation extends Mock implements EndpointConversation;
+
+class _ModelConnectionRepository extends Mock
+    implements ModelConnectionRepository;
 
 Never _local(String dependency) =>
     throw StateError('Cloud composition touched local $dependency');
@@ -94,6 +97,7 @@ void main() {
     final gateway = _Gateway();
     final client = _Client();
     final conversation = _Conversation();
+    final modelConnectionRepository = _ModelConnectionRepository();
     when(() => gateway.workspace).thenReturn(
       const CloudWorkspaceRef(
         localWorkspaceId: 'mirror-a',
@@ -175,8 +179,8 @@ void main() {
         messageRepositoryProvider.overrideWith(
           (_) => _local('message repository'),
         ),
-        modelConnectionRepositoryProvider.overrideWith(
-          (_) => _local('model connection repository'),
+        modelConnectionRepositoryProvider.overrideWithValue(
+          modelConnectionRepository,
         ),
         workspaceModelSelectionRepositoryProvider.overrideWith(
           (_) => _local('model selection repository'),
@@ -195,9 +199,6 @@ void main() {
         ),
         workspaceCompactionSettingsRepositoryProvider.overrideWith(
           (_) => _local('compaction settings repository'),
-        ),
-        encryptionServiceProvider.overrideWith(
-          (_) => _local('credential encryption'),
         ),
         oauthCredentialServiceProvider.overrideWith(
           (_) => _local('OAuth credential service'),
