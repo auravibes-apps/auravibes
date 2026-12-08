@@ -206,6 +206,14 @@ abstract final class ConversationArchiveCodec {
     return encoded;
   }
 
+  static Iterable<Uint8List> encodeManyChunks(
+    List<ConversationArchive> archives,
+  ) => _prepareArchiveChunks({
+    'format': bundleFormat,
+    'version': bundleVersion,
+    'conversations': _encodeArchives(archives),
+  });
+
   static String encode(ConversationArchive archive) {
     final archiveJson = _archiveToJson(archive);
     final _ = _decodeArchive(archiveJson);
@@ -216,6 +224,13 @@ abstract final class ConversationArchiveCodec {
     _validateJsonDepth(json);
 
     return json;
+  }
+
+  static Iterable<Uint8List> encodeChunks(ConversationArchive archive) {
+    final archiveJson = _archiveToJson(archive);
+    final _ = _decodeArchive(archiveJson);
+
+    return _prepareArchiveChunks(archiveJson);
   }
 
   static ConversationArchive decode(String json) {
@@ -245,6 +260,123 @@ abstract final class ConversationArchiveCodec {
         hasIncompleteAgentContext: archive.agentContext?.isComplete == false,
       ),
   ];
+}
+
+Iterable<Uint8List> _prepareArchiveChunks(Object? value) {
+  final snapshot = _snapshotArchiveJson(value, 0);
+  final _ = _encodedArchiveChunks(snapshot).length;
+
+  return _encodedArchiveChunks(snapshot);
+}
+
+Object? _snapshotArchiveJson(Object? value, int depth) {
+  if (value is Map) {
+    if (depth >= ConversationArchiveCodec.maxJsonDepth) {
+      throw const MalformedConversationArchiveException();
+    }
+    final result = <String, Object?>{};
+    for (final entry in value.entries) {
+      final key = entry.key;
+      if (key is! String) throw const MalformedConversationArchiveException();
+      result[key] = _snapshotArchiveJson(entry.value, depth + 1);
+    }
+
+    return result;
+  }
+  if (value is List) {
+    if (depth >= ConversationArchiveCodec.maxJsonDepth) {
+      throw const MalformedConversationArchiveException();
+    }
+
+    return [for (final item in value) _snapshotArchiveJson(item, depth + 1)];
+  }
+
+  return value;
+}
+
+Iterable<Uint8List> _encodedArchiveChunks(Object? value) sync* {
+  var length = 0;
+  var state = (depth: 0, insideString: false, escaped: false);
+  final buffer = BytesBuilder(copy: false);
+  for (final chunk in _archiveJsonPieces(value)) {
+    for (final codeUnit in chunk.codeUnits) {
+      state = _nextJsonScanState(state, codeUnit);
+      if (state.depth > ConversationArchiveCodec.maxJsonDepth) {
+        throw const MalformedConversationArchiveException();
+      }
+    }
+    final bytes = Uint8List.fromList(utf8.encode(chunk));
+    length += bytes.length;
+    if (length > ConversationArchiveCodec.maxArchiveBytes) {
+      throw const MalformedConversationArchiveException();
+    }
+    if (buffer.length + bytes.length > 64 * 1024 && buffer.isNotEmpty) {
+      yield buffer.takeBytes();
+    }
+    buffer.add(bytes);
+    if (buffer.length >= 64 * 1024) yield buffer.takeBytes();
+  }
+  if (buffer.isNotEmpty) yield buffer.takeBytes();
+}
+
+Iterable<String> _archiveJsonPieces(Object? value) sync* {
+  if (value is Map<String, Object?>) {
+    yield '{';
+    var first = true;
+    for (final entry in value.entries) {
+      if (!first) yield ',';
+      first = false;
+      yield* _archiveJsonStringPieces(entry.key);
+      yield ':';
+      yield* _archiveJsonPieces(entry.value);
+    }
+    yield '}';
+
+    return;
+  }
+  if (value is List) {
+    yield '[';
+    var first = true;
+    for (final item in value) {
+      if (!first) yield ',';
+      first = false;
+      yield* _archiveJsonPieces(item);
+    }
+    yield ']';
+
+    return;
+  }
+  if (value is String) {
+    yield* _archiveJsonStringPieces(value);
+
+    return;
+  }
+  yield jsonEncode(value);
+}
+
+Iterable<String> _archiveJsonStringPieces(String value) sync* {
+  yield '"';
+  final codeUnits = value.codeUnits;
+  var start = 0;
+  while (start < value.length) {
+    var end = start + 8192;
+    if (end >= value.length) {
+      end = value.length;
+    } else {
+      final last = value.codeUnitAt(end - 1);
+      final next = value.codeUnitAt(end);
+      if (last >= 0xD800 &&
+          last <= 0xDBFF &&
+          next >= 0xDC00 &&
+          next <= 0xDFFF) {
+        end--;
+      }
+    }
+    final encoded = jsonEncode(String.fromCharCodes(codeUnits, start, end));
+    yield String.fromCharCodes(encoded.codeUnits, 1, encoded.length - 1);
+    start = end;
+  }
+  yield '"';
 }
 
 List<Map<String, Object?>> _encodeArchives(List<ConversationArchive> archives) {

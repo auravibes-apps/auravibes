@@ -76,6 +76,11 @@ void main() {
       conversationId: imported.id,
       expectedPreview: preview,
     );
+    final chunks = await usecase.exportConversationChunks(
+      conversationId: imported.id,
+      expectedPreview: preview,
+    );
+    expect(utf8.decode(chunks.expand((chunk) => chunk).toList()), exported);
     expect(
       ConversationArchiveCodec.decode(exported).toolAccessMode,
       ConversationToolAccessMode.allowAll,
@@ -164,6 +169,13 @@ void main() {
       expectedPreview: preview,
       includeAttachments: false,
     );
+    final chunks = await usecase.exportConversationsChunks(
+      workspaceId: workspace.id,
+      conversationIds: conversationIds,
+      expectedPreview: preview,
+      includeAttachments: false,
+    );
+    expect(utf8.decode(chunks.expand((chunk) => chunk).toList()), exported);
     final archives = ConversationArchiveCodec.decodeMany(exported);
 
     expect(archives.map((archive) => archive.title), [

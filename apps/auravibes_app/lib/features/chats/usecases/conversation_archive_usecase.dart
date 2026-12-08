@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:auravibes_app/data/repositories/attachment_file_store.dart';
 import 'package:auravibes_app/data/repositories/conversation_repository.dart';
@@ -147,12 +148,36 @@ class const ConversationArchiveUsecase({
     expectedPreview: expectedPreview,
   );
 
+  Future<Iterable<Uint8List>> exportConversationChunks({
+    required String conversationId,
+    required ConversationArchiveExportPreview expectedPreview,
+    String? modelLabel,
+    bool includeAttachments = true,
+  }) => _ConversationArchiveExporter(this).exportConversationChunks(
+    conversationId: conversationId,
+    modelLabel: modelLabel,
+    includeAttachments: includeAttachments,
+    expectedPreview: expectedPreview,
+  );
+
   Future<String> exportConversations({
     required String workspaceId,
     required List<String> conversationIds,
     required ConversationArchiveExportPreview expectedPreview,
     bool includeAttachments = true,
   }) => _ConversationArchiveExporter(this).exportConversations(
+    workspaceId: workspaceId,
+    conversationIds: conversationIds,
+    includeAttachments: includeAttachments,
+    expectedPreview: expectedPreview,
+  );
+
+  Future<Iterable<Uint8List>> exportConversationsChunks({
+    required String workspaceId,
+    required List<String> conversationIds,
+    required ConversationArchiveExportPreview expectedPreview,
+    bool includeAttachments = true,
+  }) => _ConversationArchiveExporter(this).exportConversationsChunks(
     workspaceId: workspaceId,
     conversationIds: conversationIds,
     includeAttachments: includeAttachments,
@@ -218,6 +243,25 @@ class _ConversationArchiveExporter(ConversationArchiveUsecase usecase) {
     );
   }
 
+  Future<Iterable<Uint8List>> exportConversationChunks({
+    required String conversationId,
+    required ConversationArchiveExportPreview expectedPreview,
+    String? modelLabel,
+    bool includeAttachments = true,
+  }) async {
+    final snapshot = await _loadConversationSnapshot(conversationId);
+    _requireMatchingPreview(expectedPreview, [snapshot]);
+
+    return ConversationArchiveCodec.encodeChunks(
+      await _createArchive(
+        snapshot.conversation,
+        snapshot.transcript,
+        modelLabel: modelLabel,
+        includeAttachments: includeAttachments,
+      ),
+    );
+  }
+
   Future<String> exportConversations({
     required String workspaceId,
     required List<String> conversationIds,
@@ -234,6 +278,24 @@ class _ConversationArchiveExporter(ConversationArchiveUsecase usecase) {
     final archives = await _createArchives(this, snapshots, includeAttachments);
 
     return ConversationArchiveCodec.encodeMany(archives);
+  }
+
+  Future<Iterable<Uint8List>> exportConversationsChunks({
+    required String workspaceId,
+    required List<String> conversationIds,
+    required ConversationArchiveExportPreview expectedPreview,
+    bool includeAttachments = true,
+  }) async {
+    _validateConversationIds(conversationIds);
+    final snapshots = await _loadConversationSnapshots(
+      this,
+      workspaceId: workspaceId,
+      conversationIds: conversationIds,
+    );
+    _requireMatchingPreview(expectedPreview, snapshots);
+    final archives = await _createArchives(this, snapshots, includeAttachments);
+
+    return ConversationArchiveCodec.encodeManyChunks(archives);
   }
 
   Future<ConversationArchiveExportPreview> previewConversation({

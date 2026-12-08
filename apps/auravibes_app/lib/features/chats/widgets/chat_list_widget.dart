@@ -937,6 +937,17 @@ extension on _ChatTileState {
     required bool includeAttachments,
     required ConversationArchiveExportPreview expectedPreview,
   }) async {
+    final fileService = ref.read(conversationArchiveFileServiceProvider);
+    final usecase = ref.read(conversationArchiveUsecaseProvider);
+    if (fileService.supportsStreaming) {
+      final chunks = await usecase.exportConversationChunks(
+        conversationId: widget.chat.id,
+        includeAttachments: includeAttachments,
+        expectedPreview: expectedPreview,
+      );
+
+      return await fileService.saveArchiveStream(chunks);
+    }
     final archiveJson = await ref
         .read(conversationArchiveUsecaseProvider)
         .exportConversation(
@@ -1341,13 +1352,32 @@ extension on _ChatListBulkActionsState {
     Iterable<ConversationEntity> selected, {
     required bool includeAttachments,
     required ConversationArchiveExportPreview expectedPreview,
-  }) async => await _saveSelectedArchive(
-    await _createSelectedArchive(
-      selected,
-      includeAttachments: includeAttachments,
-      expectedPreview: expectedPreview,
-    ),
-  );
+  }) async {
+    final fileService = ref.read(conversationArchiveFileServiceProvider);
+    if (fileService.supportsStreaming) {
+      final chunks = await ref
+          .read(conversationArchiveUsecaseProvider)
+          .exportConversationsChunks(
+            workspaceId: widget.workspaceId,
+            conversationIds: [for (final chat in selected) chat.id],
+            includeAttachments: includeAttachments,
+            expectedPreview: expectedPreview,
+          );
+
+      return await fileService.saveArchiveStream(
+        chunks,
+        fileName: 'conversations.auravibes.json',
+      );
+    }
+
+    return await _saveSelectedArchive(
+      await _createSelectedArchive(
+        selected,
+        includeAttachments: includeAttachments,
+        expectedPreview: expectedPreview,
+      ),
+    );
+  }
 
   Future<String> _createSelectedArchive(
     Iterable<ConversationEntity> selected, {

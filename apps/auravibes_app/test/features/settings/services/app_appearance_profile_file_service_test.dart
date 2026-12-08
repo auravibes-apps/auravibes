@@ -99,6 +99,7 @@ void main() {
       expect(saved, isTrue);
       expect(picker.savedFileName, 'auravibes-appearance.json');
       expect(picker.savedMimeType, 'application/json');
+      expect(picker.savedExtensions, ['json']);
       expect(picker.savedBytes, orderedEquals(utf8.encode('{"version":1}')));
     });
 
@@ -137,6 +138,7 @@ class _ProfilePicker({final fp.PlatformFile? file, final Uri? savedUri})
   List<String>? pickedExtensions;
   String? savedFileName;
   String? savedMimeType;
+  List<String>? savedExtensions;
   Uint8List? savedBytes;
   int saveCount = 0;
 
@@ -176,6 +178,7 @@ class _ProfilePicker({final fp.PlatformFile? file, final Uri? savedUri})
     saveCount++;
     savedFileName = fileName;
     savedMimeType = mimeType;
+    savedExtensions = allowedExtensions;
     savedBytes = bytes;
 
     return savedUri;

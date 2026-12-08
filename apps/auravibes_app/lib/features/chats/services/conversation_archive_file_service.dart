@@ -5,6 +5,8 @@ import 'package:auravibes_app/features/chats/models/conversation_archive.dart';
 import 'package:file_picker/file_picker.dart';
 
 class const ConversationArchiveFileService() {
+  bool get supportsStreaming => FilePicker.supportsSaveFileFromStream;
+
   Future<String?> pickArchiveJson() async {
     final file = await FilePicker.pickFile(
       type: .custom,
@@ -27,6 +29,20 @@ class const ConversationArchiveFileService() {
     final saved = await FilePicker.saveFile(
       fileName: fileName,
       bytes: bytes,
+      mimeType: 'application/json',
+      allowedExtensions: const ['json'],
+    );
+
+    return saved != null;
+  }
+
+  Future<bool> saveArchiveStream(
+    Iterable<Uint8List> chunks, {
+    String fileName = 'conversation.auravibes.json',
+  }) async {
+    final saved = await FilePicker.saveFileFromStream(
+      fileName: fileName,
+      data: Stream.fromIterable(chunks),
       mimeType: 'application/json',
     );
 

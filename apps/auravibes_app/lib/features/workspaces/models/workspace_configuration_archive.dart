@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:uuid/v7.dart';
 
@@ -104,6 +105,23 @@ abstract final class WorkspaceConfigurationArchiveCodec {
     return json;
   }
 
+  static Iterable<Uint8List> encodeChunks(
+    WorkspaceConfigurationArchive archive,
+  ) {
+    _validate(archive);
+    var totalBytes = 0;
+    for (final chunk in _archiveJsonChunks(archive)) {
+      totalBytes += utf8.encode(chunk).length;
+      if (totalBytes > maxArchiveBytes) {
+        throw const WorkspaceConfigurationArchiveException(
+          'workspace_archive.invalid',
+        );
+      }
+    }
+
+    return _encodedArchiveChunks(archive);
+  }
+
   static WorkspaceConfigurationArchivePreview preview(String json) =>
       .new(decode(json));
 
@@ -158,6 +176,40 @@ abstract final class WorkspaceConfigurationArchiveCodec {
   static void validateNaturalIdentities(WorkspaceConfigurationArchive archive) {
     _validate(archive);
     _validateNaturalIdentities(archive);
+  }
+
+  static Iterable<Uint8List> _encodedArchiveChunks(
+    WorkspaceConfigurationArchive archive,
+  ) sync* {
+    var totalBytes = 0;
+    for (final chunk in _archiveJsonChunks(archive)) {
+      final bytes = Uint8List.fromList(utf8.encode(chunk));
+      totalBytes += bytes.length;
+      if (totalBytes > maxArchiveBytes) {
+        throw const WorkspaceConfigurationArchiveException(
+          'workspace_archive.invalid',
+        );
+      }
+      yield bytes;
+    }
+  }
+
+  static Iterable<String> _archiveJsonChunks(
+    WorkspaceConfigurationArchive archive,
+  ) sync* {
+    yield '{"format":${jsonEncode(format)},"version":$version,'
+        '"workspaceName":${jsonEncode(archive.workspaceName)},"entries":[';
+    var first = true;
+    for (final entry in archive.entries) {
+      if (!first) yield ',';
+      first = false;
+      yield jsonEncode({
+        'kind': entry.kind.name,
+        'id': entry.id,
+        'data': entry.data,
+      });
+    }
+    yield ']}';
   }
 }
 
