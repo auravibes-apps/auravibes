@@ -18,6 +18,7 @@ final _logger = Logger('local_chat_attachment_service');
 const _macRecordingSampleRate = 44100;
 const _macRecordingChannels = 1;
 const _wavFormatChunkOffset = 16;
+const _wavHeaderSize = 44;
 const _mimeHeaderLength = 12;
 const int _maxToolResultAttachmentBytes = 5 * 1024 * 1024;
 
@@ -34,11 +35,37 @@ typedef LocalChatAttachmentWriter = Future<void> Function(
   Uint8List bytes,
 );
 
+mixin _LocalAttachmentFiles {
+  LocalChatAttachmentServiceIo get _attachmentService;
+
+  Future<MessageAttachmentToCreate> copyIntoAppStorage(
+    String sourcePath, {
+    String? displayName,
+  }) => _copyIntoAppStorage(_attachmentService, sourcePath, displayName);
+
+  Future<MessageAttachmentToCreate> copyBytesIntoAppStorage(
+    Uint8List bytes, {
+    required String fileName,
+    required String displayName,
+  }) => _copyBytesIntoAppStorage(_attachmentService, (
+    bytes: bytes,
+    fileName: fileName,
+    displayName: displayName,
+  ));
+
+  Future<Uint8List> readAttachmentBytes(String localPath) =>
+      File(localPath).readAsBytes();
+
+  Future<MessageAttachmentToCreate> createArchiveAttachment(
+    ConversationArchiveAttachment attachment,
+  ) => _createArchiveAttachment(_attachmentService, attachment);
+}
+
 class LocalChatAttachmentServiceIo({
   AudioRecorder? recorder,
   final String storageNamespace = 'auravibes_app',
   @visibleForTesting LocalChatAttachmentWriter? attachmentWriter,
-}) {
+}) with _LocalAttachmentFiles {
   final LocalChatAttachmentWriter? _attachmentWriter = attachmentWriter;
 
   // Defer platform-channel setup until voice recording is requested.
@@ -61,50 +88,13 @@ class LocalChatAttachmentServiceIo({
   Stream<bool> get voiceRecordingInterruptions => _recorderOrCreate
       .onStopped()
       .where((event) => event.reason != RecordStopReason.stop)
-      .asyncMap((event) async {
-        final start = _recordingStart;
-        if (start == null) return false;
-        try {
-          await start;
-        } on Object {
-          return false;
-        }
-        if (!identical(start, _recordingStart)) return false;
-        final path = _recordingPath;
-        if (path == null || await _recorderOrCreate.isRecording()) return false;
-        if (path != _recordingPath) return false;
-        _recordingInterrupted = true;
-        if (_recordingStreamSubscription == null) {
-          _recordingPath = event.path ?? path;
-        }
-
-        return true;
-      })
+      .asyncMap((event) => _handleVoiceInterruption(this, event))
       .where((interrupted) => interrupted);
 
   AudioRecorder get _recorderOrCreate => _recorder ??= .new();
 
-  Future<MessageAttachmentToCreate> copyIntoAppStorage(
-    String sourcePath, {
-    String? displayName,
-  }) => _copyIntoAppStorage(this, sourcePath, displayName);
-
-  Future<MessageAttachmentToCreate> copyBytesIntoAppStorage(
-    Uint8List bytes, {
-    required String fileName,
-    required String displayName,
-  }) => _copyBytesIntoAppStorage(this, (
-    bytes: bytes,
-    fileName: fileName,
-    displayName: displayName,
-  ));
-
-  Future<Uint8List> readAttachmentBytes(String localPath) =>
-      File(localPath).readAsBytes();
-
-  Future<MessageAttachmentToCreate> createArchiveAttachment(
-    ConversationArchiveAttachment attachment,
-  ) => _createArchiveAttachment(this, attachment);
+  @override
+  LocalChatAttachmentServiceIo get _attachmentService => this;
 
   Future<MessageAttachmentToCreate> createToolResultAttachment({
     required Uint8List bytes,
@@ -141,6 +131,43 @@ class LocalChatAttachmentServiceIo({
       final _ = await file.delete();
     }
   }
+}
+
+Future<bool> _recordingStartSucceeded(Future<void> start) async {
+  try {
+    await start;
+  } on Object {
+    return false;
+  }
+
+  return true;
+}
+
+Future<bool> _handleVoiceInterruption(
+  LocalChatAttachmentServiceIo service,
+  RecordStop event,
+) async {
+  final start = service._recordingStart;
+  if (start == null || !await _recordingStartSucceeded(start)) return false;
+  if (!identical(start, service._recordingStart)) return false;
+  return _markVoiceInterruption(service, event);
+}
+
+Future<bool> _markVoiceInterruption(
+  LocalChatAttachmentServiceIo service,
+  RecordStop event,
+) async {
+  final path = service._recordingPath;
+  if (path == null || await service._recorderOrCreate.isRecording()) {
+    return false;
+  }
+  if (path != service._recordingPath) return false;
+  service._recordingInterrupted = true;
+  if (service._recordingStreamSubscription == null) {
+    service._recordingPath = event.path ?? path;
+  }
+
+  return true;
 }
 
 typedef _AttachmentSource = ({
@@ -411,16 +438,24 @@ Future<void> _startVoiceRecording(LocalChatAttachmentServiceIo service) async {
   final path = await _newRecordingPath(service);
   service._recordingPath = path;
   try {
-    if (Platform.isMacOS) {
-      await service._startMacVoiceRecording(device);
-
-      return;
-    }
-    await _startStandardVoiceRecording(service._recorderOrCreate, device, path);
+    await _startRecordingForPlatform(service, device, path);
   } on Object {
     service._recordingPath = null;
     rethrow;
   }
+}
+
+Future<void> _startRecordingForPlatform(
+  LocalChatAttachmentServiceIo service,
+  InputDevice? device,
+  String path,
+) async {
+  if (Platform.isMacOS) {
+    await service._startMacVoiceRecording(device);
+
+    return;
+  }
+  await _startStandardVoiceRecording(service._recorderOrCreate, device, path);
 }
 
 Future<InputDevice?> _recordingInputDevice(AudioRecorder recorder) async {
@@ -554,49 +589,30 @@ extension on LocalChatAttachmentServiceIo {
 
     final file = await File(path).open(mode: .write);
     try {
-      final _ = await file.writeFrom(Uint8List(44));
-      final stream = await _recorderOrCreate.startStream(
-        .new(
-          encoder: AudioEncoder.pcm16bits,
-          numChannels: _macRecordingChannels,
-          device: device,
-        ),
+      final stream = await _startMacRecordingStream(
+        _recorderOrCreate,
+        file,
+        device,
       );
       _recordingFile = file;
       _attachRecordingStream(stream, file);
     } on Object {
-      await file.close();
-      await _deletePartialArchiveAttachment(.new(path));
-      _recordingPath = null;
+      await _cleanupFailedRecordingStart(this, file, path);
       rethrow;
     }
-    _logger.fine('Started voice stream recording');
   }
 
   void _attachRecordingStream(Stream<Uint8List> stream, RandomAccessFile file) {
     final done = Completer<({Object error, StackTrace stack})?>();
     _recordingStreamDone = done;
     _recordingByteCount = 0;
-    _recordingStreamSubscription = stream
-        .asyncMap((bytes) async {
-          _ensureAttachmentSize(_recordingByteCount + bytes.length + 44);
-          final write = () async {
-            final _ = await file.writeFrom(bytes);
-            _recordingByteCount += bytes.length;
-          }();
-          _recordingWrite = write;
-          await write;
-        })
-        .listen(
-          null,
-          onError: (Object error, StackTrace stack) {
-            if (!done.isCompleted) done.complete((error: error, stack: stack));
-          },
-          onDone: () {
-            if (!done.isCompleted) done.complete(null);
-          },
-          cancelOnError: true,
-        );
+    _recordingStreamSubscription = _subscribeRecordingStream(
+      this,
+      stream,
+      file,
+      done,
+    );
+    _logger.fine('Started voice stream recording');
   }
 
   Future<String?> _stopMacVoiceRecording() async {
@@ -605,9 +621,7 @@ extension on LocalChatAttachmentServiceIo {
       final length = await _stopMacVoiceStream(save: true);
       if (path == null || length == 0) {
         _logger.warning('Voice stream stopped without audio bytes');
-        if (path != null) {
-          final _ = await File(path).delete();
-        }
+        await _deleteRecordingPath(path);
 
         return null;
       }
@@ -645,50 +659,163 @@ extension on LocalChatAttachmentServiceIo {
       if (!_recordingInterrupted) {
         final _ = await _recorderOrCreate.stop();
       }
-      ({Object error, StackTrace stack})? error;
-      try {
-        error = await done.future.timeout(const Duration(milliseconds: 500));
-      } on TimeoutException {
-        if (!_recordingInterrupted || !save) rethrow;
-        await _recordingStreamSubscription?.cancel();
-        await _recordingWrite;
-      }
-      if (error != null) {
-        if (!_recordingInterrupted || _recordingByteCount == 0 || !save) {
-          Error.throwWithStackTrace(error.error, error.stack);
-        }
-        _logger.warning(
-          'Voice stream ended after capturing audio',
-          error.error,
-          error.stack,
-        );
-      }
+      await _waitForRecordingStream(this, done, save);
       if (save && _recordingByteCount > 0) {
-        final header = _wavBytes(.new(0));
-        _writeWavHeader(
-          _wavHeaderRequest(header, _recordingByteCount, (
-            sampleRate: _macRecordingSampleRate,
-            channels: _macRecordingChannels,
-          )),
-        );
-        final _ = await file.setPosition(0);
-        final _ = await file.writeFrom(header);
+        await _writeRecordingHeader(this, file);
       }
 
       return _recordingByteCount;
     } finally {
-      try {
-        await _recordingStreamSubscription?.cancel();
-        await _recordingWrite;
-      } finally {
-        await file.close();
-        _recordingFile = null;
-        _recordingWrite = null;
-        _recordingStreamSubscription = null;
-        _recordingStreamDone = null;
-      }
+      await _closeRecordingStream(this, file);
     }
   }
+}
+
+Future<void> _cleanupFailedRecordingStart(
+  LocalChatAttachmentServiceIo service,
+  RandomAccessFile file,
+  String path,
+) async {
+  await file.close();
+  await _deletePartialArchiveAttachment(.new(path));
+  service._recordingPath = null;
+}
+
+StreamSubscription<void> _subscribeRecordingStream(
+  LocalChatAttachmentServiceIo service,
+  Stream<Uint8List> stream,
+  RandomAccessFile file,
+  Completer<({Object error, StackTrace stack})?> done,
+) => stream
+    .asyncMap((bytes) => _writeRecordingChunk(service, file, bytes))
+    .listen(
+      null,
+      onError: (Object error, StackTrace stack) =>
+          _completeRecordingStream(done, (error: error, stack: stack)),
+      onDone: () => _completeRecordingStream(done, null),
+      cancelOnError: true,
+    );
+
+Future<void> _closeRecordingStream(
+  LocalChatAttachmentServiceIo service,
+  RandomAccessFile file,
+) async {
+  try {
+    await service._recordingStreamSubscription?.cancel();
+    await service._recordingWrite;
+  } finally {
+    await file.close();
+    service
+      .._recordingFile = null
+      .._recordingWrite = null
+      .._recordingStreamSubscription = null
+      .._recordingStreamDone = null;
+  }
+}
+
+Future<void> _deleteRecordingPath(String? path) async {
+  if (path == null) return;
+  final _ = await File(path).delete();
+}
+
+Future<Stream<Uint8List>> _startMacRecordingStream(
+  AudioRecorder recorder,
+  RandomAccessFile file,
+  InputDevice? device,
+) async {
+  final _ = await file.writeFrom(Uint8List(_wavHeaderSize));
+
+  return recorder.startStream(
+    .new(
+      encoder: AudioEncoder.pcm16bits,
+      numChannels: _macRecordingChannels,
+      device: device,
+    ),
+  );
+}
+
+void _completeRecordingStream(
+  Completer<({Object error, StackTrace stack})?> done,
+  ({Object error, StackTrace stack})? result,
+) {
+  if (!done.isCompleted) done.complete(result);
+}
+
+Future<void> _writeRecordingChunk(
+  LocalChatAttachmentServiceIo service,
+  RandomAccessFile file,
+  Uint8List bytes,
+) async {
+  _ensureAttachmentSize(
+    service._recordingByteCount + bytes.length + _wavHeaderSize,
+  );
+  final write = _writeRecordingBytes(service, file, bytes);
+  service._recordingWrite = write;
+  await write;
+}
+
+Future<void> _writeRecordingBytes(
+  LocalChatAttachmentServiceIo service,
+  RandomAccessFile file,
+  Uint8List bytes,
+) async {
+  final _ = await file.writeFrom(bytes);
+  service._recordingByteCount += bytes.length;
+}
+
+Future<void> _waitForRecordingStream(
+  LocalChatAttachmentServiceIo service,
+  Completer<({Object error, StackTrace stack})?> done,
+  bool save,
+) async {
+  ({Object error, StackTrace stack})? error;
+  try {
+    error = await done.future.timeout(const Duration(milliseconds: 500));
+  } on TimeoutException {
+    if (!service._recordingInterrupted || !save) rethrow;
+    await _recoverRecordingStreamTimeout(service);
+  }
+  if (error == null) return;
+  _handleRecordingStreamError(service, error, save);
+}
+
+void _handleRecordingStreamError(
+  LocalChatAttachmentServiceIo service,
+  ({Object error, StackTrace stack}) error,
+  bool save,
+) {
+  if (!service._recordingInterrupted ||
+      service._recordingByteCount == 0 ||
+      !save) {
+    Error.throwWithStackTrace(error.error, error.stack);
+  }
+  _logger.warning(
+    'Voice stream ended after capturing audio',
+    error.error,
+    error.stack,
+  );
+}
+
+Future<void> _recoverRecordingStreamTimeout(
+  LocalChatAttachmentServiceIo service,
+) async {
+  await service._recordingStreamSubscription?.cancel();
+  await service._recordingWrite;
+}
+
+Future<void> _writeRecordingHeader(
+  LocalChatAttachmentServiceIo service,
+  RandomAccessFile file,
+) async {
+  final header = _wavBytes(.new(0));
+  _writeWavHeader(
+    _wavHeaderRequest(header, service._recordingByteCount, (
+      sampleRate: _macRecordingSampleRate,
+      channels: _macRecordingChannels,
+    )),
+  );
+  final _ = await file.setPosition(0);
+  final _ = await file.writeFrom(header);
 }
 
 // ignore: unused-code, conditional export implementation used on IO platforms.
@@ -740,14 +867,12 @@ const _waveFormatOffset = 8;
 const _waveFormatChunkOffset = 12;
 
 Uint8List _wavBytes(Uint8List pcmBytes) {
-  const wavHeaderSize = 44;
-
-  return Uint8List(pcmBytes.length + wavHeaderSize)
+  return Uint8List(pcmBytes.length + _wavHeaderSize)
     ..setAll(0, 'RIFF'.codeUnits)
     ..setAll(_waveFormatOffset, 'WAVE'.codeUnits)
     ..setAll(_waveFormatChunkOffset, 'fmt '.codeUnits)
     ..setAll(_wavDataChunkOffset, 'data'.codeUnits)
-    ..setAll(wavHeaderSize, pcmBytes);
+    ..setAll(_wavHeaderSize, pcmBytes);
 }
 
 _WavHeaderRequest _wavHeaderRequest(
