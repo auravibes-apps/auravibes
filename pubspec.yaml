@@ -133,6 +133,15 @@ melos:
         dirExists: test
       description: Run tests with coverage and emit package LCOV reports
 
+    test:coverage:web:smoke:
+      exec: >-
+        dart run coverage:test_with_coverage --platform chrome
+        --test test/conversation_title_test.dart
+        --out="$MELOS_ROOT_PATH/build/web_coverage/auravibes_engine"
+      packageFilters:
+        scope: auravibes_engine
+      description: Run the engine Chrome coverage smoke test separately from VM coverage
+
     test:ci:
       exec: |
         if [ -f test/integration/test_tools/serverpod_test_tools.dart ]; then
