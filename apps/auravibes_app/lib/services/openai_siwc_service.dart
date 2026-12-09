@@ -806,11 +806,15 @@ String _callbackReturnButton(bool supportsAppScheme) => supportsAppScheme
     : '';
 
 String _callbackFallback(bool supportsAppScheme) {
-  final key = supportsAppScheme
-      ? LocaleKeys.models_screens_add_provider_oauth_callback_fallback
-      : LocaleKeys.models_screens_add_provider_oauth_callback_manual_return;
+  if (supportsAppScheme) {
+    return htmlEscape.convert(
+      LocaleKeys.models_screens_add_provider_oauth_callback_fallback.tr(),
+    );
+  }
 
-  return htmlEscape.convert(key.tr());
+  return htmlEscape.convert(
+    LocaleKeys.models_screens_add_provider_oauth_callback_manual_return.tr(),
+  );
 }
 
 String _callbackRedirect(bool returnToApp, String returnUri) => returnToApp
