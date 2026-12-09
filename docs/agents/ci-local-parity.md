@@ -13,11 +13,11 @@ Run the changed-file checks from the repository root. The default compares
 python3 tool/validation_lease.py -- fvm dart run melos run preflight:changed
 ```
 
-Use `-- --dry-run` to print the formatter, analyzer, localization audit, and
-package test commands with their selected paths. The default preflight runs the
-localization audit when app Dart files or translation catalogs change. Use
-`-- --base <ref>` to compare against a different base; the current working tree
-remains included.
+Use `-- --dry-run` to print the formatter, workspace import-sort check,
+analyzer, localization audit, and package test commands with their selected
+paths. The default preflight runs the localization audit when app Dart files or
+translation catalogs change. Use `-- --base <ref>` to compare against a
+different base; the current working tree remains included.
 If the shared test selector cannot narrow the change, the preflight explains
 that its safe test fallback is the workspace test suite. The complete Melos
 `validate` command is separate and runs only when explicitly requested with
@@ -67,3 +67,7 @@ Do not report `validate:ci` as full GitHub CI. Mark these gates separately:
   behavior.
 
 The final report must name each skipped gate and why it was not run.
+
+GitHub coverage and Sonar results remain required PR gates. Local preflight
+does not reproduce those hosted checks; verify their GitHub status before
+reporting the PR checks as complete.

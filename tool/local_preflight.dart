@@ -96,6 +96,10 @@ Future<int> runLocalPreflight(List<String> arguments) async {
     '--set-exit-if-changed',
     ...changedDartPaths,
   ];
+  const importSortArguments = [
+    'run',
+    'tool/check_workspace_import_sorting.dart',
+  ];
   final analyzeArguments = [
     for (final group in analyzeGroups)
       ['analyze', '--fatal-infos', '--fatal-warnings', ...group],
@@ -107,6 +111,12 @@ Future<int> runLocalPreflight(List<String> arguments) async {
     stdout
       ..writeln('  Paths causing selection: ${changedDartPaths.join(', ')}')
       ..writeln('  ${_formatCommand('fvm dart', formatArguments)}');
+  }
+  stdout.writeln('Import sorting:');
+  if (changedDartPaths.isEmpty) {
+    stdout.writeln('  No command; no changed Dart files exist.');
+  } else {
+    stdout.writeln('  ${_formatCommand('fvm dart', importSortArguments)}');
   }
   stdout.writeln('Analyzer (${analyzePaths.length} analyzed Dart files):');
   if (analyzePaths.isEmpty) {
@@ -173,6 +183,8 @@ Future<int> runLocalPreflight(List<String> arguments) async {
   if (changedDartPaths.isNotEmpty) {
     final formatExitCode = await _run(dart, formatArguments, root);
     if (formatExitCode != 0) return formatExitCode;
+    final importSortExitCode = await _run(dart, importSortArguments, root);
+    if (importSortExitCode != 0) return importSortExitCode;
   }
   var analyzeExitCode = 0;
   for (final arguments in analyzeArguments) {
@@ -319,8 +331,8 @@ Usage: melos run preflight:changed [-- --base <ref>]
        [--dry-run] [--full-validation]
 
 The default base is origin/main. The current working tree and untracked files
-are included. --dry-run prints selected formatter, analyzer, localization audit,
-and test commands.
+are included. --dry-run prints selected formatter, import-sort check, analyzer,
+localization audit, and test commands.
 --full-validation explicitly runs the complete Melos validate script.
 ''';
 

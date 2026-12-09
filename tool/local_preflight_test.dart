@@ -56,6 +56,10 @@ name: other
     expect(result.exitCode, 0, reason: result.stderr.toString());
     final output = result.stdout.toString();
     expect(output, contains('fvm dart format --line-length 80'));
+    expect(
+      output,
+      contains('fvm dart run tool/check_workspace_import_sorting.dart'),
+    );
     expect(output, contains('fvm dart analyze --fatal-infos --fatal-warnings'));
     expect(output, contains('packages/core/lib/changed.dart'));
     expect(output, contains('packages/core/test/changed_test.dart'));
