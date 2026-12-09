@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:auravibes_app/domain/entities/mcp_transport_type.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
 import 'package:auravibes_app/services/openai_siwc_service.dart';
 import 'package:dio/dio.dart';
@@ -121,7 +120,7 @@ void main() {
   test('rejects callback without authorization code', () async {
     final client = HttpClient();
     addTearDown(client.close);
-    late int callbackStatus;
+    int? callbackStatus;
     final service = OpenAISiwcService(
       openBrowser: (authorizationUri) async {
         final callbackUri =
@@ -146,7 +145,7 @@ void main() {
   test('rejects callback when registered client changes', () async {
     final client = HttpClient();
     addTearDown(client.close);
-    late int callbackStatus;
+    int? callbackStatus;
     final service = OpenAISiwcService(
       openBrowser: (authorizationUri) async {
         final callbackUri =
@@ -189,7 +188,7 @@ void main() {
 Future<OpenAISiwcAuthorization> _authorizeWithSignedToken({
   String? scopes,
   Map<String, Object?> claimOverrides = const {},
-}) async {
+}) {
   final client = HttpClient();
   final signingKey = JsonWebKey.fromJson({
     ...JsonWebKey.generate('RS256').toJson(),
@@ -200,11 +199,10 @@ Future<OpenAISiwcAuthorization> _authorizeWithSignedToken({
   final dio = Dio()
     ..interceptors.add(
       InterceptorsWrapper(
-        onRequest: (options, handler) async {
+        onRequest: (options, handler) {
           if (options.uri.path.endsWith('/oauth/token')) {
             handler.resolve(
               Response<Object?>(
-                requestOptions: options,
                 data: {
                   'access_token': 'access-token',
                   'refresh_token': 'refresh-token',
@@ -213,17 +211,19 @@ Future<OpenAISiwcAuthorization> _authorizeWithSignedToken({
                   'expires_in': 3600,
                   'scope': scopes ?? OpenAISiwcService.requiredScopes.join(' '),
                 },
+                requestOptions: options,
               ),
             );
+
             return;
           }
 
           handler.resolve(
             Response<Object?>(
-              requestOptions: options,
               data: {
                 'keys': [publicKey],
               },
+              requestOptions: options,
             ),
           );
         },
@@ -250,6 +250,7 @@ Future<OpenAISiwcAuthorization> _authorizeWithSignedToken({
 
   addTearDown(client.close);
   addTearDown(dio.close);
+
   return service.authorize(clientId: 'registered-client');
 }
 
@@ -268,7 +269,8 @@ String _signedIdToken(
   };
   final builder = JsonWebSignatureBuilder()
     ..jsonContent = claims
-    ..setProtectedHeader('kid', 'test-key');
-  builder.addRecipient(signingKey, algorithm: 'RS256');
+    ..setProtectedHeader('kid', 'test-key')
+    ..addRecipient(signingKey, algorithm: 'RS256');
+
   return builder.build().toCompactSerialization();
 }

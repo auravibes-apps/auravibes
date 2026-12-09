@@ -155,8 +155,10 @@ void main() {
           createdAt: now,
           updatedAt: now,
         ),
-        delete: (request) async {
+        delete: (request) {
           deletedConnectionId = request.connectionId;
+
+          return Future<void>.value();
         },
       );
       final store = CloudModelStore('workspace', .new(gateway));

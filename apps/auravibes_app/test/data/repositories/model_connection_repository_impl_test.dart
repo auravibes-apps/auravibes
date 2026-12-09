@@ -342,12 +342,12 @@ void main() {
 
         await repository.saveCloudOAuthCredential(
           'conn-cloud-oauth',
-          ModelConnectionToCreate(
+          .new(
             name: 'Codex',
             workspaceId: 'ws-1',
             modelId: ModelProviderOAuthProfiles.providerId,
             authMode: .oauth2,
-            oauthToken: OAuthTokenEntity(
+            oauthToken: .new(
               accessToken: 'access-token',
               issuedAt: now,
               refreshToken: 'refresh-token',
@@ -374,12 +374,12 @@ void main() {
           await expectLater(
             repository.saveCloudOAuthCredential(
               'conn-cloud-oauth',
-              ModelConnectionToCreate(
+              .new(
                 name: 'Codex',
                 workspaceId: 'ws-1',
                 modelId: ModelProviderOAuthProfiles.providerId,
                 authMode: .oauth2,
-                oauthToken: OAuthTokenEntity(
+                oauthToken: .new(
                   accessToken: 'access-token',
                   issuedAt: now,
                   refreshToken: 'refresh-token',
