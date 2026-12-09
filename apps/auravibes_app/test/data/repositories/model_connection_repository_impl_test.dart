@@ -322,6 +322,84 @@ void main() {
         ]);
       });
 
+      test('saves cloud OAuth credential transactionally', () async {
+        final oauthRow = ServiceConnectionTable(
+          id: 'conn-cloud-oauth',
+          createdAt: now,
+          updatedAt: now,
+          name: 'Codex',
+          serviceId: ModelProviderOAuthProfiles.providerId,
+          kind: .modelProvider,
+          authenticationType: .oauth2,
+          encryptedAuthValue: 'encrypted-token',
+          workspaceId: 'ws-1',
+          isEnabled: true,
+        );
+        when(() => mockEncryptionService.storeCredential(any()))
+            .thenAnswer((_) async => 'encrypted-token');
+        when(() => mockConnectionsDao.insertModelConnection(any()))
+            .thenAnswer((_) async => oauthRow);
+
+        await repository.saveCloudOAuthCredential(
+          'conn-cloud-oauth',
+          ModelConnectionToCreate(
+            name: 'Codex',
+            workspaceId: 'ws-1',
+            modelId: ModelProviderOAuthProfiles.providerId,
+            authMode: .oauth2,
+            oauthToken: OAuthTokenEntity(
+              accessToken: 'access-token',
+              issuedAt: now,
+              refreshToken: 'refresh-token',
+              idToken: 'id-token',
+              expiresIn: 3600,
+            ),
+            oauthMetadata: const ServiceConnectionMetadata(
+              accountId: 'account-1',
+            ),
+          ),
+        );
+
+        verify(() => mockConnectionsDao.insertModelConnection(any())).called(1);
+      });
+
+      test(
+        'deletes encrypted OAuth token when cloud credential insert fails',
+        () async {
+          when(() => mockEncryptionService.storeCredential(any()))
+              .thenAnswer((_) async => 'encrypted-token');
+          when(() => mockConnectionsDao.insertModelConnection(any()))
+              .thenThrow(StateError('insert failed'));
+
+          await expectLater(
+            repository.saveCloudOAuthCredential(
+              'conn-cloud-oauth',
+              ModelConnectionToCreate(
+                name: 'Codex',
+                workspaceId: 'ws-1',
+                modelId: ModelProviderOAuthProfiles.providerId,
+                authMode: .oauth2,
+                oauthToken: OAuthTokenEntity(
+                  accessToken: 'access-token',
+                  issuedAt: now,
+                  refreshToken: 'refresh-token',
+                  idToken: 'id-token',
+                  expiresIn: 3600,
+                ),
+                oauthMetadata: const ServiceConnectionMetadata(
+                  accountId: 'account-1',
+                ),
+              ),
+            ),
+            throwsA(isA<StateError>()),
+          );
+
+          verify(
+            () => mockEncryptionService.deleteCredential('encrypted-token'),
+          ).called(1);
+        },
+      );
+
       test('rejects mismatched verification before persistence', () async {
         when(() => mockProvidersDao.getProviderById('openai'))
             .thenAnswer((_) async => providerRow);

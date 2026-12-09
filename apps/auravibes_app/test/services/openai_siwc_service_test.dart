@@ -1,8 +1,12 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:auravibes_app/domain/entities/mcp_transport_type.dart';
 import 'package:auravibes_app/services/openai_siwc_service.dart';
+import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:jose/jose.dart';
 
 void main() {
   test(
@@ -91,4 +95,180 @@ void main() {
 
     expect(uri.queryParameters['client_id'], 'oaiapp_registered');
   });
+
+  test('exchanges code and validates signed ID token', () async {
+    final result = await _authorizeWithSignedToken();
+
+    expect(result.clientId, 'registered-client');
+    expect(result.accountId, 'account-1');
+    expect(result.token.scopes, OpenAISiwcService.requiredScopes);
+  });
+
+  test('rejects token when required plan scopes are missing', () async {
+    await expectLater(
+      _authorizeWithSignedToken(scopes: 'openid profile'),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('rejects ID token with a different audience', () async {
+    await expectLater(
+      _authorizeWithSignedToken(claimOverrides: {'aud': 'other-client'}),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
+  test('rejects callback without authorization code', () async {
+    final client = HttpClient();
+    addTearDown(client.close);
+    late int callbackStatus;
+    final service = OpenAISiwcService(
+      openBrowser: (authorizationUri) async {
+        final callbackUri =
+            Uri.parse(authorizationUri.queryParameters['redirect_uri']!)
+                .replace(
+                  queryParameters: {
+                    'state': authorizationUri.queryParameters['state'],
+                  },
+                );
+        final request = await client.getUrl(callbackUri);
+        final response = await request.close();
+        callbackStatus = response.statusCode;
+        await response.drain<void>();
+      },
+      resolveHostId: () async => 'urn:uuid:test-host',
+    );
+
+    await expectLater(service.authorize(), throwsA(isA<FormatException>()));
+    expect(callbackStatus, HttpStatus.badRequest);
+  });
+
+  test('rejects callback when registered client changes', () async {
+    final client = HttpClient();
+    addTearDown(client.close);
+    late int callbackStatus;
+    final service = OpenAISiwcService(
+      openBrowser: (authorizationUri) async {
+        final callbackUri =
+            Uri.parse(authorizationUri.queryParameters['redirect_uri']!)
+                .replace(
+                  queryParameters: {
+                    'state': authorizationUri.queryParameters['state'],
+                    'code': 'authorization-code',
+                    'client_id': 'different-client',
+                  },
+                );
+        final request = await client.getUrl(callbackUri);
+        final response = await request.close();
+        callbackStatus = response.statusCode;
+        await response.drain<void>();
+      },
+      resolveHostId: () async => 'urn:uuid:test-host',
+    );
+
+    await expectLater(
+      service.authorize(clientId: 'registered-client'),
+      throwsA(isA<FormatException>()),
+    );
+    expect(callbackStatus, HttpStatus.badRequest);
+  });
+
+  test('cancels while waiting when caller reports cancellation', () async {
+    final service = OpenAISiwcService(
+      openBrowser: (_) => Future<void>.value(),
+      resolveHostId: () async => 'urn:uuid:test-host',
+    );
+
+    await expectLater(
+      service.authorize(isCancelled: () => true),
+      throwsA(isA<OpenAISiwcCanceledException>()),
+    );
+  });
+}
+
+Future<OpenAISiwcAuthorization> _authorizeWithSignedToken({
+  String? scopes,
+  Map<String, Object?> claimOverrides = const {},
+}) async {
+  final client = HttpClient();
+  final signingKey = JsonWebKey.fromJson({
+    ...JsonWebKey.generate('RS256').toJson(),
+    'kid': 'test-key',
+  });
+  final publicKey = signingKey.toPublicJson();
+  var nonce = '';
+  final dio = Dio()
+    ..interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) async {
+          if (options.uri.path.endsWith('/oauth/token')) {
+            handler.resolve(
+              Response<Object?>(
+                requestOptions: options,
+                data: {
+                  'access_token': 'access-token',
+                  'refresh_token': 'refresh-token',
+                  'id_token': _signedIdToken(signingKey, nonce, claimOverrides),
+                  'token_type': 'Bearer',
+                  'expires_in': 3600,
+                  'scope': scopes ?? OpenAISiwcService.requiredScopes.join(' '),
+                },
+              ),
+            );
+            return;
+          }
+
+          handler.resolve(
+            Response<Object?>(
+              requestOptions: options,
+              data: {
+                'keys': [publicKey],
+              },
+            ),
+          );
+        },
+      ),
+    );
+  final service = OpenAISiwcService(
+    dio: dio,
+    openBrowser: (authorizationUri) async {
+      nonce = authorizationUri.queryParameters['nonce']!;
+      final callbackUri =
+          Uri.parse(authorizationUri.queryParameters['redirect_uri']!).replace(
+            queryParameters: {
+              'state': authorizationUri.queryParameters['state'],
+              'code': 'authorization-code',
+              'client_id': 'registered-client',
+            },
+          );
+      final request = await client.getUrl(callbackUri);
+      final response = await request.close();
+      await response.drain<void>();
+    },
+    resolveHostId: () async => 'urn:uuid:test-host',
+  );
+
+  addTearDown(client.close);
+  addTearDown(dio.close);
+  return service.authorize(clientId: 'registered-client');
+}
+
+String _signedIdToken(
+  JsonWebKey signingKey,
+  String nonce,
+  Map<String, Object?> claimOverrides,
+) {
+  final claims = {
+    'iss': ModelProviderOAuthProfiles.issuer,
+    'aud': 'registered-client',
+    'nonce': nonce,
+    'exp': DateTime.now().toUtc().millisecondsSinceEpoch ~/ 1000 + 3600,
+    'sub': 'account-1',
+    ...claimOverrides,
+  };
+  final builder = JsonWebSignatureBuilder()
+    ..jsonContent = claims
+    ..setProtectedHeader('kid', 'test-key');
+  builder.addRecipient(signingKey, algorithm: 'RS256');
+  return builder.build().toCompactSerialization();
 }
