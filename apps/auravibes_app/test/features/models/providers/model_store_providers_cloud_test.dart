@@ -100,4 +100,4 @@ void main() {
 }
 
 class _ModelConnectionRepository extends Mock
-    implements ModelConnectionRepository {}
+    implements ModelConnectionRepository;
