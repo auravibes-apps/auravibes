@@ -796,10 +796,8 @@ bool _clientRegistrationChanged(
     callbackClientId != null &&
     callbackClientId != existingClientId;
 
-bool _isUsableClientId(String? clientId) =>
-    clientId != null &&
-    clientId.isNotEmpty &&
-    clientId != OpenAISiwcService.dynamicClientId;
+bool _isUsableClientId(String clientId) =>
+    clientId.isNotEmpty && clientId != OpenAISiwcService.dynamicClientId;
 
 String _callbackReturnButton(bool supportsAppScheme) => supportsAppScheme
     ? '<a href="${OpenAISiwcService.appReturnUri}">${htmlEscape.convert(LocaleKeys.models_screens_add_provider_oauth_callback_return_button.tr())}</a>'
