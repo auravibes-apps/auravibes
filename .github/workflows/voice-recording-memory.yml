@@ -27,7 +27,7 @@ jobs:
   probe:
     name: Validate voice memory probe
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     steps:
       - name: Checkout immutable candidate
@@ -60,7 +60,7 @@ jobs:
   collect:
     name: Collect voice memory evidence
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 45
     env:
       BASELINE_SHA: ${{ github.event.pull_request.base.sha || inputs.baseline || 'f00fc7b9159cc35713db498ad319200a5ed4052e' }}
