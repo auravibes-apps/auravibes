@@ -2,7 +2,7 @@
 # docker build -f auravibes_server_server/Dockerfile .
 
 # Build stage
-FROM dart:3.14.2 AS build
+FROM dart:3.14.3 AS build
 
 # Create a minimal workspace that preserves locked server dependency versions.
 WORKDIR /app
