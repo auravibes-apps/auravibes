@@ -68,21 +68,12 @@ void main() {
             );
           });
           final _ = await tester.pumpAndSettle();
-          expect(
-            find.text('Connect with browser'),
-            platform == .linux ? findsOneWidget : findsNothing,
-          );
-          expect(
-            find.text('Use device code'),
-            isCloud ? findsNothing : findsOneWidget,
-          );
-          expect(
-            find.textContaining('Browser sign-in requires'),
-            platform == .android ? findsOneWidget : findsNothing,
-          );
+          expect(find.text('Connect ChatGPT plan'), findsOneWidget);
+          expect(find.text('Use device code'), findsNothing);
+          expect(find.textContaining('Browser sign-in requires'), findsNothing);
           expect(
             find.textContaining('Device sign-in is unavailable'),
-            isCloud ? findsOneWidget : findsNothing,
+            findsNothing,
           );
           expect(tester.takeException(), isNull);
         } finally {

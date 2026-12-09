@@ -385,6 +385,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.0.8"
+  crypto_keys:
+    dependency: transitive
+    description:
+      name: crypto_keys
+      sha256: "578f09e291a253094cc29bb415d3dac6c97e12de61465210e754e67d17b33e90"
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.3.2"
   cryptography:
     dependency: transitive
     description:
@@ -1326,6 +1334,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.0"
+  jose:
+    dependency: transitive
+    description:
+      name: jose
+      sha256: bfd2bdf2892ef2def477487d9e20347cf63705baa4c48a41e578baf7d75e3a07
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.3.8"
   json_annotation:
     dependency: transitive
     description:
@@ -1862,6 +1878,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.7.0"
+  quiver:
+    dependency: transitive
+    description:
+      name: quiver
+      sha256: ea0b925899e64ecdfbf9c7becb60d5b50e706ade44a85b2363be2a22d88117d2
+      url: "https://pub.dev"
+    source: hosted
+    version: "3.2.2"
   rational:
     dependency: transitive
     description:
@@ -2851,6 +2875,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.0"
+  x509:
+    dependency: transitive
+    description:
+      name: x509
+      sha256: cbd1a63846884afd273cda247b0365284c8d85a365ca98e110413f93d105b935
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.2.4+3"
   xdg_directories:
     dependency: transitive
     description:

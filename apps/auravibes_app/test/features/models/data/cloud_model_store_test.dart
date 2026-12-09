@@ -1,3 +1,4 @@
+import 'package:auravibes_app/domain/entities/mcp_transport_type.dart';
 import 'package:auravibes_app/domain/entities/model_connection_entity.dart';
 import 'package:auravibes_app/domain/entities/workspace_model_selection_entity.dart';
 import 'package:auravibes_app/features/models/data/cloud_model_store.dart';
@@ -5,6 +6,7 @@ import 'package:auravibes_app/features/models/models/model_provider_verification
 import 'package:auravibes_app/features/models/services/cloud_model_gateway.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_ref.dart';
 import 'package:auravibes_app/features/workspaces/services/cloud_workspace_state_gateway.dart';
+import 'package:auravibes_app/services/model_provider_auth_mode.dart';
 import 'package:auravibes_app/services/model_provider_services/model_provider.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:auravibes_server_client/auravibes_server_client.dart';
@@ -136,6 +138,52 @@ void main() {
     expect(createCalled, isTrue);
     expect(result.hasKey, isTrue);
   });
+
+  test(
+    'deletes cloud OAuth connection when local credential storage is missing',
+    () async {
+      String? deletedConnectionId;
+      final now = DateTime.utc(2026);
+      final gateway = CloudModelGateway.forTesting(
+        stateGateway: _stateGateway(),
+        create: (request) async => ModelConnectionView(
+          id: request.connectionId,
+          name: request.name,
+          providerId: request.providerId,
+          hasSecret: false,
+          revision: 1,
+          createdAt: now,
+          updatedAt: now,
+        ),
+        delete: (request) {
+          deletedConnectionId = request.connectionId;
+
+          return Future<void>.value();
+        },
+      );
+      final store = CloudModelStore('workspace', .new(gateway));
+
+      await expectLater(
+        store.createModelConnection(
+          .new(
+            name: 'OpenAI',
+            workspaceId: 'workspace',
+            modelId: 'openai',
+            authMode: ModelProviderAuthMode.oauth2,
+            oauthToken: OAuthTokenEntity(
+              accessToken: 'access-token',
+              issuedAt: now,
+              refreshToken: 'refresh-token',
+              idToken: 'id-token',
+              expiresIn: 3600,
+            ),
+          ),
+        ),
+        throwsA(isA<StateError>()),
+      );
+      expect(deletedConnectionId, isNotNull);
+    },
+  );
 
   test('verified cloud create skips the duplicate provider request', () async {
     var createCalled = false;

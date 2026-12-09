@@ -70,8 +70,6 @@ final class const ProviderAdapterCase(
     ),
     .codex => AppOpenAICodexPlugin(
       accessToken: 'fixture-key',
-      sessionId: 'session-contract',
-      baseUrl: 'https://provider.invalid/responses',
       httpClient: client,
       requestTimeout: requestTimeout,
     ),

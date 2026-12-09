@@ -2,7 +2,6 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_idp_server/core.dart';
 import 'package:serverpod_auth_idp_server/providers/email.dart';
 
-import 'src/features/codex_oauth/codex_oauth_callback_route.dart';
 import 'src/features/conversations/engine/server_tool_runtime.dart';
 import 'src/features/objects/object_gateway_service.dart';
 import 'src/features/objects/object_gateway_storage.dart';
@@ -33,10 +32,6 @@ void run(List<String> args) async {
     ],
   );
 
-  pod.webServer.addRoute(
-    CodexOAuthCallbackRoute(),
-    '/auth/codex/callback',
-  );
   final objectGateway = ObjectGatewayRuntime.configureFromEnvironment();
   if (objectGateway != null) {
     pod.webServer.addRoute(ObjectGatewayRoute(objectGateway), '/objects/**');

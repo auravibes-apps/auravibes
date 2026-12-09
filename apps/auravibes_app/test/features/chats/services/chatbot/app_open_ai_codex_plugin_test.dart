@@ -169,7 +169,6 @@ Genkit _genkitWithClient([http.Client? client]) => Genkit(
     AppOpenAICodexPlugin(
       accessToken: 'token',
       models: const ['gpt-5.5'],
-      baseUrl: 'https://example.test/responses',
       httpClient: client,
     ),
   ],

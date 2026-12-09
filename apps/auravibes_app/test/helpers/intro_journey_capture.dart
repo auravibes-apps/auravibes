@@ -422,47 +422,17 @@ void _registerIntroJourneyCaptures() {
             find.text(ModelProviderOAuthProfiles.displayName).last,
           );
           await journey.capture('ProviderOAuth');
-          if (!mobile) {
-            final browser = Completer<OAuthTokenEntity>();
-            when(
-              () => journey.oauth.authenticateWithBrowser(
-                isCancelled: any(named: 'isCancelled'),
-              ),
-            ).thenAnswer((_) => browser.future);
-            await journey.tapText(
-              'models_screens.add_provider.connect_browser',
-            );
-            await journey.capture('OAuthBrowserWaiting');
-            await journey.tapText(
-              'models_screens.add_provider.cancel_connection',
-            );
-            browser.completeError(const CodexOAuthCanceledException());
-            await journey.capture('OAuthBrowserCancelled');
-          }
-          final oauth = Completer<OAuthTokenEntity>();
+          final oauth = Completer<OpenAISiwcAuthorization>();
           when(
-            () => journey.oauth.authenticateWithDeviceCode(
-              onDeviceCode: any(named: 'onDeviceCode'),
-              isCancelled: any(named: 'isCancelled'),
-            ),
-          ).thenAnswer((call) {
-            (call.namedArguments[#onDeviceCode]
-                    as void Function(CodexDeviceCode)?)
-                ?.call(
-                  const CodexDeviceCode(
-                    verificationUrl: 'https://fixture.example/device',
-                    userCode: 'SAMPLE-CODE',
-                  ),
-                );
-
-            return oauth.future;
-          });
-          await journey.tapText('models_screens.add_provider.use_device_code');
-          await journey.capture('OAuthDeviceWaiting');
+            () =>
+                journey.oauth.authorize(isCancelled: any(named: 'isCancelled')),
+          ).thenAnswer((_) => oauth.future);
+          await journey.tapText('models_screens.add_provider.connect_browser');
+          await journey.capture('OAuthWaiting');
           await journey.tapText(
             'models_screens.add_provider.cancel_connection',
           );
-          oauth.completeError(const CodexOAuthCanceledException());
+          oauth.completeError(const OpenAISiwcCanceledException());
           await journey.capture('OAuthCancelled');
           await journey.tapText('common.cancel');
           await journey.tapText('common.discard_changes');
@@ -497,7 +467,7 @@ class _JourneyEndpoint extends Mock implements EndpointCloudWorkspace;
 class _JourneyModelStore extends Mock implements ModelConnectionStore;
 class _JourneyCatalog extends Mock implements ModelCatalogStore;
 class _JourneySelections extends Mock implements ModelSelectionStore;
-class _JourneyOAuth extends Mock implements CodexOAuthService;
+class _JourneyOAuth extends Mock implements OpenAISiwcService;
 
 class _IntroCapture {
   new(this.tester, this.fixture, this.locale, {required this.mobile});
@@ -667,7 +637,7 @@ class _IntroCapture {
         modelSelectionStoreProvider.overrideWith(
           (ref, id) async => journey.selections,
         ),
-        codexOAuthServiceProvider.overrideWithValue(journey.oauth),
+        openAISiwcServiceProvider.overrideWithValue(journey.oauth),
         apiModelProvidersProvider.overrideWith(
           (ref, id) async => const [
             ApiModelProviderEntity(id: 'openai', name: 'OpenAI', type: .openai),

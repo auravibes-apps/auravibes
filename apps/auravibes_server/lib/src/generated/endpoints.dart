@@ -14,10 +14,6 @@ import 'package:auravibes_server/src/generated/features/agents/models/get_agent_
     as _ijcdp7pz;
 import 'package:auravibes_server/src/generated/features/agents/models/list_agents_request.dart'
     as _ibj467a3;
-import 'package:auravibes_server/src/generated/features/codex_oauth/models/complete_codex_oauth_request.dart'
-    as _ir0ud11r;
-import 'package:auravibes_server/src/generated/features/codex_oauth/models/start_codex_oauth_request.dart'
-    as _ivuexb4h;
 import 'package:auravibes_server/src/generated/features/conversations/models/bookmark_message_request.dart'
     as _iqabnln6;
 import 'package:auravibes_server/src/generated/features/conversations/models/cancel_turn_request.dart'
@@ -210,7 +206,6 @@ import '../auth/email_idp_endpoint.dart' as _iuc1hd5t;
 import '../auth/jwt_refresh_endpoint.dart' as _inwq3ztq;
 import '../features/accounts/account_endpoint.dart' as _iytsp81w;
 import '../features/agents/agent_catalog_endpoint.dart' as _ivvm0cyi;
-import '../features/codex_oauth/codex_oauth_endpoint.dart' as _igisrqgh;
 import '../features/conversations/conversation_endpoint.dart' as _ie3ymqip;
 import '../features/mcp_catalog/mcp_catalog_endpoint.dart' as _iuv55i4c;
 import '../features/mcp_servers/mcp_server_endpoint.dart' as _im1tu8co;
@@ -270,12 +265,6 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'agentCatalog',
-          null,
-        ),
-      'codexOAuth': _igisrqgh.CodexOAuthEndpoint()
-        ..initialize(
-          server,
-          'codexOAuth',
           null,
         ),
       'conversation': _ie3ymqip.ConversationEndpoint()
@@ -653,52 +642,6 @@ class Endpoints extends _is.EndpointDispatch {
               ) async =>
                   (endpoints['agentCatalog'] as _ivvm0cyi.AgentCatalogEndpoint)
                       .getResources(
-                        session,
-                        params['request'],
-                      ),
-        ),
-      },
-    );
-    connectors['codexOAuth'] = _is.EndpointConnector(
-      name: 'codexOAuth',
-      endpoint: endpoints['codexOAuth']!,
-      methodConnectors: {
-        'start': _is.MethodConnector(
-          name: 'start',
-          params: {
-            'request': _is.ParameterDescription(
-              name: 'request',
-              type: _is.getType<_ivuexb4h.StartCodexOAuthRequest>(),
-              nullable: false,
-            ),
-          },
-          call:
-              (
-                _is.Session session,
-                Map<String, dynamic> params,
-              ) async =>
-                  (endpoints['codexOAuth'] as _igisrqgh.CodexOAuthEndpoint)
-                      .start(
-                        session,
-                        params['request'],
-                      ),
-        ),
-        'complete': _is.MethodConnector(
-          name: 'complete',
-          params: {
-            'request': _is.ParameterDescription(
-              name: 'request',
-              type: _is.getType<_ir0ud11r.CompleteCodexOAuthRequest>(),
-              nullable: false,
-            ),
-          },
-          call:
-              (
-                _is.Session session,
-                Map<String, dynamic> params,
-              ) async =>
-                  (endpoints['codexOAuth'] as _igisrqgh.CodexOAuthEndpoint)
-                      .complete(
                         session,
                         params['request'],
                       ),

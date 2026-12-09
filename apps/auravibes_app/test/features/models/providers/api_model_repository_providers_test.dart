@@ -7,9 +7,9 @@ import 'package:auravibes_app/features/models/providers/model_store_providers.da
 import 'package:auravibes_app/features/models/services/model_sync_service.dart';
 import 'package:auravibes_app/providers/app_providers.dart';
 import 'package:auravibes_app/services/model_api_service.dart';
-import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:riverpod/riverpod.dart';
 
@@ -149,7 +149,7 @@ void main() {
         apiModelProvidersProvider(workspaceId: 'workspace').future,
       );
       expect(result.map((provider) => provider.id), [
-        if (ModelProviderOAuthProfiles.clientId.isNotEmpty) 'openai-codex',
+        if (!kIsWeb) 'openai-codex',
         'openai',
       ]);
     });

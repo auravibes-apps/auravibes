@@ -5,7 +5,6 @@ import 'dart:async';
 
 import 'package:auravibes_app/data/repositories/model_connection_repository.dart';
 import 'package:auravibes_app/domain/entities/api_model_entity.dart';
-import 'package:auravibes_app/domain/entities/mcp_transport_type.dart';
 import 'package:auravibes_app/domain/entities/model_connection_entity.dart';
 import 'package:auravibes_app/domain/entities/model_providers_type.dart';
 import 'package:auravibes_app/domain/entities/service_connection_auth_status.dart';
@@ -14,14 +13,11 @@ import 'package:auravibes_app/features/models/models/model_provider_verification
 import 'package:auravibes_app/features/models/models/model_stores.dart';
 import 'package:auravibes_app/features/models/providers/api_model_repository_providers.dart';
 import 'package:auravibes_app/features/models/providers/model_store_providers.dart';
-import 'package:auravibes_app/features/models/services/cloud_model_gateway.dart';
-import 'package:auravibes_app/features/workspaces/models/workspace_capabilities.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_ref.dart';
 import 'package:auravibes_app/features/workspaces/providers/workspace_session_provider.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
-import 'package:auravibes_app/services/codex_oauth_service.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
-import 'package:auravibes_app/utils/open_system_browser.dart';
+import 'package:auravibes_app/services/openai_siwc_service.dart';
 import 'package:collection/collection.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:logging/logging.dart';
@@ -36,9 +32,7 @@ typedef _OAuthModelProviderRequest = ({
   String name,
   String modelId,
   ModelProviderAuthMode authMode,
-  CodexOAuthMethod? codexOAuthMethod,
-  void Function(CodexDeviceCode deviceCode)? onCodexDeviceCode,
-  bool Function()? isCodexOAuthCancelled,
+  bool Function()? isOAuthCancelled,
 });
 
 typedef _ModelConnectionRequest = ({
@@ -48,32 +42,24 @@ typedef _ModelConnectionRequest = ({
   String modelId,
   ModelProviderAuthMode authMode,
   ModelProviderVerification? verification,
-  CodexOAuthMethod? codexOAuthMethod,
-  void Function(CodexDeviceCode deviceCode)? onCodexDeviceCode,
-  bool Function()? isCodexOAuthCancelled,
+  bool Function()? isOAuthCancelled,
 });
 
 typedef _LoadAndAddRequest = ({
   ({String name, String modelId}) input,
   ModelProviderVerification? verification,
-  CodexOAuthMethod? codexOAuthMethod,
-  void Function(CodexDeviceCode deviceCode)? onCodexDeviceCode,
-  bool Function()? isCodexOAuthCancelled,
+  bool Function()? isOAuthCancelled,
 });
 
 typedef _CapabilityRequest = ({
   WorkspaceSession session,
   String modelId,
   ModelProviderAuthMode authMode,
-  CodexOAuthMethod? codexOAuthMethod,
 });
 
 final _log = Logger('add_model_providers');
-final codexOAuthServiceProvider = Provider<CodexOAuthService>(
-  (_) => CodexOAuthService(),
-);
-final openCodexAuthorizationProvider = Provider<Future<void> Function(Uri)>(
-  (_) => OpenSystemBrowser.call,
+final openAISiwcServiceProvider = Provider<OpenAISiwcService>(
+  (_) => OpenAISiwcService(),
 );
 
 @riverpod
@@ -259,8 +245,7 @@ extension AddModelProviderVerificationActions on AddModelProviderState {
 
 extension AddModelProviderStateActions on AddModelProviderState {
   Future<ModelConnectionEntity?> addModelProvider({
-    CodexOAuthMethod? codexOAuthMethod,
-    void Function(CodexDeviceCode deviceCode)? onCodexDeviceCode,
+    bool Function()? isOAuthCancelled,
     bool Function()? isCodexOAuthCancelled,
   }) async {
     final input = _validatedInput();
@@ -270,27 +255,20 @@ extension AddModelProviderStateActions on AddModelProviderState {
         : null;
 
     return await _addValidatedModelProvider(input, verification, (
-      codexOAuthMethod: codexOAuthMethod,
-      onCodexDeviceCode: onCodexDeviceCode,
-      isCodexOAuthCancelled: isCodexOAuthCancelled,
+      isOAuthCancelled: isOAuthCancelled ?? isCodexOAuthCancelled,
     ));
   }
 
   Future<ModelConnectionEntity?> _addValidatedModelProvider(
     ({String name, String modelId}) input,
     ModelProviderVerification? verification,
-    ({
-      CodexOAuthMethod? codexOAuthMethod,
-      void Function(CodexDeviceCode deviceCode)? onCodexDeviceCode,
-      bool Function()? isCodexOAuthCancelled,
-    })
-    oauth,
+    ({bool Function()? isOAuthCancelled}) oauth,
   ) async {
     try {
       return await _loadAndAddModelConnection(
         _loadRequest(input, verification, oauth),
       );
-    } on CodexOAuthCanceledException {
+    } on OpenAISiwcCanceledException {
       return null;
     } on Exception catch (e, s) {
       _log.severe('addModelProvider error', e, s);
@@ -307,7 +285,6 @@ extension AddModelProviderStateActions on AddModelProviderState {
       session: session,
       modelId: input.modelId,
       authMode: _value.authMode,
-      codexOAuthMethod: request.codexOAuthMethod,
     ));
 
     final connection = await _connectionRequest(request, session);
@@ -350,18 +327,11 @@ extension AddModelProviderStateActions on AddModelProviderState {
 _LoadAndAddRequest _loadRequest(
   ({String name, String modelId}) input,
   ModelProviderVerification? verification,
-  ({
-    CodexOAuthMethod? codexOAuthMethod,
-    void Function(CodexDeviceCode deviceCode)? onCodexDeviceCode,
-    bool Function()? isCodexOAuthCancelled,
-  })
-  oauth,
+  ({bool Function()? isOAuthCancelled}) oauth,
 ) => (
   input: input,
   verification: verification,
-  codexOAuthMethod: oauth.codexOAuthMethod,
-  onCodexDeviceCode: oauth.onCodexDeviceCode,
-  isCodexOAuthCancelled: oauth.isCodexOAuthCancelled,
+  isOAuthCancelled: oauth.isOAuthCancelled,
 );
 
 extension _AddModelProviderStateDependencies on AddModelProviderState {
@@ -378,9 +348,7 @@ extension _AddModelProviderStateDependencies on AddModelProviderState {
       modelId: input.modelId,
       authMode: _value.authMode,
       verification: request.verification,
-      codexOAuthMethod: request.codexOAuthMethod,
-      onCodexDeviceCode: request.onCodexDeviceCode,
-      isCodexOAuthCancelled: request.isCodexOAuthCancelled,
+      isOAuthCancelled: request.isOAuthCancelled,
     );
   }
 
@@ -395,19 +363,7 @@ extension _AddModelProviderStateDependencies on AddModelProviderState {
     capabilities.require(
       supported: capabilities.modelProviderIds.contains(request.modelId),
     );
-    if (request.authMode != ModelProviderAuthMode.oauth2) return;
-
-    capabilities.require(
-      supported: _supportsOAuth(capabilities, request.codexOAuthMethod),
-    );
   }
-
-  bool _supportsOAuth(
-    WorkspaceCapabilities capabilities,
-    CodexOAuthMethod? method,
-  ) => method == CodexOAuthMethod.deviceCode
-      ? capabilities.modelDeviceOAuth
-      : capabilities.modelBrowserOAuth;
 }
 
 extension on AddModelProviderState {
@@ -415,10 +371,7 @@ extension on AddModelProviderState {
     _ModelConnectionRequest request,
   ) {
     if (request.authMode == ModelProviderAuthMode.oauth2) {
-      return _addOAuthModelProviderForSession(
-        request.session,
-        _oauthRequest(request),
-      );
+      return _addOAuthModelProvider(_oauthRequest(request));
     }
 
     return _addApiKeyModelProvider(
@@ -434,56 +387,11 @@ extension on AddModelProviderState {
     name: request.name,
     modelId: request.modelId,
     authMode: request.authMode,
-    codexOAuthMethod: request.codexOAuthMethod,
-    onCodexDeviceCode: request.onCodexDeviceCode,
-    isCodexOAuthCancelled: request.isCodexOAuthCancelled,
+    isOAuthCancelled: request.isOAuthCancelled,
   );
-
-  Future<ModelConnectionEntity?> _addOAuthModelProviderForSession(
-    WorkspaceSession session,
-    _OAuthModelProviderRequest request,
-  ) {
-    if (session.cloud != null) {
-      return _addCloudOAuthModelProvider(request);
-    }
-
-    return _addOAuthModelProvider(request);
-  }
 }
 
 extension on AddModelProviderState {
-  Future<ModelConnectionEntity> _addCloudOAuthModelProvider(
-    _OAuthModelProviderRequest request,
-  ) async {
-    final gateway = await _providerRef.read(
-      cloudWorkspaceStateGatewayForWorkspaceProvider(_workspace).future,
-    );
-    if (gateway == null) throw StateError('Cloud workspace unavailable');
-    final connection = await _createCloudConnection(request);
-    await _startCloudOAuth(.new(gateway), connection.id);
-
-    return connection;
-  }
-
-  Future<ModelConnectionEntity> _createCloudConnection(
-    _OAuthModelProviderRequest request,
-  ) => request.repo.createModelConnection(
-    .new(
-      name: request.name,
-      workspaceId: _workspace,
-      modelId: request.modelId,
-      authMode: request.authMode,
-      url: _value.url,
-    ),
-  );
-
-  Future<void> _startCloudOAuth(CloudModelGateway gateway, String id) async {
-    final oauth = await gateway.startCodexOAuth(connectionId: id);
-    await _providerRef.read(openCodexAuthorizationProvider)(
-      .parse(oauth.authorizationUrl),
-    );
-  }
-
   Future<ModelConnectionEntity?> _addApiKeyModelProvider(
     ModelConnectionStore repo,
     String name,
@@ -509,11 +417,12 @@ extension on AddModelProviderState {
     _OAuthModelProviderRequest request,
   ) async {
     _validateOAuthProfile(request.modelId);
-    _validateOAuthClient();
     final modelIds = await _codexRuntimeModelIds();
-    final token = await _authenticateCodex(request);
+    final authorization = await _providerRef
+        .read(openAISiwcServiceProvider)
+        .authorize(isCancelled: request.isOAuthCancelled);
 
-    return await _createOAuthConnection(request, modelIds, token);
+    return await _createOAuthConnection(request, modelIds, authorization);
   }
 }
 
@@ -528,20 +437,10 @@ extension on AddModelProviderState {
     );
   }
 
-  void _validateOAuthClient() {
-    if (ModelProviderOAuthProfiles.clientId.isNotEmpty) return;
-
-    throw ModelConnectionException(
-      LocaleKeys.models_screens_add_provider_errors_oauth_client_id_missing.tr(
-        args: [ModelProviderOAuthProfiles.displayName],
-      ),
-    );
-  }
-
   Future<ModelConnectionEntity> _createOAuthConnection(
     _OAuthModelProviderRequest request,
     List<String> modelIds,
-    OAuthTokenEntity token,
+    OpenAISiwcAuthorization authorization,
   ) => request.repo.createModelConnection(
     .new(
       name: request.name,
@@ -549,52 +448,27 @@ extension on AddModelProviderState {
       modelId: request.modelId,
       authMode: request.authMode,
       url: _value.url,
-      oauthToken: token,
-      oauthMetadata: _oauthMetadata(token),
+      oauthToken: authorization.token,
+      oauthMetadata: _oauthMetadata(authorization),
       modelIds: modelIds,
     ),
   );
 
-  ServiceConnectionMetadata _oauthMetadata(OAuthTokenEntity token) =>
-      ServiceConnectionMetadata(
-        clientId: ModelProviderOAuthProfiles.clientId,
-        issuer: ModelProviderOAuthProfiles.issuer,
-        authorizationEndpoint: ModelProviderOAuthProfiles.authorizationEndpoint,
-        tokenEndpoint: ModelProviderOAuthProfiles.tokenEndpoint,
-        scopes: ModelProviderOAuthProfiles.scopes,
-        accountId: CodexOAuthService.accountIdFromToken(token),
-        provider: ModelProviderOAuthProfiles.providerId,
-      );
+  ServiceConnectionMetadata _oauthMetadata(
+    OpenAISiwcAuthorization authorization,
+  ) => ServiceConnectionMetadata(
+    clientId: authorization.clientId,
+    issuer: ModelProviderOAuthProfiles.issuer,
+    resource: ModelProviderOAuthProfiles.resource,
+    authorizationEndpoint: ModelProviderOAuthProfiles.authorizationEndpoint,
+    tokenEndpoint: ModelProviderOAuthProfiles.tokenEndpoint,
+    scopes: authorization.token.scopes ?? const [],
+    accountId: authorization.accountId,
+    provider: ModelProviderOAuthProfiles.providerId,
+  );
 }
 
 extension on AddModelProviderState {
-  Future<OAuthTokenEntity> _authenticateCodex(
-    _OAuthModelProviderRequest request,
-  ) async {
-    final oauthService = _providerRef.read(codexOAuthServiceProvider);
-    final isCancelled = request.isCodexOAuthCancelled;
-    final token = await _authenticate(oauthService, request);
-
-    if (isCancelled?.call() ?? false) {
-      throw const CodexOAuthCanceledException();
-    }
-
-    return token;
-  }
-
-  Future<OAuthTokenEntity> _authenticate(
-    CodexOAuthService service,
-    _OAuthModelProviderRequest request,
-  ) => switch (request.codexOAuthMethod) {
-    .deviceCode => service.authenticateWithDeviceCode(
-      onDeviceCode: request.onCodexDeviceCode,
-      isCancelled: request.isCodexOAuthCancelled,
-    ),
-    _ => service.authenticateWithBrowser(
-      isCancelled: request.isCodexOAuthCancelled,
-    ),
-  };
-
   Future<List<String>> _codexRuntimeModelIds() async {
     final catalog = await _providerRef.read(
       modelCatalogStoreProvider(_workspace).future,

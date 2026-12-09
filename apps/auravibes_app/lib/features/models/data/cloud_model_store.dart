@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:auravibes_app/data/repositories/model_connection_repository.dart';
 import 'package:auravibes_app/domain/entities/api_model_entity.dart';
 import 'package:auravibes_app/domain/entities/model_connection_entity.dart';
 import 'package:auravibes_app/domain/entities/model_providers_type.dart';
@@ -26,9 +27,11 @@ class CloudModelStore
     this._workspaceId,
     this._usecases, {
     ModelProviderServices? modelProviderServices,
+    this.localCredentials,
   }) : _modelProviderServices =
            modelProviderServices ?? ModelProviderServices();
 
+  final ModelConnectionRepository? localCredentials;
   @override
   final String _workspaceId;
 
@@ -37,6 +40,9 @@ class CloudModelStore
 
   @override
   final ModelProviderServices _modelProviderServices;
+
+  @override
+  ModelConnectionRepository? get _localCredentials => localCredentials;
 
   @override
   Stream<List<ModelConnectionEntity>> watchModelConnections(
@@ -168,6 +174,8 @@ mixin _CloudModelStoreVerificationMethods {
 }
 
 mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
+  ModelConnectionRepository? get _localCredentials;
+
   Future<ModelConnectionEntity> createModelConnection(
     ModelConnectionToCreate connection, {
     ModelProviderVerification? verification,
@@ -179,12 +187,36 @@ mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
       id,
       connection.copyWith(key: connection.key.trim()),
     );
+    await _saveCloudOAuthCredential(id, connection, created);
 
-    return _connectionEntity(
-      .fromView(created),
-      _workspaceId,
-      hasKeyOverride: connection.authMode == ModelProviderAuthMode.apiKey,
-    );
+    return _createdConnectionEntity(connection, created);
+  }
+
+  ModelConnectionEntity _createdConnectionEntity(
+    ModelConnectionToCreate connection,
+    ModelConnectionView created,
+  ) => _connectionEntity(
+    .fromView(created),
+    _workspaceId,
+    hasKeyOverride: connection.authMode == ModelProviderAuthMode.apiKey,
+  );
+
+  Future<void> _saveCloudOAuthCredential(
+    String id,
+    ModelConnectionToCreate connection,
+    ModelConnectionView created,
+  ) async {
+    if (connection.oauthToken == null) return;
+    try {
+      final localCredentials = _localCredentials;
+      if (localCredentials == null) {
+        throw StateError('Local OAuth credential storage unavailable');
+      }
+      await localCredentials.saveCloudOAuthCredential(id, connection);
+    } on Object {
+      await _usecases.delete(.fromView(created));
+      rethrow;
+    }
   }
 
   Future<ModelConnectionForEdit?> getModelConnectionForEdit(String id) async {
@@ -224,6 +256,12 @@ mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
     final existing = await _connectionById(id);
     if (existing == null) throw StateError('Model connection not found: $id');
     await _usecases.delete(existing);
+    if (ModelProviderOAuthProfiles.isCodexProvider(existing.providerId)) {
+      final localCredentials = _localCredentials;
+      if (await localCredentials?.getModelConnectionForEdit(id) != null) {
+        await localCredentials?.deleteModelConnection(id);
+      }
+    }
   }
 
   Future<CloudModelConnection?> _connectionById(String id) async {
