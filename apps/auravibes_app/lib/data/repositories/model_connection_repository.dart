@@ -210,27 +210,42 @@ extension ModelConnectionRepositoryCloudOAuth on ModelConnectionRepository {
     String connectionId,
     ModelConnectionToCreate modelConnection,
   ) async {
+    final data = await _cloudOAuthInsertData(modelConnection);
+    try {
+      await _insertCloudOAuthConnection(connectionId, modelConnection, data);
+    } on Object {
+      await _encryptionService.deleteCredential(data.encryptedToken);
+      rethrow;
+    }
+  }
+
+  Future<_OAuthCreateData> _cloudOAuthInsertData(
+    ModelConnectionToCreate modelConnection,
+  ) async {
     final validated = _validatedOAuthData(modelConnection);
     final encryptedToken = await _encryptOAuthToken(validated.token);
-    final data = (
+
+    return (
       token: validated.token,
       metadata: validated.metadata,
       encryptedToken: encryptedToken,
       modelIds: const <String>[],
     );
-    try {
-      await _database.transaction(() async {
-        final _ = await _database.modelConnectionsDao.insertModelConnection(
-          _oauthConnectionToCompanion(
-            modelConnection,
-            data,
-          ).copyWith(id: .new(connectionId)),
-        );
-      });
-    } on Object {
-      await _encryptionService.deleteCredential(encryptedToken);
-      rethrow;
-    }
+  }
+
+  Future<void> _insertCloudOAuthConnection(
+    String connectionId,
+    ModelConnectionToCreate modelConnection,
+    _OAuthCreateData data,
+  ) async {
+    await _database.transaction(() async {
+      final _ = await _database.modelConnectionsDao.insertModelConnection(
+        _oauthConnectionToCompanion(
+          modelConnection,
+          data,
+        ).copyWith(id: .new(connectionId)),
+      );
+    });
   }
 }
 

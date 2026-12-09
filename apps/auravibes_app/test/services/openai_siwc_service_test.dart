@@ -51,14 +51,15 @@ void main() {
       openBrowser: (_) => Future<void>.value(),
       resolveHostId: () async => 'urn:uuid:host-1',
     );
-    final uri = service.buildAuthorizeUri(
+    final uri = service.buildAuthorizeUri((
       clientId: null,
       redirectUri: 'http://127.0.0.1:1234/auth/callback',
       state: 'state',
       nonce: 'nonce',
       codeChallenge: 'challenge',
       hostId: 'urn:uuid:host-1',
-    );
+      idTokenHint: null,
+    ));
 
     expect(uri.origin, 'https://auth.openai.com');
     expect(uri.path, '/api/accounts/authorize');
@@ -78,14 +79,15 @@ void main() {
 
   test('reuses a registered client ID for reauthorization', () {
     final service = OpenAISiwcService(openBrowser: (_) => Future<void>.value());
-    final uri = service.buildAuthorizeUri(
+    final uri = service.buildAuthorizeUri((
       clientId: 'oaiapp_registered',
       redirectUri: 'http://127.0.0.1:1234/auth/callback',
       state: 'state',
       nonce: 'nonce',
       codeChallenge: 'challenge',
       hostId: 'urn:uuid:host-1',
-    );
+      idTokenHint: null,
+    ));
 
     expect(uri.queryParameters['client_id'], 'oaiapp_registered');
   });

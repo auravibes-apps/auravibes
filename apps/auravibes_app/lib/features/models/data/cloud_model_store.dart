@@ -187,24 +187,36 @@ mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
       id,
       connection.copyWith(key: connection.key.trim()),
     );
-    if (connection.oauthToken != null) {
-      try {
-        final localCredentials = _localCredentials;
-        if (localCredentials == null) {
-          throw StateError('Local OAuth credential storage unavailable');
-        }
-        await localCredentials.saveCloudOAuthCredential(id, connection);
-      } on Object {
-        await _usecases.delete(.fromView(created));
-        rethrow;
-      }
-    }
+    await _saveCloudOAuthCredential(id, connection, created);
 
-    return _connectionEntity(
-      .fromView(created),
-      _workspaceId,
-      hasKeyOverride: connection.authMode == ModelProviderAuthMode.apiKey,
-    );
+    return _createdConnectionEntity(connection, created);
+  }
+
+  ModelConnectionEntity _createdConnectionEntity(
+    ModelConnectionToCreate connection,
+    ModelConnectionView created,
+  ) => _connectionEntity(
+    .fromView(created),
+    _workspaceId,
+    hasKeyOverride: connection.authMode == ModelProviderAuthMode.apiKey,
+  );
+
+  Future<void> _saveCloudOAuthCredential(
+    String id,
+    ModelConnectionToCreate connection,
+    ModelConnectionView created,
+  ) async {
+    if (connection.oauthToken == null) return;
+    try {
+      final localCredentials = _localCredentials;
+      if (localCredentials == null) {
+        throw StateError('Local OAuth credential storage unavailable');
+      }
+      await localCredentials.saveCloudOAuthCredential(id, connection);
+    } on Object {
+      await _usecases.delete(.fromView(created));
+      rethrow;
+    }
   }
 
   Future<ModelConnectionForEdit?> getModelConnectionForEdit(String id) async {
