@@ -312,6 +312,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
 
       - name: Audit localization
         working-directory: apps/auravibes_app
@@ -329,6 +331,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
 
       - name: Check unused files
         run: melos run unused:files --no-select
@@ -617,9 +621,18 @@ jobs:
           printf 'run_generated_checks=%s\n' "$run_generated_checks" >> "$GITHUB_OUTPUT"
           printf 'run_dependency_preflight=%s\n' "$run_dependency_preflight" >> "$GITHUB_OUTPUT"
 
-      - name: Resolve dependencies before validation fan-out
-        if: ${{ steps.platforms.outputs.run_dependency_preflight == 'true' }}
-        uses: ./.github/actions/setup-workspace
+  dependency-preflight:
+    name: dependency preflight
+    needs: change
+    if: ${{ needs.change.outputs.run_dependency_preflight == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
 
   renovate-validation:
     name: validate Renovate configuration
@@ -725,6 +738,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
 
       - name: Determine test plan
         id: plan
@@ -1590,7 +1605,7 @@ jobs:
   ci-success:
     name: ci success
     if: ${{ always() }}
-    needs: [change, format, analysis, localization-audit, code-health, integrity, ci-routing-tests, test-plan, test, responsive-shell-goldens, coverage, sonar-without-coverage, platform-builds, server-compose, server-integration, renovate-validation]
+    needs: [change, dependency-preflight, format, analysis, localization-audit, code-health, integrity, ci-routing-tests, test-plan, test, responsive-shell-goldens, coverage, sonar-without-coverage, platform-builds, server-compose, server-integration, renovate-validation]
     runs-on: ubuntu-latest
     steps:
       - name: Fail for failed required checks
