@@ -1458,26 +1458,26 @@ packages:
     dependency: "direct dev"
     description:
       name: marionette_cli
-      sha256: "2bf8f92b1f6355866e50440e6c960183201a0243165035acf81f27c68f14342e"
+      sha256: "4969c8a219dffbab32e1615f13e4184e957782ebe9fcb30e9afe11ad0f2f25b8"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.0"
+    version: "1.0.0"
   marionette_flutter:
     dependency: transitive
     description:
       name: marionette_flutter
-      sha256: f74b192ddd7e486b026203caa35b5a5d0c515de023e73958ba2035531c0a62bf
+      sha256: e47659c461f683efebc7cac75159924314604c3bc9067c985751ab61d7300215
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.0"
+    version: "1.0.0"
   marionette_mcp:
     dependency: "direct dev"
     description:
       name: marionette_mcp
-      sha256: b24c595b2e9f195c9e86cbdead507d583c8d5699e0b2cc9cfe7b488d5d0ca36a
+      sha256: "2fb3b428b8bcd706a50896d1909785687db6ee414b3e3c73a191f7a407aad22e"
       url: "https://pub.dev"
     source: hosted
-    version: "0.7.0"
+    version: "1.0.0"
   markdown:
     dependency: transitive
     description:
