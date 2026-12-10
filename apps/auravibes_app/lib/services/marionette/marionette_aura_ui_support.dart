@@ -7,13 +7,13 @@ import 'package:material_ui/material_ui.dart' show TextField, TextFormField;
 /// Builds Marionette configuration with Aura and Material UI support.
 MarionetteConfiguration createAuraMarionetteConfiguration({
   required PrintLogCollector logCollector,
-}) => MarionetteConfiguration.new(
-  logCollector: logCollector,
+}) => MarionetteConfiguration(
   isInteractiveElement: _isAuraInteractiveElement,
   shouldStopTraversalAtElement: _shouldStopAtAuraControl,
   extractText: _extractAuraControlText,
   controlKind: _auraControlKind,
   extractFieldLabel: _extractAuraInputFieldLabel,
+  logCollector: logCollector,
 ).withMaterialUi();
 
 bool _isAuraInteractiveElement(Element element) => switch (element.widget) {
@@ -73,8 +73,10 @@ String? _extractAuraInputFieldLabel(Element element) {
   element.visitAncestorElements((ancestor) {
     if (ancestor.widget case AuraInput(:final semanticLabel)) {
       label = _nonEmpty(semanticLabel);
+
       return false;
     }
+
     return true;
   });
 
