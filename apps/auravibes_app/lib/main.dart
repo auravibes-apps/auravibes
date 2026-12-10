@@ -122,7 +122,7 @@ String _initializeMarionette() {
   final logCollector = PrintLogCollector();
   _marionetteLogCollector = logCollector;
   final _ = MarionetteBinding.ensureInitialized(
-    createAuraMarionetteConfiguration(logCollector: logCollector),
+    MarionetteAuraUiSupport.createConfiguration(logCollector: logCollector),
   );
   _registerMarionetteInstanceExtension(instanceId);
   debugPrint('AURAVIBES_MARIONETTE_INSTANCE_ID=$instanceId');

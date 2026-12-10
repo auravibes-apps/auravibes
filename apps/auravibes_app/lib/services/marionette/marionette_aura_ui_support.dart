@@ -1,102 +1,124 @@
 import 'package:auravibes_ui/ui.dart';
-import 'package:flutter/widgets.dart' show Element;
+import 'package:flutter/widgets.dart' show Element, Widget;
 import 'package:marionette_flutter/marionette_flutter.dart';
 import 'package:marionette_material/marionette_material.dart';
 import 'package:material_ui/material_ui.dart' show TextField, TextFormField;
 
-/// Builds Marionette configuration with Aura and Material UI support.
-MarionetteConfiguration createAuraMarionetteConfiguration({
-  required PrintLogCollector logCollector,
-}) => MarionetteConfiguration(
-  isInteractiveElement: _isAuraInteractiveElement,
-  shouldStopTraversalAtElement: _shouldStopAtAuraControl,
-  extractText: _extractAuraControlText,
-  controlKind: _auraControlKind,
-  extractFieldLabel: _extractAuraInputFieldLabel,
-  logCollector: logCollector,
-).withMaterialUi();
+/// Marionette adapters for AuraVibes controls.
+abstract final class MarionetteAuraUiSupport {
+  /// Builds Marionette configuration with Aura and Material UI support.
+  static MarionetteConfiguration createConfiguration({
+    required PrintLogCollector logCollector,
+  }) => MarionetteConfiguration(
+    isInteractiveElement: _isAuraInteractiveElement,
+    shouldStopTraversalAtElement: _shouldStopAtAuraControl,
+    extractText: _extractAuraControlText,
+    controlKind: _auraControlKind,
+    extractFieldLabel: _extractAuraInputFieldLabel,
+    logCollector: logCollector,
+  ).withMaterialUi();
 
-bool _isAuraInteractiveElement(Element element) => switch (element.widget) {
-  AuraPressable() ||
-  AuraIconButton() ||
-  AuraCheckbox() ||
-  AuraCheckboxListTile() ||
-  AuraSwitch() ||
-  AuraRadioListTile<Object?>() ||
-  AuraSlider() ||
-  AuraFloatingActionButton() => true,
-  _ => false,
-};
+  static bool _isAuraInteractiveElement(Element element) =>
+      switch (element.widget) {
+        AuraPressable() ||
+        AuraIconButton() ||
+        AuraCheckbox() ||
+        AuraCheckboxListTile() ||
+        AuraSwitch() ||
+        AuraRadioListTile<Object?>() ||
+        AuraSlider() ||
+        AuraFloatingActionButton() => true,
+        _ => false,
+      };
 
-bool _shouldStopAtAuraControl(Element element) => switch (element.widget) {
-  AuraCheckbox() ||
-  AuraCheckboxListTile() ||
-  AuraIconButton() ||
-  AuraPressable() ||
-  AuraSwitch() ||
-  AuraRadioListTile<Object?>() ||
-  AuraSlider() ||
-  AuraFloatingActionButton() => true,
-  _ => false,
-};
+  static bool _shouldStopAtAuraControl(Element element) =>
+      switch (element.widget) {
+        AuraCheckbox() ||
+        AuraCheckboxListTile() ||
+        AuraIconButton() ||
+        AuraPressable() ||
+        AuraSwitch() ||
+        AuraRadioListTile<Object?>() ||
+        AuraSlider() ||
+        AuraFloatingActionButton() => true,
+        _ => false,
+      };
 
-String? _extractAuraControlText(Element element) => switch (element.widget) {
-  AuraPressable(:final semanticLabel) => _nonEmpty(semanticLabel),
-  AuraCheckbox(:final semanticLabel) => _nonEmpty(semanticLabel),
-  AuraCheckboxListTile(:final semanticLabel) => _nonEmpty(semanticLabel),
-  AuraSwitch(:final semanticLabel) => _nonEmpty(semanticLabel),
-  AuraRadioListTile<Object?>(:final semanticLabel) => _nonEmpty(semanticLabel),
-  AuraIconButton(:final semanticLabel, :final tooltip) =>
-    _nonEmpty(semanticLabel) ?? _nonEmpty(tooltip),
-  AuraSlider(:final semanticLabel, :final value, :final valueFormatter) =>
-    _sliderText(semanticLabel, value, valueFormatter),
-  AuraFloatingActionButton(:final semanticLabel, :final text) =>
-    _nonEmpty(semanticLabel) ?? _nonEmpty(text),
-  _ => null,
-};
+  static String? _extractAuraControlText(Element element) {
+    final widget = element.widget;
 
-MarionetteControlKind? _auraControlKind(Element element) =>
-    switch (element.widget) {
-      AuraCheckbox() ||
-      AuraCheckboxListTile() ||
-      AuraSwitch() => MarionetteControlKind.toggle,
-      AuraRadioListTile<Object?>() => MarionetteControlKind.radio,
-      _ => null,
-    };
-
-String? _extractAuraInputFieldLabel(Element element) {
-  if (element.widget is! TextField && element.widget is! TextFormField) {
-    return null;
-  }
-
-  String? label;
-  element.visitAncestorElements((ancestor) {
-    if (ancestor.widget case AuraInput(:final semanticLabel)) {
-      label = _nonEmpty(semanticLabel);
-
-      return false;
+    if (widget case AuraSlider(
+      :final semanticLabel,
+      :final value,
+      :final valueFormatter,
+    )) {
+      return _sliderText(semanticLabel, value, valueFormatter);
     }
 
-    return true;
-  });
+    return _extractAuraSemanticLabel(widget) ??
+        _extractAuraFallbackText(widget);
+  }
 
-  return label;
-}
+  static String? _extractAuraSemanticLabel(Widget widget) => switch (widget) {
+    AuraPressable(:final semanticLabel) ||
+    AuraCheckbox(:final semanticLabel) ||
+    AuraCheckboxListTile(:final semanticLabel) ||
+    AuraSwitch(:final semanticLabel) ||
+    AuraRadioListTile<Object?>(:final semanticLabel) ||
+    AuraIconButton(:final semanticLabel) ||
+    AuraFloatingActionButton(:final semanticLabel) => _nonEmpty(semanticLabel),
+    _ => null,
+  };
 
-String? _sliderText(
-  String? semanticLabel,
-  double value,
-  String Function(double value)? valueFormatter,
-) {
-  final label = _nonEmpty(semanticLabel);
-  final formattedValue =
-      _nonEmpty(valueFormatter?.call(value)) ?? value.toString();
+  static String? _extractAuraFallbackText(Widget widget) => switch (widget) {
+    AuraIconButton(:final tooltip) => _nonEmpty(tooltip),
+    AuraFloatingActionButton(:final text) => _nonEmpty(text),
+    _ => null,
+  };
 
-  return label == null ? formattedValue : '$label: $formattedValue';
-}
+  static MarionetteControlKind? _auraControlKind(Element element) =>
+      switch (element.widget) {
+        AuraCheckbox() ||
+        AuraCheckboxListTile() ||
+        AuraSwitch() => MarionetteControlKind.toggle,
+        AuraRadioListTile<Object?>() => MarionetteControlKind.radio,
+        _ => null,
+      };
 
-String? _nonEmpty(String? value) {
-  final normalized = value?.trim();
+  static String? _extractAuraInputFieldLabel(Element element) {
+    if (element.widget is! TextField && element.widget is! TextFormField) {
+      return null;
+    }
 
-  return normalized == null || normalized.isEmpty ? null : normalized;
+    String? label;
+    element.visitAncestorElements((ancestor) {
+      if (ancestor.widget case AuraInput(:final semanticLabel)) {
+        label = _nonEmpty(semanticLabel);
+
+        return false;
+      }
+
+      return true;
+    });
+
+    return label;
+  }
+
+  static String? _sliderText(
+    String? semanticLabel,
+    double value,
+    String Function(double value)? valueFormatter,
+  ) {
+    final label = _nonEmpty(semanticLabel);
+    final formattedValue =
+        _nonEmpty(valueFormatter?.call(value)) ?? value.toString();
+
+    return label == null ? formattedValue : '$label: $formattedValue';
+  }
+
+  static String? _nonEmpty(String? value) {
+    final normalized = value?.trim();
+
+    return normalized == null || normalized.isEmpty ? null : normalized;
+  }
 }
