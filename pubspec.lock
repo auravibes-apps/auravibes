@@ -1470,6 +1470,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.0"
+  marionette_material:
+    dependency: transitive
+    description:
+      name: marionette_material
+      sha256: "3896edd629960888be6a1896b6b116a1c1fd03b98ada47db9f265dae3e2b3759"
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.0.0"
   marionette_mcp:
     dependency: "direct dev"
     description:
