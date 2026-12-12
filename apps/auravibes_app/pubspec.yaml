@@ -46,7 +46,7 @@ dependencies:
   genkit_openai: ^1.0.3
   genui: ^0.10.4
   # ponytail: 18.0.2, 18.1.5, and 18.2.0 fail auth-route semantics; retry after a fix.
-  go_router: 18.0.1
+  go_router: 18.2.0
   hooks_riverpod: ^3.5.0
   http: ^1.6.0
   http_parser: ^4.1.2
