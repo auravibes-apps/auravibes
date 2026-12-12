@@ -11,6 +11,7 @@ import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/main/main_locale.dart';
 import 'package:auravibes_app/providers/router_providers.dart';
 import 'package:auravibes_app/services/app_logging.dart';
+import 'package:auravibes_app/services/marionette/marionette_aura_ui_support.dart';
 import 'package:auravibes_app/services/marionette/marionette_chat_smoke_fixture.dart';
 import 'package:auravibes_app/services/marionette/marionette_chat_smoke_provider_overrides.dart';
 import 'package:auravibes_app/services/marionette/marionette_extensions.dart';
@@ -121,7 +122,7 @@ String _initializeMarionette() {
   final logCollector = PrintLogCollector();
   _marionetteLogCollector = logCollector;
   final _ = MarionetteBinding.ensureInitialized(
-    .new(logCollector: logCollector),
+    MarionetteAuraUiSupport.createConfiguration(logCollector: logCollector),
   );
   _registerMarionetteInstanceExtension(instanceId);
   debugPrint('AURAVIBES_MARIONETTE_INSTANCE_ID=$instanceId');
