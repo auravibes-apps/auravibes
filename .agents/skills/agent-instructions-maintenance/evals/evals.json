@@ -147,6 +147,12 @@
       "prompt": "The PR diagnostics tool truncated the failed GitHub Actions job log. Find the failure.",
       "expected_output": "Confirms the job belongs to the recorded PR head, retrieves its log with the authenticated GitHub CLI, and does not treat an old run as evidence for a newer head.",
       "files": ["docs/agents/operations.md"]
+    },
+    {
+      "id": 23,
+      "prompt": "Make long local changed-file preflight runs report progress, and avoid repeating a broad analyzer before the documented Dart PR gate.",
+      "expected_output": "Adds per-package start, elapsed heartbeat, and completion output while preserving conservative test selection; clarifies `preflight:changed` as the local Dart PR gate; adds a focused regression check and runs harness verification.",
+      "files": ["AGENTS.md", "tool/changed_test_selector.dart", "tool/changed_test_selector_test.dart", "tool/local_preflight.dart"]
     }
   ]
 }
