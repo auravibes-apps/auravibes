@@ -38,6 +38,11 @@ jobs:
         uses: kuhnroyal/flutter-fvm-config-action/config@c378498f1d1962d33039c3989411093ef8a17b2c # v3
         id: fvm-config-action
 
+      - name: 📦 Install unzip (Windows)
+        if: ${{ matrix.platform == 'windows' }}
+        shell: pwsh
+        run: choco install unzip --yes --no-progress
+
       - name: 🐦 Setup Flutter (Windows)
         if: ${{ matrix.platform == 'windows' }}
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2

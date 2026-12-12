@@ -1,5 +1,5 @@
 import 'package:auravibes_ui/ui.dart';
-import 'package:flutter/widgets.dart' show Element, Widget;
+import 'package:flutter/widgets.dart' show Element, FormField, Widget;
 import 'package:marionette_flutter/marionette_flutter.dart';
 import 'package:marionette_material/marionette_material.dart';
 import 'package:material_ui/material_ui.dart' show TextField, TextFormField;
@@ -56,7 +56,11 @@ abstract final class MarionetteAuraUiSupport {
     }
 
     return _extractAuraSemanticLabel(widget) ??
-        _extractAuraFallbackText(widget);
+        switch (widget) {
+          AuraIconButton(:final tooltip) => _nonEmpty(tooltip),
+          AuraFloatingActionButton(:final text) => _nonEmpty(text),
+          _ => null,
+        };
   }
 
   static String? _extractAuraSemanticLabel(Widget widget) => switch (widget) {
@@ -70,12 +74,6 @@ abstract final class MarionetteAuraUiSupport {
     _ => null,
   };
 
-  static String? _extractAuraFallbackText(Widget widget) => switch (widget) {
-    AuraIconButton(:final tooltip) => _nonEmpty(tooltip),
-    AuraFloatingActionButton(:final text) => _nonEmpty(text),
-    _ => null,
-  };
-
   static MarionetteControlKind? _auraControlKind(Element element) =>
       switch (element.widget) {
         AuraCheckbox() ||
@@ -85,10 +83,13 @@ abstract final class MarionetteAuraUiSupport {
         _ => null,
       };
 
+  static bool _isAuraInputField(Widget widget) =>
+      widget is TextField ||
+      widget is TextFormField ||
+      widget is FormField<String>;
+
   static String? _extractAuraInputFieldLabel(Element element) {
-    if (element.widget is! TextField && element.widget is! TextFormField) {
-      return null;
-    }
+    if (!_isAuraInputField(element.widget)) return null;
 
     String? label;
     element.visitAncestorElements((ancestor) {
