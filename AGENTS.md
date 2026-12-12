@@ -119,8 +119,10 @@ AuraVibes is an AI-powered Flutter app for conversations, agents, and workspace 
 - If a requested Codex review rejects its configured model as unsupported, retry once with a model supported by the current host. Report a blocker if none is available.
 - Before pushing Dart changes for review, run `preflight:changed` after edits
   settle. This command checks formatting, import sorting, analysis, and selected
-  tests. Report any skipped checks. Verify required GitHub checks, including
-  coverage/Sonar, before reporting PR checks complete.
+  tests. Use it as the local Dart PR gate; run broader package analysis only to
+  diagnose a failure or when broader analysis is explicitly requested. Report
+  any skipped checks. Verify required GitHub checks, including coverage/Sonar,
+  before reporting PR checks complete.
 - Before pushing non-Dart changes for review, run the smallest scope-appropriate local checks from the validation policy. Report checks that ran and any gaps. GitHub's required checks remain mandatory.
 
 ## Agent skills

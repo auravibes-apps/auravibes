@@ -200,7 +200,11 @@ Future<int> runLocalPreflight(List<String> arguments) async {
     if (result != 0) return result;
   }
 
-  return await runSelectedTests(selection, rootPath: root.path);
+  return await runSelectedTests(
+    selection,
+    rootPath: root.path,
+    onProgress: (message) => stdout.writeln(message),
+  );
 }
 
 bool _isLocalizationAuditInput(String? path) {
