@@ -189,11 +189,15 @@ Future<List<WorkspaceResource>> _rows(
   WorkspaceResourceKind kind,
 ) async {
   final rows = <WorkspaceResource>[];
+  final seen = <String>{};
   String? cursor;
   do {
     final response = await _page(store, kind, cursor);
     rows.addAll(_active(response.pages.single.resources));
     cursor = response.pages.single.nextResourceId;
+    if (cursor != null && !seen.add(cursor)) {
+      throw const WorkspaceTableException();
+    }
   } while (cursor != null);
 
   return rows;
