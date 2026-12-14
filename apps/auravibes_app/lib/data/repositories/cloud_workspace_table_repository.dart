@@ -192,15 +192,21 @@ Future<List<WorkspaceResource>> _rows(
   final seen = <String>{};
   String? cursor;
   do {
-    final response = await _page(store, kind, cursor);
-    rows.addAll(_active(response.pages.single.resources));
-    cursor = response.pages.single.nextResourceId;
-    if (cursor != null && !seen.add(cursor)) {
-      throw const WorkspaceTableException();
-    }
+    final page = await _page(store, kind, cursor);
+    rows.addAll(_active(page.resources));
+    cursor = _nextCursor(page, seen);
   } while (cursor != null);
 
   return rows;
+}
+
+String? _nextCursor(WorkspaceResourcePage page, Set<String> seen) {
+  final cursor = page.nextResourceId;
+  if (cursor != null && !seen.add(cursor)) {
+    throw const WorkspaceTableException();
+  }
+
+  return cursor;
 }
 
 WorkspaceTable _table(WorkspaceResource row) =>
@@ -245,11 +251,11 @@ Map<String, Object?> _schemaUpdate(
 };
 Iterable<WorkspaceResource> _active(List<WorkspaceResource> rows) =>
     rows.where((row) => row.deletedAt == null);
-Future<ReadWorkspaceStateResponse> _page(
+Future<WorkspaceResourcePage> _page(
   CloudWorkspaceResourceStore store,
   WorkspaceResourceKind kind,
   String? cursor,
-) => store.read(
+) async => (await store.read(
   pages: [
     WorkspaceResourcePageRequest(
       resourceKind: kind,
@@ -257,7 +263,7 @@ Future<ReadWorkspaceStateResponse> _page(
       limit: 100,
     ),
   ],
-);
+)).pages.single;
 List<WorkspaceColumn> _columns(List<dynamic> values) =>
     values.cast<Map<String, dynamic>>().map(WorkspaceColumn.fromJson).toList();
 
