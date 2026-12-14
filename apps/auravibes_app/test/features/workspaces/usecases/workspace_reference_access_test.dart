@@ -21,6 +21,7 @@ void main() {
           throw StateError('Unexpected credential operation'),
       read: ({required pages, required eventLimit, afterSequence}) async {
         if (++reads > 2) throw StateError('Pagination did not stop');
+
         return ReadWorkspaceStateResponse(
           pages: [
             WorkspaceResourcePage(
