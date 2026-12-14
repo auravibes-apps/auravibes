@@ -38,9 +38,7 @@ class const LocalWorkspaceTrashSelection(
       );
   Future<void> tombstone(LocalWorkspaceTrashStore store) async {
     final now = DateTime.now().toUtc();
-    for (final node in members) {
-      await store.tombstone(node, now, parentId: node.parentId);
-    }
+    await store.tombstoneAll(members, now);
   }
 }
 
@@ -68,10 +66,21 @@ List<LocalTrashNode> _members(LocalTrashNode root, List<LocalTrashNode> nodes) {
 
 List<LocalTrashNode> _items(LocalTrashNode root, List<LocalTrashNode> nodes) {
   final selected = <LocalTrashNode>[root];
-  final folders = <String>{if (root.kind == .folder) root.id};
-  var changed = true;
-  while (changed) {
-    changed = _appendChildren(selected, folders, nodes);
+  if (root.kind != .folder) return selected;
+  final children = <String, List<LocalTrashNode>>{};
+  for (final node in nodes) {
+    final parentId = node.parentId;
+    if (node.deleted || parentId == null) continue;
+    (children[parentId] ??= []).add(node);
+  }
+  final seen = <LocalTrashNode>{root};
+  final folders = <String>[root.id];
+  for (var index = 0; index < folders.length; index++) {
+    for (final node in children[folders[index]] ?? <LocalTrashNode>[]) {
+      if (!seen.add(node)) continue;
+      selected.add(node);
+      if (node.kind == .folder) folders.add(node.id);
+    }
   }
 
   return selected;
@@ -87,23 +96,3 @@ void _appendRecords(List<LocalTrashNode> selected, List<LocalTrashNode> nodes) {
 
 bool _recordInTables(LocalTrashNode node, Set<String> tables) =>
     !node.deleted && node.kind == .record && tables.contains(node.tableId);
-bool _appendChildren(
-  List<LocalTrashNode> selected,
-  Set<String> folders,
-  List<LocalTrashNode> nodes,
-) {
-  var added = false;
-  for (final node in nodes) {
-    if (!_child(node, folders) || selected.contains(node)) continue;
-    selected.add(node);
-    if (node.kind == .folder) {
-      final _ = folders.add(node.id);
-    }
-    added = true;
-  }
-
-  return added;
-}
-
-bool _child(LocalTrashNode node, Set<String> folders) =>
-    !node.deleted && folders.contains(node.parentId);

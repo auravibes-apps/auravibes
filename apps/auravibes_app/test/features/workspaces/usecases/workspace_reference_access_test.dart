@@ -10,6 +10,66 @@ import 'package:auravibes_server_client/auravibes_server_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('cloud item lookup stops after the matching page', () async {
+    final now = DateTime.utc(2026);
+    var reads = 0;
+    final store = CloudWorkspaceResourceStore.forTesting(
+      watch: (_) => const Stream.empty(),
+      patch: ({required requestId, required operations}) =>
+          throw StateError('Unexpected patch'),
+      putSecret: (_) => throw StateError('Unexpected credential operation'),
+      mutateCredential: (_) =>
+          throw StateError('Unexpected credential operation'),
+      read: ({required pages, required eventLimit, afterSequence}) async {
+        reads++;
+        if (pages.single.afterResourceId != null) {
+          throw StateError('Read beyond matching page');
+        }
+        final kind = pages.single.resourceKind;
+        return ReadWorkspaceStateResponse(
+          pages: [
+            WorkspaceResourcePage(
+              resourceKind: kind,
+              resources: [
+                WorkspaceResource(
+                  workspaceId: 1,
+                  resourceKind: kind,
+                  resourceId: kind == .table ? 'table' : 'record',
+                  data: jsonEncode(
+                    kind == .table
+                        ? {
+                            'name': 'Table',
+                            'labelColumnId': 'label',
+                            'schemaRevision': 1,
+                            'columns': [
+                              {'id': 'label', 'name': 'Name', 'type': 'text'},
+                            ],
+                          }
+                        : {
+                            'tableId': 'table',
+                            'schemaRevision': 1,
+                            'values': {'label': 'Value'},
+                          },
+                  ),
+                  revision: 1,
+                  createdAt: now,
+                  updatedAt: now,
+                ),
+              ],
+              nextResourceId: 'more',
+            ),
+          ],
+          currentSequence: 1,
+          events: [],
+          requiresSnapshot: false,
+        );
+      },
+    );
+    final repository = CloudWorkspaceTableRepository(store);
+    expect((await repository.record('table', 'record')).id, 'record');
+    expect(reads, 2);
+  });
+
   test('cloud edits retain hidden links and deny redacted previews', () async {
     final now = DateTime.utc(2026);
     WorkspaceResource resource(

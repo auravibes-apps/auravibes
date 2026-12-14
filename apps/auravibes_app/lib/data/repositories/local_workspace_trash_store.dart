@@ -78,6 +78,48 @@ class const LocalWorkspaceTrashStore(
     if (changed != 1) throw const WorkspaceTableException(conflict: true);
   }
 
+  Future<void> tombstoneAll(List<LocalTrashNode> nodes, DateTime time) async {
+    for (final kind in WorkspaceTrashKind.values) {
+      final group = nodes.where((node) => node.kind == kind).toList();
+      if (kind == .view) {
+        for (final node in group) {
+          await tombstone(node, time, parentId: node.parentId);
+        }
+        continue;
+      }
+      for (var offset = 0; offset < group.length; offset += 200) {
+        final batch = group.skip(offset).take(200).toList();
+        final predicates = List.filled(
+          batch.length,
+          '(id = ? AND revision = ?)',
+        ).join(' OR ');
+        final changed = await database.customUpdate(
+          'UPDATE ${_table(kind)} SET deleted_at = ?, updated_at = ?, '
+          'revision = revision + 1 WHERE workspace_id = ? AND ($predicates)',
+          variables: [
+            Variable(_epochSeconds(time)),
+            Variable(_epochSeconds(.now())),
+            Variable(workspaceId),
+            for (final node in batch) ...[
+              Variable(node.id),
+              Variable(node.revision),
+            ],
+          ],
+          updates: {
+            database.workspaceFolders,
+            database.workspaceTables,
+            database.workspaceTableRecords,
+            database.workspaceFiles,
+          },
+          updateKind: .update,
+        );
+        if (changed != batch.length) {
+          throw const WorkspaceTableException(conflict: true);
+        }
+      }
+    }
+  }
+
   Future<List<LocalTrashNode>> _nodes(WorkspaceTrashKind kind) async {
     final rows = await database
         .customSelect(

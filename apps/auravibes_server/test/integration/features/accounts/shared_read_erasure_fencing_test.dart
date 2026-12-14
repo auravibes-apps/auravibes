@@ -18,6 +18,70 @@ void main() {
   withServerpod(
     'Shared read erasure fencing',
     (builder, endpoints) {
+      test('workspace listing excludes removed memberships', () async {
+        final fixture = await _createFixture(builder, includeObject: false);
+        final before = await endpoints.cloudWorkspace.listAuthorizedWorkspaces(
+          fixture.authenticated,
+        );
+        expect(
+          before.map((workspace) => workspace.id),
+          contains(fixture.workspace.id),
+        );
+        final member = await WorkspaceMember.db.findFirstRow(
+          fixture.session,
+          where: (row) =>
+              row.workspaceId.equals(fixture.workspace.id!) &
+              row.userId.equals(fixture.userId),
+        );
+        await WorkspaceMember.db.updateRow(
+          fixture.session,
+          member!.copyWith(removedAt: DateTime.now().toUtc()),
+        );
+        final after = await endpoints.cloudWorkspace.listAuthorizedWorkspaces(
+          fixture.authenticated,
+        );
+        expect(
+          after.map((workspace) => workspace.id),
+          isNot(contains(fixture.workspace.id)),
+        );
+      });
+      test('pending invites exclude deleted workspaces', () async {
+        final fixture = await _createFixture(builder, includeObject: false);
+        final now = DateTime.now().toUtc();
+        final deleted = await workspace_repo.CloudWorkspaceRepository()
+            .createWorkspace(
+              fixture.session,
+              name: 'Deleted',
+              ownerUserId: fixture.userId,
+              now: now,
+            );
+        await CloudWorkspace.db.updateRow(
+          fixture.session,
+          deleted.copyWith(deletedAt: now),
+        );
+        final email = '${fixture.userId}@example.invalid';
+        for (final id in [fixture.workspace.id!, deleted.id!]) {
+          await WorkspaceInvite.db.insertRow(
+            fixture.session,
+            WorkspaceInvite(
+              workspaceId: id,
+              email: email,
+              normalizedEmail: email,
+              role: 'member',
+              invitedByUserId: fixture.userId,
+              revision: 1,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+        }
+        final invites = await endpoints.cloudWorkspace.listPendingInvites(
+          fixture.authenticated,
+        );
+        expect(invites.map((invite) => invite.workspaceId).toSet(), {
+          fixture.workspace.id,
+        });
+      });
       test(
         'shared workspace readers wait for account deletion',
         () async {

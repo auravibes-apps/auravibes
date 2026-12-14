@@ -19,10 +19,7 @@ class const CloudWorkspaceTableRepository(
 
   @override
   Future<WorkspaceTable> table(String id) async {
-    final row = (await _rows(
-      _store,
-      .table,
-    )).where((row) => row.resourceId == id).firstOrNull;
+    final row = await _findRow(_store, .table, id);
     if (row == null) {
       throw const WorkspaceTableException(denied: true);
     }
@@ -124,14 +121,17 @@ class const CloudWorkspaceTableRepository(
 
   @override
   Future<WorkspaceRecord> record(String tableId, String id) async {
-    final row = (await records(tableId))
-        .where((record) => record.id == id)
-        .firstOrNull;
+    final _ = await table(tableId);
+    final row = await _findRow(_store, .tableRecord, id);
     if (row == null) {
       throw const WorkspaceTableException(denied: true);
     }
+    final record = _record(row);
+    if (record.tableId != tableId) {
+      throw const WorkspaceTableException(denied: true);
+    }
 
-    return row;
+    return record;
   }
 
   @override
@@ -199,6 +199,24 @@ Future<List<WorkspaceResource>> _rows(
   return rows;
 }
 
+Future<WorkspaceResource?> _findRow(
+  CloudWorkspaceResourceStore store,
+  WorkspaceResourceKind kind,
+  String id,
+) async {
+  String? cursor;
+  do {
+    final response = await _page(store, kind, cursor);
+    final page = response.pages.single;
+    for (final row in _active(page.resources)) {
+      if (row.resourceId == id) return row;
+    }
+    cursor = page.nextResourceId;
+  } while (cursor != null);
+
+  return null;
+}
+
 WorkspaceTable _table(WorkspaceResource row) =>
     _tableFromData(row, CloudResourceMapper.decode(row));
 WorkspaceTable _tableFromData(
@@ -264,11 +282,10 @@ Future<Map<String, dynamic>> _currentData(
   CloudWorkspaceResourceStore store,
   String id,
 ) async {
-  final rows = await _rows(store, .table);
+  final row = await _findRow(store, .table, id);
+  if (row == null) throw StateError('No element');
 
-  return CloudResourceMapper.decode(
-    rows.firstWhere((row) => row.resourceId == id),
-  )..removeWhere(
+  return CloudResourceMapper.decode(row)..removeWhere(
     (key, _) => key == 'canManageTable' || key == 'canEditRecords',
   );
 }
