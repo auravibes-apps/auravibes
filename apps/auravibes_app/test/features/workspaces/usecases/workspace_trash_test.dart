@@ -33,7 +33,7 @@ void main() {
       );
       final root = await folders.create(name: 'Root');
       for (var index = 0; index < 201; index++) {
-        await folders.create(name: 'Child $index', parentId: root.id);
+        final _ = await folders.create(name: 'Child $index', parentId: root.id);
       }
       final batch = await _trash(
         trash,
@@ -41,7 +41,7 @@ void main() {
       );
       expect(batch.affectedCount, 202);
       expect(await folders.list(parentId: root.id), isEmpty);
-      await trash.restore(batch.id);
+      final _ = await trash.restore(batch.id);
       expect(await folders.list(parentId: root.id), hasLength(201));
     },
   );

@@ -26,6 +26,7 @@ void main() {
           throw StateError('Read beyond matching page');
         }
         final kind = pages.single.resourceKind;
+
         return ReadWorkspaceStateResponse(
           pages: [
             WorkspaceResourcePage(
