@@ -170,6 +170,7 @@ String _batchSql(WorkspaceTrashKind kind, int count) {
     count,
     '(id = ? AND revision = ?)',
   ).join(' OR ');
+
   return 'UPDATE ${_table(kind)} SET deleted_at = ?, updated_at = ?, '
       'revision = revision + 1 WHERE workspace_id = ? AND ($predicates)';
 }
