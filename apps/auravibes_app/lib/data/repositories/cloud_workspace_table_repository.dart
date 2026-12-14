@@ -189,11 +189,12 @@ Future<List<WorkspaceResource>> _rows(
   WorkspaceResourceKind kind,
 ) async {
   final rows = <WorkspaceResource>[];
+  final seen = <String>{};
   String? cursor;
   do {
-    final response = await _page(store, kind, cursor);
-    rows.addAll(_active(response.pages.single.resources));
-    cursor = response.pages.single.nextResourceId;
+    final page = await _page(store, kind, cursor);
+    rows.addAll(_active(page.resources));
+    cursor = _nextCursor(page, seen);
   } while (cursor != null);
 
   return rows;
@@ -204,17 +205,26 @@ Future<WorkspaceResource?> _findRow(
   WorkspaceResourceKind kind,
   String id,
 ) async {
+  final seen = <String>{};
   String? cursor;
   do {
-    final response = await _page(store, kind, cursor);
-    final page = response.pages.single;
+    final page = await _page(store, kind, cursor);
     for (final row in _active(page.resources)) {
       if (row.resourceId == id) return row;
     }
-    cursor = page.nextResourceId;
+    cursor = _nextCursor(page, seen);
   } while (cursor != null);
 
   return null;
+}
+
+String? _nextCursor(WorkspaceResourcePage page, Set<String> seen) {
+  final cursor = page.nextResourceId;
+  if (cursor != null && !seen.add(cursor)) {
+    throw const WorkspaceTableException();
+  }
+
+  return cursor;
 }
 
 WorkspaceTable _table(WorkspaceResource row) =>
@@ -259,11 +269,11 @@ Map<String, Object?> _schemaUpdate(
 };
 Iterable<WorkspaceResource> _active(List<WorkspaceResource> rows) =>
     rows.where((row) => row.deletedAt == null);
-Future<ReadWorkspaceStateResponse> _page(
+Future<WorkspaceResourcePage> _page(
   CloudWorkspaceResourceStore store,
   WorkspaceResourceKind kind,
   String? cursor,
-) => store.read(
+) async => (await store.read(
   pages: [
     WorkspaceResourcePageRequest(
       resourceKind: kind,
@@ -271,7 +281,7 @@ Future<ReadWorkspaceStateResponse> _page(
       limit: 100,
     ),
   ],
-);
+)).pages.single;
 List<WorkspaceColumn> _columns(List<dynamic> values) =>
     values.cast<Map<String, dynamic>>().map(WorkspaceColumn.fromJson).toList();
 
