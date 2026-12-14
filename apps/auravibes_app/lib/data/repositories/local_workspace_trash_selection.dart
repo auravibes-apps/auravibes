@@ -67,23 +67,53 @@ List<LocalTrashNode> _members(LocalTrashNode root, List<LocalTrashNode> nodes) {
 List<LocalTrashNode> _items(LocalTrashNode root, List<LocalTrashNode> nodes) {
   final selected = <LocalTrashNode>[root];
   if (root.kind != .folder) return selected;
+
+  _appendDescendants(root, selected, _childrenByParent(nodes));
+
+  return selected;
+}
+
+Map<String, List<LocalTrashNode>> _childrenByParent(
+  List<LocalTrashNode> nodes,
+) {
   final children = <String, List<LocalTrashNode>>{};
   for (final node in nodes) {
     final parentId = node.parentId;
     if (node.deleted || parentId == null) continue;
     (children[parentId] ??= []).add(node);
   }
+
+  return children;
+}
+
+void _appendDescendants(
+  LocalTrashNode root,
+  List<LocalTrashNode> selected,
+  Map<String, List<LocalTrashNode>> children,
+) {
   final seen = <LocalTrashNode>{root};
   final folders = <String>[root.id];
   for (var index = 0; index < folders.length; index++) {
-    for (final node in children[folders[index]] ?? <LocalTrashNode>[]) {
-      if (!seen.add(node)) continue;
-      selected.add(node);
-      if (node.kind == .folder) folders.add(node.id);
-    }
+    _appendFolderChildren(
+      children[folders[index]] ?? [],
+      seen,
+      selected,
+      folders,
+    );
   }
+}
 
-  return selected;
+void _appendFolderChildren(
+  List<LocalTrashNode> children,
+  Set<LocalTrashNode> seen,
+  List<LocalTrashNode> selected,
+  List<String> folders,
+) {
+  for (final node in children) {
+    if (!seen.add(node)) continue;
+    selected.add(node);
+    if (node.kind == .folder) folders.add(node.id);
+  }
 }
 
 void _appendRecords(List<LocalTrashNode> selected, List<LocalTrashNode> nodes) {
