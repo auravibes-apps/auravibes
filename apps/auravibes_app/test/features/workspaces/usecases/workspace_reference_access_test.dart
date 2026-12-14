@@ -10,6 +10,40 @@ import 'package:auravibes_server_client/auravibes_server_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('cloud table scans reject repeated cursors', () async {
+    var reads = 0;
+    final store = CloudWorkspaceResourceStore.forTesting(
+      watch: (_) => const Stream.empty(),
+      patch: ({required requestId, required operations}) =>
+          throw StateError('Unexpected patch'),
+      putSecret: (_) => throw StateError('Unexpected credential operation'),
+      mutateCredential: (_) =>
+          throw StateError('Unexpected credential operation'),
+      read: ({required pages, required eventLimit, afterSequence}) async {
+        if (++reads > 2) throw StateError('Pagination did not stop');
+
+        return ReadWorkspaceStateResponse(
+          pages: [
+            WorkspaceResourcePage(
+              resourceKind: pages.single.resourceKind,
+              resources: [],
+              nextResourceId: 'repeated',
+            ),
+          ],
+          currentSequence: 1,
+          events: [],
+          requiresSnapshot: false,
+        );
+      },
+    );
+
+    await expectLater(
+      CloudWorkspaceTableRepository(store).list(),
+      throwsA(isA<WorkspaceTableException>()),
+    );
+    expect(reads, 2);
+  });
+
   test('cloud edits retain hidden links and deny redacted previews', () async {
     final now = DateTime.utc(2026);
     WorkspaceResource resource(
