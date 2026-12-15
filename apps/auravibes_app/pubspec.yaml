@@ -85,7 +85,7 @@ dependencies:
   shared_preferences: ^2.5.6
   sqlite3_flutter_libs: ^0.6.0+eol
   stupid_simple_sheet: ^1.0.0-dev.9
-  textf: ^2.1.0
+  textf: ^3.0.0
   timezone: ^0.11.2
   toon_dart: ^1.0.0+4
   unorm_dart: ^0.3.4
