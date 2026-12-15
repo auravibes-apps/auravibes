@@ -67,13 +67,24 @@ class const DatabaseConversationCancellationProbe()
     implements ConversationCancellationProbe {
   @override
   Future<bool> isCancelled(Session session, int turnId) async {
-    final turn = await ConversationTurn.db.findById(session, turnId);
-    if (turn == null || turn.cancellationRequestedAt != null) return true;
-    return !await hasActiveConversationAccess(
-      session,
-      workspaceId: turn.workspaceId,
-      userId: turn.initiatorUserId,
+    final rows = await session.db.unsafeQuery(
+      '''
+      SELECT t."id"
+      FROM "conversation_turn" t
+      JOIN "cloud_workspace" w ON w."id" = t."workspaceId"
+      JOIN "workspace_member" m
+        ON m."workspaceId" = t."workspaceId"
+        AND m."userId" = t."initiatorUserId"
+      WHERE t."id" = @turnId
+        AND t."cancellationRequestedAt" IS NULL
+        AND w."deletedAt" IS NULL
+        AND w."erasureRequestedAt" IS NULL
+        AND m."removedAt" IS NULL
+      LIMIT 1
+      ''',
+      parameters: QueryParameters.named({'turnId': turnId}),
     );
+    return rows.isEmpty;
   }
 }
 

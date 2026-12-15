@@ -34,28 +34,60 @@ class CloudWorkspaceUseCases(
     final workspaceIds =
         memberships.map((row) => row.workspaceId).toSet().toList()..sort();
     for (final workspaceId in workspaceIds) {
-      final workspace = await _repository.findActiveWorkspace(
-        session,
-        workspaceId,
-        transaction: transaction,
-        lock: true,
-      );
-      if (workspace == null) continue;
-      final member = await _repository.findActiveMember(
+      final summary = await _lockedWorkspaceSummary(
         session,
         workspaceId: workspaceId,
         userId: userId,
         transaction: transaction,
-        lock: true,
       );
-      if (member != null) {
-        summaries[workspaceId] = _repository.toSummary(workspace, member.role);
-      }
+      if (summary != null) summaries[workspaceId] = summary;
     }
     return [
       for (final member in memberships) ?summaries[member.workspaceId],
     ];
   });
+
+  Future<CloudWorkspaceSummary?> _lockedWorkspaceSummary(
+    Session session, {
+    required int workspaceId,
+    required String userId,
+    required Transaction transaction,
+  }) async {
+    final rows = await session.db.unsafeQuery(
+      '''
+      WITH workspace AS MATERIALIZED (
+        SELECT * FROM "cloud_workspace"
+        WHERE "id" = @workspaceId AND "deletedAt" IS NULL
+          AND "erasureRequestedAt" IS NULL
+        FOR UPDATE
+      ), member AS MATERIALIZED (
+        SELECT m."role" FROM "workspace_member" m
+        WHERE m."workspaceId" = @workspaceId AND m."userId" = @userId
+          AND m."removedAt" IS NULL AND EXISTS (SELECT 1 FROM workspace)
+        FOR UPDATE
+      )
+      SELECT w."id", w."name", w."revision", w."sequence",
+             w."createdAt", w."updatedAt", m."role"
+      FROM workspace w CROSS JOIN member m
+      ''',
+      parameters: QueryParameters.named({
+        'workspaceId': workspaceId,
+        'userId': userId,
+      }),
+      transaction: transaction,
+    );
+    if (rows.isEmpty) return null;
+    final row = rows.first.toColumnMap();
+    return CloudWorkspaceSummary(
+      id: row['id']! as int,
+      name: row['name']! as String,
+      role: row['role']! as String,
+      revision: row['revision']! as int,
+      sequence: row['sequence']! as int,
+      createdAt: row['createdAt']! as DateTime,
+      updatedAt: row['updatedAt']! as DateTime,
+    );
+  }
 
   Future<List<PendingWorkspaceInviteSummary>> listPendingInvites(
     Session session, {
@@ -78,18 +110,19 @@ class CloudWorkspaceUseCases(
       limit: workspace_repo.CloudWorkspaceRepository.maxReadRows,
       transaction: transaction,
     );
-    final workspaceIds =
-        candidates.map((row) => row.workspaceId).toSet().toList()..sort();
-    final workspaces = <int, CloudWorkspace>{};
-    for (final workspaceId in workspaceIds) {
-      final workspace = await _repository.findActiveWorkspace(
-        session,
-        workspaceId,
-        transaction: transaction,
-        lock: true,
-      );
-      if (workspace != null) workspaces[workspaceId] = workspace;
-    }
+    final workspaceIds = candidates.map((row) => row.workspaceId).toSet();
+    if (workspaceIds.isEmpty) return const [];
+    final lockedWorkspaces = await CloudWorkspace.db.find(
+      session,
+      where: (row) =>
+          row.id.inSet(workspaceIds) &
+          row.deletedAt.equals(null) &
+          row.erasureRequestedAt.equals(null),
+      orderBy: (row) => row.id,
+      transaction: transaction,
+      lockMode: LockMode.forUpdate,
+    );
+    final workspaces = {for (final row in lockedWorkspaces) row.id!: row};
     if (workspaces.isEmpty) return const [];
     final invites = await WorkspaceInvite.db.find(
       session,

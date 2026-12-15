@@ -42,12 +42,28 @@ class const WorkspacePromptProjection() {
     Map<String, String> names,
     Set<String> currentIds,
   ) async {
+    final calls = <String, ConversationToolCall>{};
+    final pending = ids.toList();
+    const batchSize = 500;
+    for (var offset = 0; offset < pending.length; offset += batchSize) {
+      final batch = pending.skip(offset).take(batchSize).toSet();
+      final rows = await ConversationToolCall.db.find(
+        session,
+        where: (row) =>
+            row.workspaceId.equals(turn.workspaceId) &
+            row.conversationId.equals(turn.conversationId) &
+            row.stableId.inSet(batch) &
+            row.name.inSet(workspaceToolNames),
+      );
+      for (final row in rows) {
+        calls[row.stableId] = row;
+      }
+    }
     final projection = <String, _ProjectedTool>{};
     for (final id in ids) {
-      projection[id] = await _fresh(
-        session,
+      projection[id] = _fresh(
         turn,
-        id,
+        calls[id],
         names[id] ?? workspaceReadDirectoryToolName,
         currentIds.contains(id),
       );
@@ -56,14 +72,12 @@ class const WorkspacePromptProjection() {
     return projection;
   }
 
-  Future<_ProjectedTool> _fresh(
-    Session session,
+  _ProjectedTool _fresh(
     ConversationTurn turn,
-    String id,
+    ConversationToolCall? call,
     String toolName,
     bool current,
-  ) async {
-    final call = await _findCall(session, turn, id);
+  ) {
     if (call == null) {
       return (
         content: workspaceContextUnavailable,
@@ -119,23 +133,6 @@ class const WorkspacePromptProjection() {
         ),
       );
     }
-  }
-
-  Future<ConversationToolCall?> _findCall(
-    Session session,
-    ConversationTurn turn,
-    String id,
-  ) {
-    final workspaceId = turn.workspaceId;
-    final conversationId = turn.conversationId;
-    return ConversationToolCall.db.findFirstRow(
-      session,
-      where: (row) =>
-          row.workspaceId.equals(workspaceId) &
-          row.conversationId.equals(conversationId) &
-          row.stableId.equals(id) &
-          row.name.inSet(workspaceToolNames),
-    );
   }
 
   Map<String, dynamic> _message(
