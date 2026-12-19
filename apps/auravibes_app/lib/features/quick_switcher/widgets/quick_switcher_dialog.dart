@@ -58,6 +58,14 @@ class _QuickSwitcherDialogState extends ConsumerState<QuickSwitcherDialog> {
 
   KeyEventResult _handleSearchKey(FocusNode _, KeyEvent event) {
     if (event is! KeyDownEvent) return .ignored;
+    final keyboard = HardwareKeyboard.instance;
+    if ((event.logicalKey == .arrowDown || event.logicalKey == .arrowUp) &&
+        (keyboard.isControlPressed ||
+            keyboard.isMetaPressed ||
+            keyboard.isAltPressed ||
+            keyboard.isShiftPressed)) {
+      return .ignored;
+    }
 
     return switch (event.logicalKey) {
       .arrowDown => _moveSelection(1),

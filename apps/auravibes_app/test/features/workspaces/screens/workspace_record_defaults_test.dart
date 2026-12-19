@@ -3,6 +3,7 @@ import 'package:auravibes_app/features/workspaces/widgets/workspace_record_edito
 import 'package:auravibes_app/features/workspaces/widgets/workspace_record_field.dart';
 import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,6 +13,34 @@ void main() {
   setUpAll(() async {
     SharedPreferences.setMockInitialValues({});
     await EasyLocalization.ensureInitialized();
+  });
+
+  testWidgets('record draft survives resizing the same tree', (tester) async {
+    tester.view.physicalSize = const Size(800, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      TestableApp(
+        child: WorkspaceRecordEditor(
+          workspaceId: 'one',
+          table: _table,
+          record: null,
+          onBack: () => fail('Unexpected navigation'),
+        ),
+      ),
+    );
+    await _flush(tester);
+    final input = find.byWidgetPredicate(
+      (widget) =>
+          widget is AuraInput &&
+          widget.identifier == 'workspace_record_value_quantity',
+    );
+    await tester.enterText(input, '42');
+    await tester.pump();
+    tester.view.physicalSize = const Size(400, 600);
+    await tester.pump();
+    expect(tester.widget<AuraInput>(input).controller?.text, '42');
   });
   for (final existing in [false, true]) {
     testWidgets(

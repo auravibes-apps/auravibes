@@ -1,6 +1,8 @@
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 typedef _ConversationLayoutData = ({
@@ -33,6 +35,7 @@ typedef _ResizePaneCallbacks = ({
   ValueChanged<double> onDragStart,
   void Function(DragUpdateDetails, {required bool isRightToLeft}) onDragUpdate,
   void Function(double, {required double maxPanelWidth}) onDragEnd,
+  void Function(double, double, double) onAdjust,
 });
 typedef _ResizeHandleActions = ({
   ValueChanged<bool> onHoverChanged,
@@ -40,11 +43,12 @@ typedef _ResizeHandleActions = ({
   GestureDragUpdateCallback onDragUpdate,
   GestureDragEndCallback onDragEnd,
   VoidCallback onDragCancel,
+  ValueChanged<double> onAdjust,
 });
 
-const _dividerHitWidth = 8.0;
-const _dividerWidth = 1.0;
+const _dividerHitWidth = 48.0;
 const _closeDragFraction = 0.5;
+const _keyboardResizeStep = 16.0;
 
 /// Shows conversation content beside a side panel when space allows.
 class const ResponsiveConversationLayout({
@@ -107,6 +111,7 @@ class _ResponsiveConversationLayoutState
         onDragStart: _startResize,
         onDragUpdate: _updateResize,
         onDragEnd: _finishResize,
+        onAdjust: _adjustResize,
       ),
     );
   }
@@ -129,6 +134,20 @@ class _ResponsiveConversationLayoutState
 
   void _setDividerHover(bool isHovering) =>
       setState(() => _isHoveringDivider = isHovering);
+
+  void _adjustResize(double panelWidth, double availableWidth, double delta) {
+    final maxPanelWidth =
+        availableWidth -
+        ResponsiveConversationLayout.minimumMainContentWidth -
+        _dividerHitWidth;
+    final width = (panelWidth + delta).clamp(
+      ResponsiveConversationLayout.minimumSidePanelWidth,
+      maxPanelWidth,
+    );
+    if (width == panelWidth) return;
+    setState(() => _dragPanelWidth = width);
+    widget.sidePanel.onWidthChanged(width / availableWidth);
+  }
 
   void _finishResize(double availableWidth, {required double maxPanelWidth}) {
     final startWidth = _dragStartWidth;
@@ -194,7 +213,7 @@ class const _ConversationMainPane({
     return PositionedDirectional(
       start: 0,
       top: 0,
-      end: data.showSideBySide ? data.panelWidth + _dividerWidth : 0,
+      end: data.showSideBySide ? data.panelWidth + _dividerHitWidth : 0,
       bottom: 0,
       child: _ConversationPaneVisibility(
         visible: !hideMainContent,
@@ -277,24 +296,53 @@ class const _ConversationResizePane({
 }
 
 class _ConversationResizePaneState extends State<_ConversationResizePane> {
+  bool _hasFocus = false;
+
   _ResizeHandleActions get _actions => (
     onHoverChanged: widget.callbacks.onHoverChanged,
     onDragStart: _onDragStart,
     onDragUpdate: _onDragUpdate,
     onDragEnd: _onDragEnd,
     onDragCancel: _onDragCancel,
+    onAdjust: _adjust,
   );
 
   @override
   Widget build(BuildContext context) {
     return _SidePanelResizePosition(
       data: widget.data,
-      child: _SidePanelResizeHandle(
-        isHighlighted: widget.isHighlighted,
-        actions: _actions,
+      child: Focus(
+        onFocusChange: (focused) => setState(() => _hasFocus = focused),
+        onKeyEvent: _onKeyEvent,
+        child: _SidePanelResizeHandle(
+          isHighlighted: widget.isHighlighted || _hasFocus,
+          actions: _actions,
+          data: widget.data,
+        ),
       ),
     );
   }
+
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    if (key != LogicalKeyboardKey.arrowLeft &&
+        key != LogicalKeyboardKey.arrowRight) {
+      return KeyEventResult.ignored;
+    }
+    final right = key == LogicalKeyboardKey.arrowRight;
+    final rtl = Directionality.of(context) == .rtl;
+    _adjust(right == rtl ? _keyboardResizeStep : -_keyboardResizeStep);
+    return KeyEventResult.handled;
+  }
+
+  void _adjust(double delta) => widget.callbacks.onAdjust(
+    widget.data.panelWidth,
+    widget.data.availableWidth,
+    delta,
+  );
 
   void _onDragStart(DragStartDetails _) =>
       widget.callbacks.onDragStart(widget.data.panelWidth);
@@ -319,10 +367,7 @@ class const _SidePanelResizePosition({
   @override
   Widget build(BuildContext context) => PositionedDirectional(
     top: 0,
-    end: (data.panelWidth - _dividerHitWidth / 2).clamp(
-      0.0,
-      data.availableWidth,
-    ),
+    end: data.panelWidth,
     bottom: 0,
     width: _dividerHitWidth,
     child: child,
@@ -332,6 +377,7 @@ class const _SidePanelResizePosition({
 class const _SidePanelResizeHandle({
   required final bool isHighlighted,
   required final _ResizeHandleActions actions,
+  required final _ConversationLayoutData data,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -342,12 +388,23 @@ class const _SidePanelResizeHandle({
     final color = isHighlighted
         ? context.auraColors.primary
         : context.auraColors.outlineVariant;
+    final format = NumberFormat.percentPattern(context.locale.toString());
+    String widthValue(double width) => format.format(
+      width.clamp(
+            ResponsiveConversationLayout.minimumSidePanelWidth,
+            data.maxPanelWidth,
+          ) /
+          data.availableWidth,
+    );
 
     return _SidePanelResizeTooltip(
       tooltip: tooltip,
       hint: hint,
       color: color,
       actions: actions,
+      value: widthValue(data.panelWidth),
+      increasedValue: widthValue(data.panelWidth + _keyboardResizeStep),
+      decreasedValue: widthValue(data.panelWidth - _keyboardResizeStep),
     );
   }
 }
@@ -357,6 +414,9 @@ class const _SidePanelResizeTooltip({
   required final String hint,
   required final Color color,
   required final _ResizeHandleActions actions,
+  required final String value,
+  required final String increasedValue,
+  required final String decreasedValue,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraTooltip(
@@ -365,6 +425,11 @@ class const _SidePanelResizeTooltip({
       child: _SidePanelResizeGesture(color: color, actions: actions),
       label: tooltip,
       hint: hint,
+      value: value,
+      increasedValue: increasedValue,
+      decreasedValue: decreasedValue,
+      onIncrease: () => actions.onAdjust(_keyboardResizeStep),
+      onDecrease: () => actions.onAdjust(-_keyboardResizeStep),
     ),
   );
 }
@@ -471,7 +536,7 @@ double _maxConversationPanelWidth(
 ) => showSideBySide
     ? (availableWidth -
               ResponsiveConversationLayout.minimumMainContentWidth -
-              _dividerWidth)
+              _dividerHitWidth)
           .clamp(minPanelWidth, availableWidth)
     : availableWidth;
 

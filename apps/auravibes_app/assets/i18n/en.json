@@ -1288,7 +1288,7 @@
     "new_tab": "New tab",
     "close_tab": "Close tab",
     "resize_handle_tooltip": "Resize browser side panel",
-    "resize_handle_hint": "Drag horizontally to change the panel width",
+    "resize_handle_hint": "Drag horizontally or use the left and right arrow keys to change the panel width",
     "go_back": "Back",
     "go_forward": "Forward",
     "reload": "Reload",

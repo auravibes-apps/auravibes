@@ -25,6 +25,52 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     await EasyLocalization.ensureInitialized();
   });
+  testWidgets('selection survives resizing the same browser', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 900);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.runAsync(
+      () => tester.pumpWidget(
+        TestableApp(
+          child: WorkspaceRecordBrowser(
+            workspaceId: 'one',
+            table: _table,
+            onRecord: (_) => fail('Selection opened editor'),
+          ),
+          overrides: [
+            workspaceRecordQueryProvider.overrideWith(
+              (ref, args) async => WorkspaceRecordPage(
+                records: [_record('one', 'First'), _record('two', 'Second')],
+                hasMore: false,
+              ),
+            ),
+          ],
+          workspaceId: 'one',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.longPress(find.text('First'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widgetList<Checkbox>(find.byType(Checkbox))
+          .where((box) => box.value == true),
+      hasLength(1),
+    );
+
+    tester.view.physicalSize = const Size(1200, 900);
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widgetList<Checkbox>(find.byType(Checkbox))
+          .where((box) => box.value == true),
+      hasLength(1),
+    );
+    expect(_button('workspace_records_bulk_edit'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('bulk editor swaps selected unique values in persisted records', (
     tester,
   ) async {

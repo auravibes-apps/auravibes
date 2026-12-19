@@ -1,5 +1,7 @@
 import 'package:auravibes_app/features/chats/widgets/responsive_conversation_layout.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +13,8 @@ void main() {
     ValueChanged<double> onWidthChanged = _ignoreWidth,
     VoidCallback onClose = _ignoreClose,
     bool isRightToLeft = false,
+    Widget? mainChild,
+    Widget? sideChild,
   }) => EasyLocalization(
     child: Builder(
       builder: (context) => MaterialApp(
@@ -18,20 +22,24 @@ void main() {
           textDirection: isRightToLeft ? .rtl : .ltr,
           child: Scaffold(
             body: ResponsiveConversationLayout(
-              mainContent: const SizedBox.expand(
-                key: ValueKey('chat_panel'),
-                child: Center(child: Text('chat')),
-              ),
+              mainContent:
+                  mainChild ??
+                  const SizedBox.expand(
+                    key: ValueKey('chat_panel'),
+                    child: Center(child: Text('chat')),
+                  ),
               sidePanel: .new(
                 visible: sidePanelVisible,
                 mounted: sidePanelMounted,
                 widthPercent: sidePanelWidthPercent,
                 onWidthChanged: onWidthChanged,
                 onClose: onClose,
-                builder: () => const SizedBox.expand(
-                  key: ValueKey('sidebar_panel'),
-                  child: Center(child: Text('sidebar')),
-                ),
+                builder: () =>
+                    sideChild ??
+                    const SizedBox.expand(
+                      key: ValueKey('sidebar_panel'),
+                      child: Center(child: Text('sidebar')),
+                    ),
               ),
             ),
           ),
@@ -49,6 +57,53 @@ void main() {
     useFallbackTranslations: true,
     assetLoader: const _TestTranslations(),
   );
+
+  testWidgets('pane edge controls remain clickable beside resize target', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var mainTaps = 0;
+    var sideTaps = 0;
+    double? savedWidth;
+    await _pumpTestApp(
+      tester,
+      testApp(
+        sidePanelVisible: true,
+        sidePanelMounted: true,
+        onWidthChanged: (value) => savedWidth = value,
+        mainChild: Align(
+          alignment: Alignment.centerRight,
+          child: GestureDetector(
+            key: const ValueKey('main_edge'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => mainTaps++,
+            child: const SizedBox(width: 20, height: 40),
+          ),
+        ),
+        sideChild: Align(
+          alignment: Alignment.centerLeft,
+          child: GestureDetector(
+            key: const ValueKey('side_edge'),
+            behavior: HitTestBehavior.opaque,
+            onTap: () => sideTaps++,
+            child: const SizedBox(width: 20, height: 40),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey('main_edge')));
+    await tester.tap(find.byKey(const ValueKey('side_edge')));
+    expect(mainTaps, 1);
+    expect(sideTaps, 1);
+    final handle = find.byKey(const ValueKey('chat_side_panel_resize_handle'));
+    expect(tester.getSize(handle).width, 48);
+    await tester.drag(handle, const Offset(-80, 0));
+    await tester.pump();
+    expect(savedWidth, closeTo(540 / 1200, 0.001));
+  });
 
   testWidgets('shows chat and panel together only when content is wide', (
     tester,
@@ -141,7 +196,7 @@ void main() {
       );
       expect(
         tester.getSize(find.byKey(const ValueKey('sidebar_panel'))).width,
-        719,
+        672,
       );
       expect(
         tester.getSize(find.byKey(const ValueKey('chat_panel'))).width,
@@ -218,6 +273,129 @@ void main() {
     );
     expect(savedWidthPercent, closeTo(380 / 1200, 0.001));
   });
+
+  testWidgets('keyboard resizes panel and respects width limits', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    double? savedWidthPercent;
+
+    await _pumpTestApp(
+      tester,
+      testApp(
+        sidePanelVisible: true,
+        sidePanelMounted: true,
+        sidePanelWidthPercent: 0.6,
+        onWidthChanged: (value) => savedWidthPercent = value,
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(savedWidthPercent, closeTo(656 / 1200, 0.001));
+    for (var i = 0; i < 30; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pump();
+    }
+    expect(
+      tester.getSize(find.byKey(const ValueKey('sidebar_panel'))).width,
+      320,
+    );
+    for (var i = 0; i < 30; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      await tester.pump();
+    }
+    expect(
+      tester.getSize(find.byKey(const ValueKey('sidebar_panel'))).width,
+      672,
+    );
+  });
+
+  testWidgets('resizes from the edge of the 48 pixel touch target', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    double? savedWidthPercent;
+    await _pumpTestApp(
+      tester,
+      testApp(
+        sidePanelVisible: true,
+        sidePanelMounted: true,
+        onWidthChanged: (value) => savedWidthPercent = value,
+      ),
+    );
+    final handle = find.byKey(const ValueKey('chat_side_panel_resize_handle'));
+    final rect = tester.getRect(handle);
+    expect(rect.width, 48);
+    await tester.dragFrom(
+      Offset(rect.left + 2, rect.center.dy),
+      const Offset(-80, 0),
+    );
+    await tester.pump();
+    expect(savedWidthPercent, closeTo(540 / 1200, 0.001));
+  });
+
+  testWidgets('right arrow increases panel width in RTL', (tester) async {
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    double? savedWidthPercent;
+    await _pumpTestApp(
+      tester,
+      testApp(
+        sidePanelVisible: true,
+        sidePanelMounted: true,
+        isRightToLeft: true,
+        onWidthChanged: (value) => savedWidthPercent = value,
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(savedWidthPercent, closeTo(496 / 1200, 0.001));
+  });
+
+  testWidgets('announces and adjusts the current panel width', (tester) async {
+    final semantics = tester.ensureSemantics();
+    tester.view.physicalSize = const Size(1200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    double? savedWidthPercent;
+    await _pumpTestApp(
+      tester,
+      testApp(
+        sidePanelVisible: true,
+        sidePanelMounted: true,
+        onWidthChanged: (value) => savedWidthPercent = value,
+      ),
+    );
+    final handle = find.byKey(const ValueKey('chat_side_panel_resize_handle'));
+    final node = tester.getSemantics(handle);
+    expect(node.value, '40%');
+    tester.binding.pipelineOwner.semanticsOwner!.performAction(
+      node.id,
+      SemanticsAction.increase,
+    );
+    await tester.pump();
+    expect(savedWidthPercent, closeTo(496 / 1200, 0.001));
+    expect(tester.getSemantics(handle).value, '41%');
+    tester.binding.pipelineOwner.semanticsOwner!.performAction(
+      node.id,
+      SemanticsAction.decrease,
+    );
+    await tester.pump();
+    expect(savedWidthPercent, closeTo(0.4, 0.001));
+    semantics.dispose();
+  });
 }
 
 void _ignoreWidth(double _) => fail('Unexpected panel resize.');
@@ -234,7 +412,7 @@ class const _TestTranslations() extends AssetLoader {
   Future<Map<String, dynamic>> load(String path, Locale locale) async => {
     'browser': {
       'resize_handle_tooltip': 'Resize browser side panel',
-      'resize_handle_hint': 'Drag horizontally to change the panel width',
+      'resize_handle_hint': 'Drag horizontally or use the left and right arrow keys to change the panel width',
     },
   };
 }

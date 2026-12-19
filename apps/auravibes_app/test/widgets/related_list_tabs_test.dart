@@ -20,7 +20,7 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   for (final language in ['en', 'es']) {
-    for (final width in [466.0, 671.0, 1280.0]) {
+    for (final width in [466.0, 671.0, 719.0, 720.0, 721.0, 1280.0]) {
       testWidgets('$language destination navigation at width $width', (
         tester,
       ) async {
@@ -35,8 +35,7 @@ void main() {
         );
         addTearDown(router.dispose);
         await _pumpRouter(tester, router, language);
-        final isSplit =
-            width >= FeatureDestinationShellLayout.masterDetailBreakpoint;
+        final isSplit = width >= 720;
 
         for (final destinations in groups) {
           for (var index = 0; index < destinations.length; index++) {
@@ -57,6 +56,7 @@ void main() {
             }
 
             expect(router.state.uri.toString(), destination.location);
+            expect(find.text('Feature details'), findsOneWidget);
             expect(
               find.descendant(
                 of: find.byType(FeatureDestinationAppBar),

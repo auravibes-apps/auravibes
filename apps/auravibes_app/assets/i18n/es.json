@@ -1288,7 +1288,7 @@
     "new_tab": "Pestaña nueva",
     "close_tab": "Cerrar pestaña",
     "resize_handle_tooltip": "Redimensionar panel lateral del navegador",
-    "resize_handle_hint": "Arrastra horizontalmente para cambiar el ancho del panel",
+    "resize_handle_hint": "Arrastra horizontalmente o usa las teclas de flecha izquierda y derecha para cambiar el ancho del panel",
     "go_back": "Atrás",
     "go_forward": "Adelante",
     "reload": "Recargar",
