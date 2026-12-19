@@ -406,8 +406,6 @@ extension _ProviderFactoryPlugins on ProviderFactory {
   GenkitPlugin _codexPlugin(_ProviderRequest request) {
     return AppOpenAICodexPlugin(
       accessToken: request.apiKey,
-      accountId: request.config.modelConnection.oauthMetadata?.accountId,
-      sessionId: request.sessionId,
       models: [request.modelId],
       reasoningConfiguration: request.reasoningConfiguration,
     );

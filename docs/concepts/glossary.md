@@ -28,6 +28,17 @@ A workspace's configured access to a Connector, including its credentials and
 public configuration. Connections use the generic `service_connections`
 credential store. One Connector can have multiple Connections.
 
+## OpenAI plan connection
+
+An OpenAI account connection authorized through OpenAI's Sign in with ChatGPT
+flow. Its refreshable OAuth credentials stay in the device's encrypted local
+credential store, including for cloud workspaces.
+
+## SIWC
+
+Sign in with ChatGPT. OpenAI's OAuth flow for local applications that use a
+ChatGPT plan with OpenAI services.
+
 ## Connector tool
 
 A reusable operation offered by a Connector, such as reading a Notion page.

@@ -321,7 +321,7 @@ Future<_ToolResultMediaBuild> _toolResultMediaForCall(
 ) {
   if (!request.supportsImageToolResults ||
       !request.modalitiesInput.contains('image')) {
-    return Future.value((
+    return Future.syncValue((
       media: const <agent.AgentToolResultMedia>[],
       totalBytes: request.totalBytes,
     ));

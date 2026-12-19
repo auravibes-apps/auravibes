@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../helpers/markdown_link_test_helpers.dart';
 import '../../../helpers/test_app.dart';
 
 void main() {
@@ -43,14 +44,14 @@ void main() {
     });
     final _ = await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Open HTTP'));
+    await tapMarkdownLink(tester, 'Open HTTP');
     final _ = await tester.pumpAndSettle();
     expect(find.textContaining('Host: example.com'), findsOneWidget);
     expect(launchedUrls, isEmpty);
     await tester.tap(find.text('Open link'));
     final _ = await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Open HTTPS'));
+    await tapMarkdownLink(tester, 'Open HTTPS');
     final _ = await tester.pumpAndSettle();
     expect(find.textContaining('Host: example.org'), findsOneWidget);
     await tester.tap(find.text('Open link'));
@@ -104,8 +105,7 @@ void main() {
       'Missing host',
       'Deceptive',
     ]) {
-      await tester.ensureVisible(find.text(label));
-      await tester.tap(find.text(label));
+      await tapMarkdownLink(tester, label);
       final _ = await tester.pumpAndSettle();
       expect(find.byType(AuraConfirmDialog), findsNothing);
     }
@@ -150,19 +150,99 @@ void main() {
     });
     final _ = await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Open HTTPS'));
+    await tapMarkdownLink(tester, 'Open HTTPS');
     final _ = await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     final _ = await tester.pumpAndSettle();
     expect(launchCount, 0);
 
-    await tester.tap(find.text('Open HTTPS'));
+    await tapMarkdownLink(tester, 'Open HTTPS');
     final _ = await tester.pumpAndSettle();
     await tester.tap(find.text('Open link'));
     final _ = await tester.pumpAndSettle();
 
     expect(launchCount, 1);
     expect(find.text('Could not open link.'), findsOneWidget);
+  });
+
+  testWidgets('confirms reference-style and HTML links', (tester) async {
+    final launchedUrls = <String>[];
+    _mockUrlLauncher(tester, (call) async {
+      launchedUrls.add((call.arguments as Map)['url'] as String);
+
+      return true;
+    });
+    final controller = TextEditingController(
+      text:
+          '[Documentation][docs] '
+          '<a href="https://example.com/html">HTML link</a>'
+          '\n\n[docs]: https://example.org/guide',
+    );
+    addTearDown(controller.dispose);
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        TestableApp(
+          child: Scaffold(
+            body: MarkdownPreviewField(
+              controller: controller,
+              titleKey: LocaleKeys.markdown_editor_preview_label,
+              editKey: LocaleKeys.common_edit,
+              emptyKey: LocaleKeys.markdown_editor_empty,
+              onEdit: () => fail('Unexpected edit'),
+            ),
+          ),
+        ),
+      );
+    });
+    final _ = await tester.pumpAndSettle();
+    await tapMarkdownLink(tester, 'Documentation');
+    final _ = await tester.pumpAndSettle();
+    expect(launchedUrls, isEmpty);
+    await tester.tap(find.text('Open link'));
+    final _ = await tester.pumpAndSettle();
+    expect(launchedUrls, ['https://example.org/guide']);
+    await tapMarkdownLink(tester, 'HTML link');
+    final _ = await tester.pumpAndSettle();
+    expect(launchedUrls, ['https://example.org/guide']);
+    await tester.tap(find.text('Open link'));
+    final _ = await tester.pumpAndSettle();
+    expect(launchedUrls, [
+      'https://example.org/guide',
+      'https://example.com/html',
+    ]);
+  });
+
+  testWidgets('renders a table as preview content is completed', (
+    tester,
+  ) async {
+    final controller = TextEditingController(text: '| Name | Value |\n| --- |');
+    addTearDown(controller.dispose);
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        TestableApp(
+          child: Scaffold(
+            body: MarkdownPreviewField(
+              controller: controller,
+              titleKey: LocaleKeys.markdown_editor_preview_label,
+              editKey: LocaleKeys.common_edit,
+              emptyKey: LocaleKeys.markdown_editor_empty,
+              onEdit: () => fail('Unexpected edit'),
+            ),
+          ),
+        ),
+      );
+    });
+    final _ = await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    controller.text = '| Name | Value |\n| --- | --- |\n| Alpha | Beta |';
+    final _ = await tester.pumpAndSettle();
+    final text = tester
+        .widgetList<RichText>(find.byType(RichText))
+        .map((richText) => richText.text.toPlainText())
+        .join(' ');
+    expect(text, contains('Alpha'));
+    expect(text, contains('Beta'));
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('preview renders unchecked and checked task items', (

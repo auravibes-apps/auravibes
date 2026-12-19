@@ -32,7 +32,7 @@ class const LocalWorkspaceAssetErasure(
 
   Future<bool> hasPendingCleanup(String workspaceId) async {
     if (await (credentialErasure?.hasPendingForWorkspace(workspaceId) ??
-        Future.value(false))) {
+        Future.syncValue(false))) {
       return true;
     }
 

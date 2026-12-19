@@ -1341,7 +1341,7 @@ Future<ConnectionTask<Socket>> _securePinnedSocketTask(
   try {
     final secureSocket = await _securePinnedSocket(socket, target, tlsTimeout);
 
-    return .fromSocket(.value(secureSocket), secureSocket.destroy);
+    return .fromSocket(.syncValue(secureSocket), secureSocket.destroy);
   } on Exception {
     socket.destroy();
 

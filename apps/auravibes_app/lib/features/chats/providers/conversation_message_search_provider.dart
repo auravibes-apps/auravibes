@@ -64,7 +64,7 @@ conversationMessageSearchPageProvider = FutureProvider.autoDispose
           .map((workspace) => workspace.id)
           .toSet();
       final localFuture = localWorkspaceIds.isEmpty
-          ? Future.value(const <search.ConversationMessageSearchResult>[])
+          ? Future.syncValue(const <search.ConversationMessageSearchResult>[])
           : ref
                 .read(messageRepositoryProvider)
                 .searchMessages(

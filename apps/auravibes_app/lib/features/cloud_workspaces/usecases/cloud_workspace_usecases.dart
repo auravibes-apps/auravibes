@@ -371,14 +371,14 @@ extension on CloudWorkspaceUseCases {
     int workspaceId,
   ) => detail.capabilities.canViewMembers
       ? _cloudRepository.listMembers(workspaceId)
-      : Future.value(const <CloudWorkspaceMemberSummary>[]);
+      : Future.syncValue(const <CloudWorkspaceMemberSummary>[]);
 
   Future<List<CloudWorkspaceInviteSummary>> _loadInvites(
     CloudWorkspaceDetail detail,
     int workspaceId,
   ) => detail.capabilities.canInviteMembers
       ? _cloudRepository.listWorkspaceInvites(workspaceId)
-      : Future.value(const <CloudWorkspaceInviteSummary>[]);
+      : Future.syncValue(const <CloudWorkspaceInviteSummary>[]);
 
   Future<void> _syncRenamedMirror(
     int workspaceId,

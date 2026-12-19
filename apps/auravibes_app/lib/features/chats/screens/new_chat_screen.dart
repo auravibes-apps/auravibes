@@ -293,11 +293,10 @@ class const _NewChatActions({
     if (workspaceId.isEmpty || !context.mounted) return;
 
     FocusManager.instance.primaryFocus?.unfocus();
-    unawaited(
-      showDialog<void>(
-        context: context,
-        builder: (context) => ToolsManagementModal(workspaceId: workspaceId),
-      ),
+
+    showDialog<void>(
+      context: context,
+      builder: (context) => ToolsManagementModal(workspaceId: workspaceId),
     );
   }
 

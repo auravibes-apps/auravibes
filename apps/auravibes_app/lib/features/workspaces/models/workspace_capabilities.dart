@@ -7,8 +7,6 @@ export 'workspace_mcp_transport.dart';
 
 final class const WorkspaceCapabilities({
   required final Set<String> modelProviderIds,
-  required final bool modelBrowserOAuth,
-  required final bool modelDeviceOAuth,
   required final Set<WorkspaceMcpTransport> mcpTransports,
   required final Set<WorkspaceMcpAuthentication> mcpAuthentication,
   required final bool nativeTools,
@@ -19,8 +17,6 @@ final class const WorkspaceCapabilities({
 }) {
   static const local = WorkspaceCapabilities(
     modelProviderIds: {'openai', 'openai-codex', 'openrouter', 'anthropic'},
-    modelBrowserOAuth: true,
-    modelDeviceOAuth: true,
     mcpTransports: {
       WorkspaceMcpTransport.streamableHttp,
       WorkspaceMcpTransport.sse,
@@ -38,12 +34,10 @@ final class const WorkspaceCapabilities({
     agentExecution: true,
   );
 
-  // Mirrors the implemented server provider, Codex OAuth, MCP, object, and
+  // Mirrors the implemented server provider, MCP, object, and
   // conversation contracts. Add capabilities only with matching enforcement.
   static const cloud = WorkspaceCapabilities(
     modelProviderIds: {'openai', 'openai-codex', 'openrouter', 'anthropic'},
-    modelBrowserOAuth: true,
-    modelDeviceOAuth: false,
     mcpTransports: {
       WorkspaceMcpTransport.streamableHttp,
       WorkspaceMcpTransport.sse,

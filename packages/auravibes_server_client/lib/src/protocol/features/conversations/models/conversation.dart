@@ -188,11 +188,11 @@ abstract class Conversation
     String? activeCompactionCheckpointId,
     DateTime? createdAt,
     DateTime? updatedAt,
-    DateTime? deletedAt,
+    DateTime? deletedAt = const _isc.$UndefinedDateTime(),
     String? forkSourceConversationId,
     String? forkSourceTitle,
     String? forkThroughMessageId,
-    DateTime? forkMaterializedAt,
+    DateTime? forkMaterializedAt = const _isc.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -353,11 +353,11 @@ class _ConversationImpl extends Conversation {
     Object? activeCompactionCheckpointId = _Undefined,
     DateTime? createdAt,
     DateTime? updatedAt,
-    Object? deletedAt = _Undefined,
+    DateTime? deletedAt = const _isc.$UndefinedDateTime(),
     Object? forkSourceConversationId = _Undefined,
     Object? forkSourceTitle = _Undefined,
     Object? forkThroughMessageId = _Undefined,
-    Object? forkMaterializedAt = _Undefined,
+    DateTime? forkMaterializedAt = const _isc.$UndefinedDateTime(),
   }) {
     return Conversation(
       id: id is int? ? id : this.id,
@@ -387,7 +387,9 @@ class _ConversationImpl extends Conversation {
           : this.activeCompactionCheckpointId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      deletedAt: deletedAt is DateTime? ? deletedAt : this.deletedAt,
+      deletedAt: deletedAt is _isc.UndefinedSentinel
+          ? this.deletedAt
+          : deletedAt,
       forkSourceConversationId: forkSourceConversationId is String?
           ? forkSourceConversationId
           : this.forkSourceConversationId,
@@ -397,9 +399,9 @@ class _ConversationImpl extends Conversation {
       forkThroughMessageId: forkThroughMessageId is String?
           ? forkThroughMessageId
           : this.forkThroughMessageId,
-      forkMaterializedAt: forkMaterializedAt is DateTime?
-          ? forkMaterializedAt
-          : this.forkMaterializedAt,
+      forkMaterializedAt: forkMaterializedAt is _isc.UndefinedSentinel
+          ? this.forkMaterializedAt
+          : forkMaterializedAt,
     );
   }
 }

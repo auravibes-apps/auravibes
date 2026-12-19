@@ -1,5 +1,6 @@
 // Required: Tests repeat finders and fixture lookups for clarity.
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:auravibes_app/data/database/drift/app_database.dart';
 import 'package:auravibes_app/data/repositories/conversation_labels_repository.dart';
@@ -1427,9 +1428,7 @@ void main() {
       expect(find.text('1 selected'), findsOneWidget);
     });
 
-    testWidgets('exports selected local conversations as one archive', (
-      tester,
-    ) async {
+    Future<void> testArchiveExport(WidgetTester tester, bool streaming) async {
       final database = AppDatabase(
         connection: DatabaseConnection(NativeDatabase.memory()),
       );
@@ -1481,7 +1480,7 @@ void main() {
           ],
         ),
       );
-      final fileService = _RecordingArchiveFileService();
+      final fileService = _RecordingArchiveFileService(streaming: streaming);
       final listRepository = _StubConversationRepository(
         conversationsStream: .value(conversations),
       );
@@ -1616,9 +1615,18 @@ void main() {
         same(archiveUsecase.preview),
       );
       expect(fileService.saveCalls, 2);
+      expect(fileService.streamCalls, streaming ? 2 : 0);
       expect(fileService.savedFileName, 'conversations.auravibes.json');
       expect(decoded.map((archive) => archive.title), ['Chat One', 'Chat Two']);
-    });
+    }
+
+    for (final streaming in [false, true]) {
+      testWidgets(
+        'exports selected local conversations as one archive '
+        '(streaming: $streaming)',
+        (tester) => testArchiveExport(tester, streaming),
+      );
+    }
 
     testWidgets('bulk pin reports failures and keeps failed chats selected', (
       tester,
@@ -2142,13 +2150,31 @@ class _PassthroughConversationLabelsRepository(super._database)
 }
 
 class _RecordingArchiveFileService extends ConversationArchiveFileService {
-  new();
+  new({this.streaming = false});
 
+  final bool streaming;
+  int streamCalls = 0;
   String? savedJson;
   String? offeredJson;
   String? savedFileName;
   bool saveResult = true;
   int saveCalls = 0;
+
+  @override
+  bool get supportsStreaming => streaming;
+
+  @override
+  Future<bool> saveArchiveStream(
+    Iterable<Uint8List> chunks, {
+    String fileName = 'conversation.auravibes.json',
+  }) {
+    streamCalls++;
+
+    return saveArchiveJson(
+      utf8.decode(chunks.expand((chunk) => chunk).toList()),
+      fileName: fileName,
+    );
+  }
 
   @override
   Future<bool> saveArchiveJson(
@@ -2209,6 +2235,25 @@ class _RecordingConversationArchiveUsecase extends ConversationArchiveUsecase {
         ),
     ]);
   }
+
+  @override
+  Future<Iterable<Uint8List>> exportConversationsChunks({
+    required String workspaceId,
+    required List<String> conversationIds,
+    required ConversationArchiveExportPreview expectedPreview,
+    bool includeAttachments = true,
+  }) async => [
+    Uint8List.fromList(
+      utf8.encode(
+        await exportConversations(
+          workspaceId: workspaceId,
+          conversationIds: conversationIds,
+          expectedPreview: expectedPreview,
+          includeAttachments: includeAttachments,
+        ),
+      ),
+    ),
+  ];
 }
 
 class _WorkspaceGateway extends Mock implements CloudWorkspaceStateGateway;

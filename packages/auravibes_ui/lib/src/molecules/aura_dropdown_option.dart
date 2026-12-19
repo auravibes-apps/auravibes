@@ -6,6 +6,8 @@ import 'package:auravibes_ui/src/atoms/aura_sized_box.dart';
 import 'package:auravibes_ui/src/atoms/aura_text.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
 import 'package:auravibes_ui/src/tokens/design_tokens.dart';
+// Retain Material; ponytail: Remove after UI decoupling.
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart';
 
 /// A customizable dropdown option component following the Aura design system.

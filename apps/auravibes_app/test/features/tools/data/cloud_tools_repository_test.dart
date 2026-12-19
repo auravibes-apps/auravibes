@@ -14,7 +14,7 @@ void main() {
     'maps cloud tools and excludes client-native tools without Drift',
     () async {
       final repository = CloudToolsRepository(
-        .value(
+        .syncValue(
           _gateway([
             _resource('mcp-tool', {
               'toolId': 'lookup',
@@ -65,7 +65,7 @@ void main() {
     'new cloud Connector tools remain disabled until explicitly granted',
     () async {
       final repository = CloudToolsRepository(
-        .value(
+        .syncValue(
           CloudWorkspaceStateGateway.forTesting(
             workspace: const CloudWorkspaceRef(
               localWorkspaceId: 'workspace',
@@ -227,7 +227,7 @@ void main() {
         );
       },
     );
-    final repository = CloudToolsRepository(.value(gateway));
+    final repository = CloudToolsRepository(.syncValue(gateway));
     final current = await repository.getMcpServerForEdit('mcp-1');
 
     expect(current?.revision, 9);

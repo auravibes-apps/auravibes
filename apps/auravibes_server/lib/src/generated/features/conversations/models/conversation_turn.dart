@@ -10,6 +10,8 @@
 // ignore_for_file: invalid_use_of_internal_member
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'dart:async' as _ida;
+
 import 'package:serverpod/serverpod.dart' as _is;
 
 abstract class ConversationTurn
@@ -134,8 +136,8 @@ abstract class ConversationTurn
     String? status,
     int? revision,
     int? acceptedSequence,
-    DateTime? cancellationRequestedAt,
-    DateTime? terminalAt,
+    DateTime? cancellationRequestedAt = const _is.$UndefinedDateTime(),
+    DateTime? terminalAt = const _is.$UndefinedDateTime(),
     DateTime? createdAt,
     DateTime? updatedAt,
   });
@@ -266,8 +268,8 @@ class _ConversationTurnImpl extends ConversationTurn {
     String? status,
     int? revision,
     int? acceptedSequence,
-    Object? cancellationRequestedAt = _Undefined,
-    Object? terminalAt = _Undefined,
+    DateTime? cancellationRequestedAt = const _is.$UndefinedDateTime(),
+    DateTime? terminalAt = const _is.$UndefinedDateTime(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -285,10 +287,12 @@ class _ConversationTurnImpl extends ConversationTurn {
       status: status ?? this.status,
       revision: revision ?? this.revision,
       acceptedSequence: acceptedSequence ?? this.acceptedSequence,
-      cancellationRequestedAt: cancellationRequestedAt is DateTime?
-          ? cancellationRequestedAt
-          : this.cancellationRequestedAt,
-      terminalAt: terminalAt is DateTime? ? terminalAt : this.terminalAt,
+      cancellationRequestedAt: cancellationRequestedAt is _is.UndefinedSentinel
+          ? this.cancellationRequestedAt
+          : cancellationRequestedAt,
+      terminalAt: terminalAt is _is.UndefinedSentinel
+          ? this.terminalAt
+          : terminalAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );
@@ -562,6 +566,69 @@ class ConversationTurnRepository {
       transaction: transaction,
       lockMode: lockMode,
       lockBehavior: lockBehavior,
+    );
+  }
+
+  /// Emits [ConversationTurn]s matching the given query parameters every time the
+  /// source tables are modified.
+  ///
+  /// Use [where] to specify which items to include in the return value.
+  /// If none is specified, all items will be returned.
+  ///
+  /// To specify the order of the items use [orderBy] or [orderByList]
+  /// when sorting by multiple columns.
+  ///
+  /// The maximum number of items can be set by [limit]. If no limit is set,
+  /// all items matching the query will be returned.
+  ///
+  /// [offset] defines how many items to skip, after which [limit] (or all)
+  /// items are read from the database.
+  ///
+  /// Use [throttle] to specify the minimum interval between queries. It can
+  /// also be set to `null`, in which case the stream will only be throttled
+  /// when its subscription is paused.
+  ///
+  /// Source tables are collected from the queried table, [where], [orderBy],
+  /// [orderByList], and the [include] graph. [alsoTriggerOnTables] is added
+  /// to that set. Pass [Table] instances such as `ConversationTurn.t`.
+  ///
+  /// Raw [Expression] SQL is not inspected. Tables referenced only in raw
+  /// SQL must be passed via [alsoTriggerOnTables].
+  ///
+  /// The stream always reads committed state and never joins an ambient
+  /// [Transaction]. Emissions for a write fire after that write commits.
+  ///
+  /// Currently only supported on SQLite. Calling this method on PostgreSQL
+  /// throws an [UnsupportedError].
+  ///
+  /// ```dart
+  /// var subscription = Persons.db.watch(
+  ///   session,
+  ///   where: (t) => t.lastName.equals('Jones'),
+  ///   orderBy: (t) => t.firstName,
+  ///   limit: 100,
+  /// ).listen((persons) {
+  ///   // Handle the latest matching rows.
+  /// });
+  /// ```
+  _ida.Stream<List<ConversationTurn>> watch(
+    _is.DatabaseSession session, {
+    _is.WhereExpressionBuilder<ConversationTurnTable>? where,
+    int? limit,
+    int? offset,
+    _is.OrderByBuilder<ConversationTurnTable>? orderBy,
+    _is.OrderByListBuilder<ConversationTurnTable>? orderByList,
+    Duration? throttle = const Duration(milliseconds: 30),
+    Iterable<_is.Table>? alsoTriggerOnTables,
+  }) {
+    return session.db.watch<ConversationTurn>(
+      where: where?.call(ConversationTurn.t),
+      orderBy: orderBy?.call(ConversationTurn.t),
+      orderByList: orderByList?.call(ConversationTurn.t),
+      limit: limit,
+      offset: offset,
+      throttle: throttle,
+      alsoTriggerOnTables: alsoTriggerOnTables,
     );
   }
 

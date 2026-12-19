@@ -10,12 +10,9 @@ class const CloudWorkspaceFolderRepository(
   @override
   Future<List<WorkspaceFolder>> list({String? parentId}) async {
     final folders = <WorkspaceFolder>[];
-    String? cursor;
-    do {
-      final page = await _page(cursor);
-      folders.addAll(_foldersInParent(page.resources, parentId));
-      cursor = page.nextResourceId;
-    } while (cursor != null);
+    await for (final resources in _FolderPages(_store).read()) {
+      folders.addAll(_foldersInParent(resources, parentId));
+    }
     folders.sort(_compareNames);
 
     return folders;
@@ -60,17 +57,6 @@ class const CloudWorkspaceFolderRepository(
   int _compareNames(WorkspaceFolder left, WorkspaceFolder right) =>
       left.name.compareTo(right.name);
 
-  Future<WorkspaceResourcePage> _page(String? cursor) async {
-    final request = WorkspaceResourcePageRequest(
-      resourceKind: .folder,
-      afterResourceId: cursor,
-      limit: 100,
-    );
-    final response = await _store.read(pages: [request]);
-
-    return response.pages.single;
-  }
-
   Iterable<WorkspaceFolder> _foldersInParent(
     List<WorkspaceResource> rows,
     String? parentId,
@@ -90,5 +76,28 @@ class const CloudWorkspaceFolderRepository(
       parentId: data['parentId'] as String?,
       canManage: data['canManageFolder'] == true,
     );
+  }
+}
+
+class const _FolderPages(final CloudWorkspaceResourceStore _store) {
+  Stream<List<WorkspaceResource>> read() async* {
+    final seen = <String>{};
+    String? cursor;
+    do {
+      final page = await _page(cursor);
+      cursor = page.nextResourceId;
+      if (cursor != null && !seen.add(cursor)) {
+        throw const WorkspaceFolderException();
+      }
+      yield page.resources;
+    } while (cursor != null);
+  }
+
+  Future<WorkspaceResourcePage> _page(String? cursor) async {
+    final response = await _store.read(
+      pages: [.new(resourceKind: .folder, afterResourceId: cursor, limit: 100)],
+    );
+
+    return response.pages.single;
   }
 }

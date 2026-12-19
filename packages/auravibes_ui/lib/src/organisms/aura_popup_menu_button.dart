@@ -1,5 +1,7 @@
 import 'package:auravibes_ui/src/atoms/aura_icon.dart';
 import 'package:auravibes_ui/src/organisms/aura_popup_menu_controller.dart';
+// Retain Material; ponytail: Remove after UI decoupling.
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart';
 
 /// Icon button that opens an [AuraPopupMenu].

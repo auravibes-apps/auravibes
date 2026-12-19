@@ -1422,6 +1422,52 @@ name: other
     },
   );
 
+  test('reports package progress during selected test runs', () async {
+    final root = await _runnerFixture();
+    addTearDown(() => root.delete(recursive: true));
+    final selection = SelectionResult(
+      mode: .affected,
+      packages: {
+        'packages/core': ['test/features/example_test.dart'],
+      },
+      reason: 'test',
+    );
+    final progress = <String>[];
+    final code = await runSelectedTests(
+      selection,
+      rootPath: root.path,
+      launcher:
+          ({
+            required executable,
+            required arguments,
+            required workingDirectory,
+          }) async {
+            await Future<void>.delayed(const Duration(milliseconds: 30));
+
+            return 0;
+          },
+      onProgress: progress.add,
+      progressInterval: const Duration(milliseconds: 5),
+    );
+
+    expect(code, 0);
+    expect(progress.firstOrNull, 'Starting tests for packages/core (1/1).');
+    expect(
+      progress,
+      contains(
+        startsWith('Tests still running for packages/core (1/1); elapsed '),
+      ),
+    );
+    expect(
+      progress.last,
+      matches(
+        RegExp(
+          r'^Finished tests for packages/core \(1/1\); elapsed .+; exit code 0\.$',
+        ),
+      ),
+    );
+  });
+
   test('Serverpod runner limits paths to supported subtrees', () async {
     final root = await _runnerFixture(serverpod: true);
     addTearDown(() => root.delete(recursive: true));

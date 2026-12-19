@@ -103,7 +103,7 @@ abstract class WorkspaceEvent
     String? resourceId,
     String? payloadJson,
     DateTime? createdAt,
-    DateTime? publishedAt,
+    DateTime? publishedAt = const _isc.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -191,7 +191,7 @@ class _WorkspaceEventImpl extends WorkspaceEvent {
     Object? resourceId = _Undefined,
     Object? payloadJson = _Undefined,
     DateTime? createdAt,
-    Object? publishedAt = _Undefined,
+    DateTime? publishedAt = const _isc.$UndefinedDateTime(),
   }) {
     return WorkspaceEvent(
       id: id is int? ? id : this.id,
@@ -204,7 +204,9 @@ class _WorkspaceEventImpl extends WorkspaceEvent {
       resourceId: resourceId is String? ? resourceId : this.resourceId,
       payloadJson: payloadJson is String? ? payloadJson : this.payloadJson,
       createdAt: createdAt ?? this.createdAt,
-      publishedAt: publishedAt is DateTime? ? publishedAt : this.publishedAt,
+      publishedAt: publishedAt is _isc.UndefinedSentinel
+          ? this.publishedAt
+          : publishedAt,
     );
   }
 }

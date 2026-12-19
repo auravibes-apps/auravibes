@@ -701,15 +701,13 @@ void _showBackgroundWorkList({
   required String workspaceId,
   required String conversationId,
 }) {
-  unawaited(
-    showModalBottomSheet<void>(
-      context: context,
-      builder: (_) => _BackgroundWorkListSheet(
-        workspaceId: workspaceId,
-        conversationId: conversationId,
-      ),
-      isScrollControlled: true,
-      useSafeArea: true,
+  showModalBottomSheet<void>(
+    context: context,
+    builder: (_) => _BackgroundWorkListSheet(
+      workspaceId: workspaceId,
+      conversationId: conversationId,
     ),
+    isScrollControlled: true,
+    useSafeArea: true,
   );
 }

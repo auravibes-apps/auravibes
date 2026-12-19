@@ -11,6 +11,7 @@ import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/main/main_locale.dart';
 import 'package:auravibes_app/providers/router_providers.dart';
 import 'package:auravibes_app/services/app_logging.dart';
+import 'package:auravibes_app/services/marionette/marionette_aura_ui_support.dart';
 import 'package:auravibes_app/services/marionette/marionette_chat_smoke_fixture.dart';
 import 'package:auravibes_app/services/marionette/marionette_chat_smoke_provider_overrides.dart';
 import 'package:auravibes_app/services/marionette/marionette_extensions.dart';
@@ -24,8 +25,7 @@ import 'package:flutter/foundation.dart' show debugPrint, kDebugMode, kIsWeb;
 import 'package:flutter/services.dart'
     show SystemChrome, SystemUiOverlayStyle, appFlavor;
 import 'package:flutter_driver/driver_extension.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'
-    as sdk_localizations;
+import 'package:flutter_localizations/flutter_localizations.dart' as sdk;
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:image_picker_android/image_picker_android.dart';
@@ -122,7 +122,7 @@ String _initializeMarionette() {
   final logCollector = PrintLogCollector();
   _marionetteLogCollector = logCollector;
   final _ = MarionetteBinding.ensureInitialized(
-    .new(logCollector: logCollector),
+    MarionetteAuraUiSupport.createConfiguration(logCollector: logCollector),
   );
   _registerMarionetteInstanceExtension(instanceId);
   debugPrint('AURAVIBES_MARIONETTE_INSTANCE_ID=$instanceId');
@@ -525,7 +525,9 @@ _appLocalization(BuildContext context) {
     locale: context.locale,
     delegates: [
       ...GlobalMaterialLocalizations.delegates,
-      sdk_localizations.GlobalMaterialLocalizations.delegate,
+      GlobalMaterialLocalizations.delegate,
+      // ignore: deprecated_member_use - Legacy Flutter widgets require this delegate.
+      sdk.GlobalMaterialLocalizations.delegate,
       ...context.localizationDelegates,
     ],
     locales: context.supportedLocales,

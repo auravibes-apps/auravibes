@@ -34,7 +34,8 @@ class const AttachmentFileStoreWeb({
     }
   }
 
-  Future<String> persistDraftFile(String localPath) => Future.value(localPath);
+  Future<String> persistDraftFile(String localPath) =>
+      Future.syncValue(localPath);
 
   Future<void> deleteFile(String _) => Future.value();
   Future<web.FileSystemFileHandle> _file(

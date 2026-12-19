@@ -262,7 +262,7 @@ class CiSummaryTest(unittest.TestCase):
             "\n  platform-builds:", 1
         )[0]
         self.assertIn("run_ci_selector_checks == 'true'", selector_lane)
-        self.assertIn("uses: $/.github/actions/setup-workspace", selector_lane)
+        self.assertIn("uses: ./.github/actions/setup-workspace", selector_lane)
         analysis_step = selector_lane.split(
             "      - name: Analyze changed test selector\n", 1
         )[1].split("\n      - name: Test changed test selector", 1)[0]
@@ -284,7 +284,7 @@ class CiSummaryTest(unittest.TestCase):
         )
         block = workflow.split("      - name: Determine changed platforms\n", 1)[1]
         script = block.split("        run: |\n", 1)[1].split(
-            "\n      - name: Resolve dependencies before validation fan-out", 1
+            "\n  dependency-preflight:", 1
         )[0]
         script = "\n".join(line[10:] for line in script.splitlines())
         all_platforms = '["android","ios","macos","linux","windows","web"]'

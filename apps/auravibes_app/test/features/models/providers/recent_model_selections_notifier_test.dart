@@ -111,7 +111,7 @@ void main() {
         readState: (_) => throw UnimplementedError(),
         subscribe: (_) => const Stream.empty(),
       ),
-      listRecentSelections: (_) => Future.value(['cloud-1']),
+      listRecentSelections: (_) => Future.syncValue(['cloud-1']),
       recordRecentSelection: (request) {
         recorded = request.selectionId;
 

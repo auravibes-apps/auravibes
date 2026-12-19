@@ -134,7 +134,7 @@ void main() {
           throw ObjectException(code: .scanInfected);
         }
 
-        return Future.value(
+        return Future.syncValue(
           ObjectResult(
             objectId: objectId,
             workspaceId: 7,
@@ -196,7 +196,7 @@ void main() {
       beginUpload: (_) => throw UnimplementedError(),
       uploadBytes: (_, _) => throw UnimplementedError(),
       completeUpload: ({required objectId}) => throw UnimplementedError(),
-      getDownload: ({required objectId}) => Future.value(
+      getDownload: ({required objectId}) => Future.syncValue(
         GetDownloadResult(
           downloadUrl: 'http://unsafe.example/object',
           expiresAt: .utc(2026),

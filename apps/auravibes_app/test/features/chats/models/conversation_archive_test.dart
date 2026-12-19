@@ -11,6 +11,148 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('ConversationArchiveCodec', () {
+    test(
+      'streamed archives match the buffered JSON for singles and bundles',
+      () {
+        final archive = ConversationArchive(
+          title: 'Quotes " and emoji ${String.fromCharCode(0x1f30d)}',
+          createdAt: .utc(2026),
+          updatedAt: .utc(2026),
+          messages: [
+            ConversationArchiveMessage(
+              content: 'Line\nwith Unicode: caf${String.fromCharCode(0xe9)}',
+              messageType: .text,
+              isUser: true,
+              status: .sent,
+              createdAt: .utc(2026),
+              metadata: const ConversationArchiveMetadata(),
+              attachments: const [],
+            ),
+          ],
+        );
+        expect(
+          utf8.decode(
+            ConversationArchiveCodec.encodeChunks(archive)
+                .expand((e) => e)
+                .toList(),
+          ),
+          ConversationArchiveCodec.encode(archive),
+        );
+        expect(
+          utf8.decode(
+            ConversationArchiveCodec.encodeManyChunks([archive, archive])
+                .expand((e) => e)
+                .toList(),
+          ),
+          ConversationArchiveCodec.encodeMany([archive, archive]),
+        );
+      },
+    );
+
+    test('streaming rejects oversized archives before returning chunks', () {
+      final message = ConversationArchiveMessage(
+        content: 'a' * 950000,
+        messageType: .text,
+        isUser: true,
+        status: .sent,
+        createdAt: .utc(2026),
+        metadata: const ConversationArchiveMetadata(),
+        attachments: const [],
+      );
+      final archive = ConversationArchive(
+        title: 'Large',
+        createdAt: .utc(2026),
+        updatedAt: .utc(2026),
+        messages: .filled(9, message),
+      );
+      expect(
+        () => ConversationArchiveCodec.encodeChunks(archive),
+        throwsA(isA<MalformedConversationArchiveException>()),
+      );
+    });
+
+    test(
+      'streaming accepts the exact byte limit and rejects one byte more',
+      () {
+        final time = DateTime.utc(2026);
+        final message = ConversationArchiveMessage(
+          content: 'a' * 930000,
+          messageType: .text,
+          isUser: true,
+          status: .sent,
+          createdAt: time,
+          metadata: const ConversationArchiveMetadata(),
+          attachments: const [],
+        );
+        final base = ConversationArchive(
+          title: 'Boundary',
+          createdAt: time,
+          updatedAt: time,
+          messages: .filled(9, message),
+        );
+        final baseLength = utf8
+            .encode(ConversationArchiveCodec.encode(base))
+            .length;
+        final padding = ConversationArchiveCodec.maxArchiveBytes - baseLength;
+        expect(padding, greaterThan(0));
+        final messages = <ConversationArchiveMessage>[...base.messages]
+          ..last = message.copyWith(
+            content: '${message.content}${'b' * padding}',
+          );
+        final exact = base.copyWith(messages: messages);
+        expect(
+          ConversationArchiveCodec.encodeChunks(exact)
+              .fold<int>(0, (sum, chunk) => sum + chunk.length),
+          ConversationArchiveCodec.maxArchiveBytes,
+        );
+        messages.last = message.copyWith(
+          content: '${message.content}${'b' * (padding + 1)}',
+        );
+        expect(
+          () => ConversationArchiveCodec.encodeChunks(
+            base.copyWith(messages: messages),
+          ),
+          throwsA(isA<MalformedConversationArchiveException>()),
+        );
+      },
+    );
+
+    test(
+      'streaming bounds chunks for attachments and split surrogate pairs',
+      () {
+        final archive = ConversationArchive(
+          title: 'a' * 8191 + .fromCharCode(0x1f30d),
+          createdAt: .utc(2026),
+          updatedAt: .utc(2026),
+          messages: [
+            ConversationArchiveMessage(
+              content: 'Document',
+              messageType: .text,
+              isUser: true,
+              status: .sent,
+              createdAt: .utc(2026),
+              metadata: const ConversationArchiveMetadata(),
+              attachments: [
+                ConversationArchiveAttachment(
+                  fileName: 'file.pdf',
+                  displayName: 'file.pdf',
+                  mimeType: 'application/pdf',
+                  modality: .file,
+                  bytes: .new(1024 * 1024),
+                ),
+              ],
+            ),
+          ],
+        );
+        final chunks = ConversationArchiveCodec.encodeChunks(archive).toList();
+        expect(chunks.length, greaterThan(1));
+        expect(chunks.every((chunk) => chunk.length <= 64 * 1024), isTrue);
+        expect(
+          utf8.decode(chunks.expand((chunk) => chunk).toList()),
+          ConversationArchiveCodec.encode(archive),
+        );
+      },
+    );
     test('mode round-trips and reads legacy or unknown values safely', () {
       final archive = ConversationArchive(
         title: 'Mode',
@@ -590,12 +732,7 @@ void main() {
         isUser: true,
         status: .sent,
         createdAt: createdAt,
-        metadata: const .new(
-          toolCalls: [],
-          a2uiMessages: [],
-          isCompactionSummary: false,
-          compactedMessageIndexes: [],
-        ),
+        metadata: const .new(),
         attachments: [],
       );
       final first = ConversationArchive(
@@ -819,6 +956,79 @@ void main() {
         () => ConversationArchiveCodec.encodeMany([archive]),
         throwsA(isA<MalformedConversationArchiveException>()),
       );
+      expect(
+        () => ConversationArchiveCodec.encodeChunks(archive),
+        throwsA(isA<MalformedConversationArchiveException>()),
+      );
+      expect(
+        () => ConversationArchiveCodec.encodeManyChunks([archive]),
+        throwsA(isA<MalformedConversationArchiveException>()),
+      );
+    });
+
+    test('stream and buffered depth limits agree at the boundary', () {
+      ConversationArchive archiveAtDepth(int depth) {
+        var schema = <String, Object?>{};
+        for (var index = 0; index < depth; index++) {
+          schema = {'nested': schema};
+        }
+
+        final time = DateTime.utc(2026);
+
+        return ConversationArchive(
+          title: 'Depth',
+          createdAt: time,
+          updatedAt: time,
+          messages: const [],
+          agentContext: .new(
+            isComplete: true,
+            entriesInput: [
+              ConversationArchiveAgentContextEntry(
+                afterMessageIndex: null,
+                createdAt: time,
+                updateJson: jsonEncode({
+                  'version': 1,
+                  'toolsAdded': [
+                    {
+                      'name': 'tool',
+                      'description': 'Depth',
+                      'inputJsonSchema': schema,
+                      'requiresCredential': false,
+                    },
+                  ],
+                  'toolsRemoved': <String>[],
+                }),
+              ),
+            ],
+            toolSelectionsInput: const [],
+          ),
+        );
+      }
+
+      var sawAllowed = false;
+      var sawRejected = false;
+      for (var depth = 15; depth <= 32; depth++) {
+        final archive = archiveAtDepth(depth);
+        String? buffered;
+        try {
+          buffered = ConversationArchiveCodec.encode(archive);
+        } on MalformedConversationArchiveException {
+          buffered = null;
+        }
+        if (buffered == null) {
+          sawRejected = true;
+          expect(
+            () => ConversationArchiveCodec.encodeChunks(archive),
+            throwsA(isA<MalformedConversationArchiveException>()),
+          );
+        } else {
+          sawAllowed = true;
+          final streamed = ConversationArchiveCodec.encodeChunks(archive);
+          expect(utf8.decode(streamed.expand((e) => e).toList()), buffered);
+        }
+      }
+      expect(sawAllowed, isTrue);
+      expect(sawRejected, isTrue);
     });
   });
 }

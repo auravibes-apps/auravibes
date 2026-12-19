@@ -668,9 +668,14 @@ http.StreamedResponse _error(
 
 void _expectRequest(ProviderAdapterCase adapter, ProviderFaultRequest request) {
   expect(request.method, 'POST');
-  expect(request.url.host, 'provider.invalid');
+  expect(
+    request.url.host,
+    adapter.path == ProviderPluginPath.codex
+        ? 'api.openai.com'
+        : 'provider.invalid',
+  );
   expect(request.url.path, switch (adapter.path) {
-    .codex => '/responses',
+    .codex => '/v1/responses',
     .anthropic => '/v1/messages',
     _ => '/v1/chat/completions',
   });

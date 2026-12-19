@@ -1043,7 +1043,7 @@ extension _McpPreparationOperations on McpConnectionNotifier {
           onOAuthDeviceCode: onOAuthDeviceCode,
           isOAuthCancelled: isOAuthCancelled,
         )
-      : Future.value(server);
+      : Future.syncValue(server);
 
   Future<_McpCloudVerification> _verifyCloudMcpForm(
     _McpPrepareRequest request,

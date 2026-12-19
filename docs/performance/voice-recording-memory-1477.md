@@ -32,6 +32,14 @@ PCM bytes. WAV adds 44 bytes. These sizes are calculations, not measurements.
 
 ## Reproduction
 
+The current workflow checks out the candidate twice and substitutes only the
+recorder service from the immutable baseline in the comparison checkout. Both
+workers therefore use the candidate's source, dependencies, Flutter SDK and
+probe, except for that service. Evidence records both service revisions and
+hashes, probe hashes and lockfile hashes. This hybrid comparison measures the
+service change under the updated environment; it is distinct from the historical
+full-checkout baseline described below.
+
 The scoped `Voice recording memory evidence` workflow runs on the issue PR.
 The baseline is immutable commit `f00fc7b9159cc35713db498ad319200a5ed4052e`.
 The candidate is the immutable PR head SHA. Both execute sequentially on one

@@ -133,7 +133,7 @@ extension _OAuthCredentialAuthentication on OAuthCredentialService {
     String serviceConnectionId, {
     required bool refresh,
   }) => switch (row.authenticationType) {
-    .none => Future.value(const McpAuthenticationType.none()),
+    .none => Future.syncValue(const McpAuthenticationType.none()),
     .apiKey => _headerAuthentication(row.id),
     .bearerToken => _bearerAuthentication(row.id),
     .oauth2 => _oauthAuthentication(row, serviceConnectionId, refresh: refresh),

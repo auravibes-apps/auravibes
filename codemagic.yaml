@@ -30,7 +30,7 @@ scripts:
     name: Bootstrap Monorepo
     script: |
       echo "Bootstrapping monorepo packages..."
-      melos bootstrap --verbose
+      melos bootstrap --verbose --enforce-lockfile
 
   - &script_generate_code
     name: Generate
@@ -122,7 +122,6 @@ workflows:
       cache_paths:
         - ~/.pub-cache
         - $FLUTTER_ROOT/.pub-cache
-        - ~/.pub-cache/hosted
 
     scripts:
       - *script_verify_release_commit

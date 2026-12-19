@@ -218,7 +218,7 @@ mixin _BrowserWebViewControllerLifecycle on _BrowserWebViewAdapterBase {
   }) {
     final key = _keyFor(sessionId, tabId);
     final existing = _controllers[key];
-    if (existing != null) return Future.value(existing);
+    if (existing != null) return Future.syncValue(existing);
 
     final pending = _pendingControllers.putIfAbsent(
       key,

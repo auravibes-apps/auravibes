@@ -1,9 +1,12 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:auravibes_app/features/workspaces/models/workspace_csv_input.dart';
 import 'package:file_picker/file_picker.dart';
 
 class const WorkspaceCsvFileService() {
+  bool get supportsStreaming => FilePicker.supportsSaveFileFromStream;
+
   Future<String?> pick() async {
     final file = await FilePicker.pickFile(
       type: .custom,
@@ -19,6 +22,17 @@ class const WorkspaceCsvFileService() {
       fileName: 'table.csv',
       mimeType: 'text/csv',
       bytes: .fromList(utf8.encode(csv)),
+      allowedExtensions: const ['csv'],
+    );
+
+    return result != null;
+  }
+
+  Future<bool> saveStream(Stream<String> csv) async {
+    final result = await FilePicker.saveFileFromStream(
+      fileName: 'table.csv',
+      mimeType: 'text/csv',
+      data: csv.map((chunk) => Uint8List.fromList(utf8.encode(chunk))),
     );
 
     return result != null;

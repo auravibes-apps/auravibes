@@ -234,5 +234,5 @@ class _FixedWorkspaceToolsNotifier(final List<WorkspaceToolEntity> tools)
     extends WorkspaceToolsNotifier {
   @override
   Future<List<WorkspaceToolEntity>> build(String workspaceId) =>
-      Future.value(tools);
+      Future.syncValue(tools);
 }

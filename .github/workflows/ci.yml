@@ -288,6 +288,7 @@ jobs:
           python3 tool/classify_ci_changes_test.py
           python3 tool/ci_summary_test.py
           python3 tool/sonar_workflow_test.py
+          python3 tool/sync_object_gateway_schema_test.py
           python3 tool/plan_test_shards_test.py
           python3 tool/validation_lease_test.py
           python3 tool/validation_evidence_test.py
@@ -311,6 +312,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
 
       - name: Audit localization
         working-directory: apps/auravibes_app
@@ -328,6 +331,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
 
       - name: Check unused files
         run: melos run unused:files --no-select
@@ -616,9 +621,18 @@ jobs:
           printf 'run_generated_checks=%s\n' "$run_generated_checks" >> "$GITHUB_OUTPUT"
           printf 'run_dependency_preflight=%s\n' "$run_dependency_preflight" >> "$GITHUB_OUTPUT"
 
-      - name: Resolve dependencies before validation fan-out
-        if: ${{ steps.platforms.outputs.run_dependency_preflight == 'true' }}
-        uses: ./.github/actions/setup-workspace
+  dependency-preflight:
+    name: dependency preflight
+    needs: change
+    if: ${{ needs.change.outputs.run_dependency_preflight == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
 
   renovate-validation:
     name: validate Renovate configuration
@@ -634,9 +648,9 @@ jobs:
           persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26.13.1
+          node-version: 26.15.1
 
       - name: Validate Renovate configuration
         run: npx --yes --package renovate@44.149.0 -- renovate-config-validator --strict
@@ -663,10 +677,11 @@ jobs:
           python3 tool/classify_ci_changes_test.py
           python3 tool/ci_summary_test.py
           python3 tool/sonar_workflow_test.py
+          python3 tool/sync_object_gateway_schema_test.py
 
       - name: Set up Flutter workspace for selector checks
         if: ${{ needs.change.outputs.run_ci_selector_checks == 'true' }}
-        uses: $/.github/actions/setup-workspace
+        uses: ./.github/actions/setup-workspace
 
       - name: Analyze changed test selector
         if: ${{ needs.change.outputs.run_ci_selector_checks == 'true' }}
@@ -723,6 +738,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
 
       - name: Determine test plan
         id: plan
@@ -862,8 +879,30 @@ jobs:
           path: .ux-current-main
           persist-credentials: false
 
-      - name: Capture current-main workspace File baseline
+      - name: Read baseline Flutter version
+        id: workspace_capacity_baseline_flutter
         if: ${{ always() && github.event_name == 'pull_request' && matrix.package == 'apps/auravibes_app' && matrix.shardIndex == 0 && steps.workspace_capacity_baseline_checkout.outcome == 'success' }}
+        shell: bash
+        run: |
+          version="$(python3 -c 'import json; print(json.load(open(".ux-current-main/.fvmrc"))["flutter"])')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$version" =~ (\.pre$|\.dev\.|-beta\.) ]]; then
+            echo "channel=beta" >> "$GITHUB_OUTPUT"
+          else
+            echo "channel=stable" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install baseline Flutter
+        id: workspace_capacity_baseline_flutter_setup
+        if: ${{ always() && steps.workspace_capacity_baseline_flutter.outcome == 'success' }}
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: ${{ steps.workspace_capacity_baseline_flutter.outputs.version }}
+          channel: ${{ steps.workspace_capacity_baseline_flutter.outputs.channel }}
+          cache: true
+
+      - name: Capture current-main workspace File baseline
+        if: ${{ always() && github.event_name == 'pull_request' && matrix.package == 'apps/auravibes_app' && matrix.shardIndex == 0 && steps.workspace_capacity_baseline_checkout.outcome == 'success' && steps.workspace_capacity_baseline_flutter_setup.outcome == 'success' }}
         working-directory: .ux-current-main
         shell: bash
         env:
@@ -1128,7 +1167,7 @@ jobs:
 
       - name: SonarCloud Scan
         if: ${{ steps.check-sonar-token.outputs.token_available == 'true' }}
-        uses: SonarSource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4 # v8.5.0
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
@@ -1174,7 +1213,7 @@ jobs:
           java-version: '25'
 
       - name: SonarCloud Scan
-        uses: SonarSource/sonarqube-scan-action@59202af334b4ba7b5db01b701b8e79f8b3bef0f4 # v8.5.0
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
@@ -1566,7 +1605,7 @@ jobs:
   ci-success:
     name: ci success
     if: ${{ always() }}
-    needs: [change, format, analysis, localization-audit, code-health, integrity, ci-routing-tests, test-plan, test, responsive-shell-goldens, coverage, sonar-without-coverage, platform-builds, server-compose, server-integration, renovate-validation]
+    needs: [change, dependency-preflight, format, analysis, localization-audit, code-health, integrity, ci-routing-tests, test-plan, test, responsive-shell-goldens, coverage, sonar-without-coverage, platform-builds, server-compose, server-integration, renovate-validation]
     runs-on: ubuntu-latest
     steps:
       - name: Fail for failed required checks

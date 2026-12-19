@@ -82,3 +82,17 @@ grep -qx 'existing trusted wasm' "$WASM_OUT" || {
   exit 1
 }
 printf 'PASS checksum mismatch fails and preserves existing WASM\n'
+
+cat > "$WORKSPACE/pubspec.lock" <<'LOCK'
+packages:
+  sqlite3:
+    version: "3.9.3"
+LOCK
+if output=$(cd "$WORKSPACE" && env -u SQLITE3_VER PATH="$FAKE_BIN:/usr/bin:/bin" \
+  TEST_TMP="$TMP_DIR" "$SCRIPT_UNDER_TEST" --release 2>&1); then
+  printf 'Untrusted downloaded WASM unexpectedly succeeded\n' >&2
+  exit 1
+fi
+assert_contains "$output" 'Downloading sqlite3.wasm for sqlite3 3.9.3'
+assert_contains "$output" 'checksum mismatch'
+printf 'PASS lockfile determines the SQLite version\n'

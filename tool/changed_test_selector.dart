@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -586,6 +587,8 @@ Future<int> runSelectedTests(
   required String rootPath,
   ProcessLauncher? launcher,
   void Function(String message)? onDiagnostic,
+  void Function(String message)? onProgress,
+  Duration progressInterval = const Duration(minutes: 1),
   PlannedCommandListener? onPlannedCommand,
   bool dryRun = false,
   String? packageRoot,
@@ -598,6 +601,13 @@ Future<int> runSelectedTests(
   if (selection.mode == SelectionMode.none) return 0;
   final reportDiagnostic = onDiagnostic ?? (message) => stderr.writeln(message);
   try {
+    if (onProgress != null && progressInterval.inMicroseconds <= 0) {
+      throw ArgumentError.value(
+        progressInterval,
+        'progressInterval',
+        'Must be greater than zero',
+      );
+    }
     final groups = await _testGroups(selection, rootPath: rootPath);
     var selectedGroups = packageRoot == null
         ? groups
@@ -632,9 +642,12 @@ Future<int> runSelectedTests(
     final launch = launcher ?? _launchProcess;
     var firstFailure = 0;
     for (var index = 0; index < selectedGroups.length; index += 2) {
-      final batch = selectedGroups.skip(index).take(2);
+      final batch = selectedGroups.skip(index).take(2).toList();
       final results = await Future.wait(
         batch.map((group) async {
+          final groupIndex = selectedGroups.indexOf(group) + 1;
+          final progressLabel =
+              '${group.package.relativeRoot} ($groupIndex/${selectedGroups.length})';
           final command = _command(
             group,
             rootPath: rootPath,
@@ -679,11 +692,27 @@ Future<int> runSelectedTests(
 
             return 0;
           }
+          final stopwatch = Stopwatch()..start();
+          Timer? progressTimer;
+          if (onProgress != null) {
+            onProgress('Starting tests for $progressLabel.');
+            progressTimer = Timer.periodic(progressInterval, (_) {
+              onProgress(
+                'Tests still running for $progressLabel; elapsed '
+                '${_formatElapsed(stopwatch.elapsed)}.',
+              );
+            });
+          }
           try {
             final testExitCode = await launch(
               executable: command.executable,
               arguments: command.arguments,
               workingDirectory: group.package.absoluteRoot,
+            );
+            progressTimer?.cancel();
+            onProgress?.call(
+              'Finished tests for $progressLabel; elapsed '
+              '${_formatElapsed(stopwatch.elapsed)}; exit code $testExitCode.',
             );
             if (testExitCode != 0 || !coverage) return testExitCode;
 
@@ -702,6 +731,10 @@ Future<int> runSelectedTests(
               workingDirectory: group.package.absoluteRoot,
             );
           } on Object catch (error, stackTrace) {
+            onProgress?.call(
+              'Test command failed for $progressLabel; elapsed '
+              '${_formatElapsed(stopwatch.elapsed)}.',
+            );
             reportDiagnostic(
               'changed-test-selector: launch failed '
               '${_commandDiagnostic(group, activeCommand)} error=$error\n'
@@ -709,6 +742,8 @@ Future<int> runSelectedTests(
             );
 
             return 1;
+          } finally {
+            progressTimer?.cancel();
           }
         }),
       );
@@ -723,6 +758,18 @@ Future<int> runSelectedTests(
 
     return 2;
   }
+}
+
+String _formatElapsed(Duration elapsed) {
+  final totalSeconds = elapsed.inSeconds;
+  final hours = totalSeconds ~/ 3600;
+  final minutes = (totalSeconds % 3600) ~/ 60;
+  final seconds = totalSeconds % 60;
+  final secondsLabel = seconds.toString().padLeft(2, '0');
+  if (hours > 0) return '${hours}h ${minutes}m ${secondsLabel}s';
+  if (minutes > 0) return '${minutes}m ${secondsLabel}s';
+
+  return '${totalSeconds}s';
 }
 
 Future<List<String>> _validateSelectedPaths(

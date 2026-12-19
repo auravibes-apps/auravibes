@@ -14,9 +14,13 @@ class const WorkspaceCsvUsecase(final WorkspaceCsvRepository _repository) {
   }
 
   Future<bool> exportFile(String tableId) async {
-    final source = await ExportWorkspaceCsvUsecase(_repository)(tableId);
+    const fileService = WorkspaceCsvFileService();
+    final export = ExportWorkspaceCsvUsecase(_repository);
+    if (fileService.supportsStreaming) {
+      return await fileService.saveStream(export.stream(tableId));
+    }
 
-    return await const WorkspaceCsvFileService().save(source);
+    return await fileService.save(await export(tableId));
   }
 
   WorkspaceCsvInput read(String source) =>

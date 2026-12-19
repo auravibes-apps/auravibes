@@ -31,7 +31,7 @@ void main() {
     expect(await pending, isNotNull);
     await container.pump();
     expect(
-      container.exists(workspaceRecordQueryUsecaseProvider('one')),
+      container.read(workspaceRecordQueryUsecaseProvider('one').exists),
       isFalse,
     );
   });

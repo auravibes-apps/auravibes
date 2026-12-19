@@ -97,7 +97,7 @@ extension MessageDaoConversationOperations on MessageDao {
   }) {
     final normalizedQuery = query.trim();
     if (normalizedQuery.isEmpty || workspaceIds.isEmpty) {
-      return Future.value([]);
+      return Future.syncValue([]);
     }
 
     return _searchMessageRows(normalizedQuery, workspaceIds, limit, offset);

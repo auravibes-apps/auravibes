@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:auravibes_app/data/database/drift/app_database.dart';
 import 'package:auravibes_app/data/repositories/local_workspace_csv_repository.dart';
@@ -11,9 +12,26 @@ import 'package:auravibes_app/features/workspaces/usecases/export_workspace_csv_
 import 'package:auravibes_app/features/workspaces/usecases/workspace_csv_usecase.dart';
 import 'package:csv/csv.dart';
 import 'package:drift/native.dart';
+import 'package:file_picker/file_picker.dart' as fp;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('exports identical CSV with streaming and buffered pickers', () async {
+    final original = fp.FilePickerPlatform.instance;
+    addTearDown(() => fp.FilePickerPlatform.instance = original);
+    const csv = WorkspaceCsvUsecase(_RestrictedExport());
+    final streamed = _CsvSavePicker(streaming: true);
+    fp.FilePickerPlatform.instance = streamed;
+    expect(await csv.exportFile('source'), isTrue);
+    final buffered = _CsvSavePicker(streaming: false);
+    fp.FilePickerPlatform.instance = buffered;
+    expect(await csv.exportFile('source'), isTrue);
+    expect(streamed.usedStream, isTrue);
+    expect(buffered.usedStream, isFalse);
+    expect(utf8.decode(streamed.bytes), utf8.decode(buffered.bytes));
+    expect(utf8.decode(streamed.bytes), contains('Owned title'));
+  });
+
   test(
     'CSV preview maps columns without writes, then commits all records',
     () async {
@@ -209,6 +227,10 @@ void main() {
     expect(records.single.values['link'], linked.id);
     final exported = await ExportWorkspaceCsvUsecase(repository)(table.id);
     final decoded = Csv().decode(exported);
+    final streamed = await ExportWorkspaceCsvUsecase(repository)
+        .stream(table.id)
+        .join();
+    expect(streamed, Csv().encode(decoded));
     expect(decoded.last, contains(linked.id));
     expect(decoded.last, contains('Linked'));
     expect(decoded.last, contains(jsonEncode('=SUM(1,2)')));
@@ -336,6 +358,51 @@ void main() {
       ),
     );
   });
+}
+
+class _CsvSavePicker({required final bool streaming})
+    extends fp.FilePickerPlatform {
+  final bytes = <int>[];
+  bool usedStream = false;
+
+  @override
+  bool get supportsSaveFileFromStream => streaming;
+
+  @override
+  Future<Uri?> saveFile({
+    required String fileName,
+    required Uint8List bytes,
+    required String mimeType,
+    List<String>? allowedExtensions,
+    String? dialogTitle,
+    String? initialDirectory,
+    void Function(fp.FilePickerStatus)? onFileSaving,
+    fp.WindowsOptions windowsOptions = const fp.WindowsOptions(),
+    fp.LinuxOptions linuxOptions = const fp.LinuxOptions(),
+    fp.WebOptions webOptions = const fp.WebOptions(),
+  }) async {
+    this.bytes.addAll(bytes);
+
+    return Uri.parse('file:///table.csv');
+  }
+
+  @override
+  Future<Uri?> saveFileFromStream({
+    required String fileName,
+    required Stream<Uint8List> data,
+    required String mimeType,
+    String? dialogTitle,
+    String? initialDirectory,
+    void Function(fp.FilePickerStatus)? onFileSaving,
+    fp.WindowsOptions windowsOptions = const fp.WindowsOptions(),
+    fp.LinuxOptions linuxOptions = const fp.LinuxOptions(),
+    fp.WebOptions webOptions = const fp.WebOptions(),
+  }) async {
+    usedStream = true;
+    await data.forEach(bytes.addAll);
+
+    return Uri.parse('content://table.csv');
+  }
 }
 
 class const _RestrictedExport({

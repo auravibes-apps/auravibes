@@ -5,6 +5,10 @@ void main() {
   test('profiles and parses provider model IDs', () {
     expect(providerProfile('openai').defaultUrl, 'https://api.openai.com/v1');
     expect(
+      providerProfile('openai-codex').defaultUrl,
+      'https://api.openai.com/v1',
+    );
+    expect(
       parseProviderModelIds({
         'data': [
           {'id': 'gpt'},
@@ -47,8 +51,6 @@ void main() {
     });
     expect(providerAuthorizationHeaders('openai-codex', 'token'), {
       'authorization': 'Bearer token',
-      'originator': 'auravibes',
-      'user-agent': 'AuraVibes',
     });
     expect(providerAuthorizationHeaders('openai', 'token'), {
       'authorization': 'Bearer token',

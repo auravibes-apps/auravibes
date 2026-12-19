@@ -5426,48 +5426,74 @@ class ConversationUseCases {
     _ForkMaterializationContext context,
     _ForkCopies copies,
   ) async {
-    for (final message in copies.sourceMessages) {
-      final copy = await ConversationMessage.db.insertRow(
-        session,
-        ConversationMessage(
-          workspaceId: context.fork.workspaceId,
-          conversationId: context.fork.id!,
-          stableId: const Uuid().v7(),
-          role: message.role,
-          kind: message.kind,
-          status: message.status,
-          content: message.content,
-          metadataJson: conversation_repo.forkSafeConversationMetadataJson(
-            message.metadataJson,
-            copies.detachedToolCallIdsByMessageId[message.id] ?? const {},
-          ),
-          compactedThroughMessageId: null,
-          revision: message.revision,
-          createdAt: message.createdAt,
-          updatedAt: message.updatedAt,
-        ),
-        transaction: context.transaction,
-      );
-      copies.messageIds[message.id!] = copy.id!;
-      copies.stableMessageIds[message.stableId] = copy.stableId;
-      copies.targetMessages.add(copy);
+    final referencesByMessage = <int, List<ObjectReference>>{};
+    final sourceIds = copies.sourceMessages
+        .map((message) => message.id!)
+        .toList();
+    for (var offset = 0; offset < sourceIds.length; offset += 500) {
       final references = await ObjectReference.db.find(
         session,
         where: (table) =>
             table.workspaceId.equals(context.source.workspaceId) &
-            table.messageId.equals(message.id!) &
+            table.messageId.inSet(sourceIds.skip(offset).take(500).toSet()) &
             table.deletedAt.equals(null),
         transaction: context.transaction,
       );
       for (final reference in references) {
-        await ObjectReference.db.insertRow(
-          session,
-          ObjectReference(
+        (referencesByMessage[reference.messageId] ??= []).add(reference);
+      }
+    }
+    for (var offset = 0; offset < copies.sourceMessages.length; offset += 200) {
+      final sources = copies.sourceMessages.skip(offset).take(200).toList();
+      final pending = [
+        for (final message in sources)
+          ConversationMessage(
             workspaceId: context.fork.workspaceId,
-            objectId: reference.objectId,
-            messageId: copy.id!,
-            createdAt: reference.createdAt,
+            conversationId: context.fork.id!,
+            stableId: const Uuid().v7(),
+            role: message.role,
+            kind: message.kind,
+            status: message.status,
+            content: message.content,
+            metadataJson: conversation_repo.forkSafeConversationMetadataJson(
+              message.metadataJson,
+              copies.detachedToolCallIdsByMessageId[message.id] ?? const {},
+            ),
+            compactedThroughMessageId: null,
+            revision: message.revision,
+            createdAt: message.createdAt,
+            updatedAt: message.updatedAt,
           ),
+      ];
+      final inserted = await ConversationMessage.db.insert(
+        session,
+        pending,
+        transaction: context.transaction,
+      );
+      final byStableId = {for (final copy in inserted) copy.stableId: copy};
+      final references = <ObjectReference>[];
+      for (var index = 0; index < sources.length; index++) {
+        final message = sources[index];
+        final copy = byStableId[pending[index].stableId]!;
+        copies.messageIds[message.id!] = copy.id!;
+        copies.stableMessageIds[message.stableId] = copy.stableId;
+        copies.targetMessages.add(copy);
+        for (final reference
+            in referencesByMessage[message.id] ?? <ObjectReference>[]) {
+          references.add(
+            ObjectReference(
+              workspaceId: context.fork.workspaceId,
+              objectId: reference.objectId,
+              messageId: copy.id!,
+              createdAt: reference.createdAt,
+            ),
+          );
+        }
+      }
+      for (var start = 0; start < references.length; start += 200) {
+        await ObjectReference.db.insert(
+          session,
+          references.skip(start).take(200).toList(),
           transaction: context.transaction,
         );
       }
@@ -5645,7 +5671,7 @@ class ConversationUseCases {
     required Conversation conversation,
     required Transaction transaction,
   }) async {
-    final messages = await _purgeConversationObjects(
+    await _purgeConversationObjects(
       session,
       conversation: conversation,
       transaction: transaction,
@@ -5653,7 +5679,6 @@ class ConversationUseCases {
     await _purgeConversationRows(
       session,
       conversation: conversation,
-      messages: messages,
       transaction: transaction,
     );
     await _purgeConversationResources(
@@ -5764,108 +5789,69 @@ class ConversationUseCases {
   Future<void> _purgeConversationRows(
     Session session, {
     required Conversation conversation,
-    required List<ConversationMessage> messages,
     required Transaction transaction,
   }) async {
     final workspaceId = conversation.workspaceId;
-    final toolCalls = await ConversationToolCall.db.find(
+    await ConversationToolCall.db.deleteWhere(
       session,
       where: (table) =>
           table.workspaceId.equals(workspaceId) &
           table.conversationId.equals(conversation.id!),
       transaction: transaction,
     );
-    for (final call in toolCalls) {
-      await ConversationToolCall.db.deleteRow(
-        session,
-        call,
-        transaction: transaction,
-      );
-    }
-    final jobs = await ConversationJob.db.find(
+    await ConversationJob.db.deleteWhere(
       session,
       where: (table) =>
           table.workspaceId.equals(workspaceId) &
           table.conversationId.equals(conversation.id!),
       transaction: transaction,
     );
-    for (final job in jobs) {
-      await ConversationJob.db.deleteRow(
-        session,
-        job,
-        transaction: transaction,
-      );
-    }
-    final executions = await ConversationExecution.db.find(
+    await ConversationExecution.db.deleteWhere(
       session,
       where: (table) =>
           table.workspaceId.equals(workspaceId) &
           table.conversationId.equals(conversation.id!),
       transaction: transaction,
     );
-    for (final execution in executions) {
-      await ConversationExecution.db.deleteRow(
-        session,
-        execution,
-        transaction: transaction,
-      );
-    }
-    final usages = await ConversationUsage.db.find(
+    await ConversationUsage.db.deleteWhere(
       session,
       where: (table) =>
           table.workspaceId.equals(workspaceId) &
           table.conversationId.equals(conversation.id!),
       transaction: transaction,
     );
-    for (final usage in usages) {
-      await ConversationUsage.db.deleteRow(
-        session,
-        usage,
-        transaction: transaction,
-      );
-    }
-    final turns = await ConversationTurn.db.find(
+    await ConversationTurn.db.updateWhere(
+      session,
+      where: (table) =>
+          table.workspaceId.equals(workspaceId) &
+          table.conversationId.equals(conversation.id!),
+      columnValues: (table) => [
+        table.userMessageId(null),
+        table.assistantMessageId(null),
+      ],
+      transaction: transaction,
+    );
+    await ConversationMessage.db.deleteWhere(
       session,
       where: (table) =>
           table.workspaceId.equals(workspaceId) &
           table.conversationId.equals(conversation.id!),
       transaction: transaction,
     );
-    for (final turn in turns) {
-      await ConversationTurn.db.updateRow(
-        session,
-        turn.copyWith(userMessageId: null, assistantMessageId: null),
-        transaction: transaction,
-      );
-    }
-    for (final message in messages) {
-      await ConversationMessage.db.deleteRow(
-        session,
-        message,
-        transaction: transaction,
-      );
-    }
-    for (final turn in turns) {
-      await ConversationTurn.db.deleteRow(
-        session,
-        turn,
-        transaction: transaction,
-      );
-    }
-    final events = await ConversationEvent.db.find(
+    await ConversationTurn.db.deleteWhere(
       session,
       where: (table) =>
           table.workspaceId.equals(workspaceId) &
           table.conversationId.equals(conversation.id!),
       transaction: transaction,
     );
-    for (final event in events) {
-      await ConversationEvent.db.deleteRow(
-        session,
-        event,
-        transaction: transaction,
-      );
-    }
+    await ConversationEvent.db.deleteWhere(
+      session,
+      where: (table) =>
+          table.workspaceId.equals(workspaceId) &
+          table.conversationId.equals(conversation.id!),
+      transaction: transaction,
+    );
   }
 
   Future<void> _purgeConversationResources(

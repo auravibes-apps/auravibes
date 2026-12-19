@@ -89,8 +89,8 @@ import 'package:auravibes_app/features/workspaces/widgets/workspace_connected_ed
 import 'package:auravibes_app/providers/router_providers.dart';
 import 'package:auravibes_app/router/workspace_route.dart';
 import 'package:auravibes_app/services/cloud_auth_protocol.dart';
-import 'package:auravibes_app/services/codex_oauth_service.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
+import 'package:auravibes_app/services/openai_siwc_service.dart';
 import 'package:auravibes_app/widgets/app_screen.dart';
 import 'package:auravibes_app/widgets/app_with_responsive_drawer.dart';
 import 'package:auravibes_app/widgets/responsive_sliding_drawer_controller.dart';
@@ -500,17 +500,16 @@ void main() {
             ),
           );
       final context = tester.element(find.byType(AppScreen).first);
-      unawaited(
-        showDialog<void>(
-          context: context,
-          builder: (_) => Dialog(
-            child: SizedBox(
-              height: 500,
-              child: WorkspaceConnectedEditor(
-                workspaceId: fixture.workspaceId,
-                view: view,
-                onDone: () => cancelled = true,
-              ),
+
+      showDialog<void>(
+        context: context,
+        builder: (_) => Dialog(
+          child: SizedBox(
+            height: 500,
+            child: WorkspaceConnectedEditor(
+              workspaceId: fixture.workspaceId,
+              view: view,
+              onDone: () => cancelled = true,
             ),
           ),
         ),
@@ -1928,7 +1927,7 @@ void main() {
           }
           if (name == 'BuiltInResource') {
             expect(find.text('Save resource'), findsNothing);
-            expect(find.text('Copy code'), findsNWidgets(2));
+            expect(find.byTooltip('Copy code'), findsNWidgets(2));
           }
           if (scenario.selection != null) {
             expect(

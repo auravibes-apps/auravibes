@@ -5,6 +5,8 @@ import 'package:auravibes_app/features/workspaces/models/workspace_configuration
 import 'package:file_picker/file_picker.dart';
 
 class const WorkspaceConfigurationFileService() {
+  bool get supportsStreaming => FilePicker.supportsSaveFileFromStream;
+
   Future<String?> pickArchiveJson() async {
     final file = await _pickJsonFile();
     if (file == null) return null;
@@ -24,6 +26,17 @@ class const WorkspaceConfigurationFileService() {
     final saved = await FilePicker.saveFile(
       fileName: 'workspace-configuration.auravibes.json',
       bytes: bytes,
+      mimeType: 'application/json',
+      allowedExtensions: const ['json'],
+    );
+
+    return saved != null;
+  }
+
+  Future<bool> saveArchiveStream(Iterable<Uint8List> chunks) async {
+    final saved = await FilePicker.saveFileFromStream(
+      fileName: 'workspace-configuration.auravibes.json',
+      data: .fromIterable(chunks),
       mimeType: 'application/json',
     );
 

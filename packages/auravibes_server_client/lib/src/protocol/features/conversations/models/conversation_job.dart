@@ -145,7 +145,7 @@ abstract class ConversationJob
     DateTime? availableAt,
     String? leaseOwner,
     String? leaseToken,
-    DateTime? leaseExpiresAt,
+    DateTime? leaseExpiresAt = const _isc.$UndefinedDateTime(),
     String? checkpointJson,
     String? lastErrorCode,
     DateTime? createdAt,
@@ -268,7 +268,7 @@ class _ConversationJobImpl extends ConversationJob {
     DateTime? availableAt,
     Object? leaseOwner = _Undefined,
     Object? leaseToken = _Undefined,
-    Object? leaseExpiresAt = _Undefined,
+    DateTime? leaseExpiresAt = const _isc.$UndefinedDateTime(),
     Object? checkpointJson = _Undefined,
     Object? lastErrorCode = _Undefined,
     DateTime? createdAt,
@@ -288,9 +288,9 @@ class _ConversationJobImpl extends ConversationJob {
       availableAt: availableAt ?? this.availableAt,
       leaseOwner: leaseOwner is String? ? leaseOwner : this.leaseOwner,
       leaseToken: leaseToken is String? ? leaseToken : this.leaseToken,
-      leaseExpiresAt: leaseExpiresAt is DateTime?
-          ? leaseExpiresAt
-          : this.leaseExpiresAt,
+      leaseExpiresAt: leaseExpiresAt is _isc.UndefinedSentinel
+          ? this.leaseExpiresAt
+          : leaseExpiresAt,
       checkpointJson: checkpointJson is String?
           ? checkpointJson
           : this.checkpointJson,

@@ -94,8 +94,8 @@ abstract class CloudWorkspace
     int? sequence,
     DateTime? createdAt,
     DateTime? updatedAt,
-    DateTime? deletedAt,
-    DateTime? erasureRequestedAt,
+    DateTime? deletedAt = const _isc.$UndefinedDateTime(),
+    DateTime? erasureRequestedAt = const _isc.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -174,8 +174,8 @@ class _CloudWorkspaceImpl extends CloudWorkspace {
     int? sequence,
     DateTime? createdAt,
     DateTime? updatedAt,
-    Object? deletedAt = _Undefined,
-    Object? erasureRequestedAt = _Undefined,
+    DateTime? deletedAt = const _isc.$UndefinedDateTime(),
+    DateTime? erasureRequestedAt = const _isc.$UndefinedDateTime(),
   }) {
     return CloudWorkspace(
       id: id is int? ? id : this.id,
@@ -185,10 +185,12 @@ class _CloudWorkspaceImpl extends CloudWorkspace {
       sequence: sequence ?? this.sequence,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      deletedAt: deletedAt is DateTime? ? deletedAt : this.deletedAt,
-      erasureRequestedAt: erasureRequestedAt is DateTime?
-          ? erasureRequestedAt
-          : this.erasureRequestedAt,
+      deletedAt: deletedAt is _isc.UndefinedSentinel
+          ? this.deletedAt
+          : deletedAt,
+      erasureRequestedAt: erasureRequestedAt is _isc.UndefinedSentinel
+          ? this.erasureRequestedAt
+          : erasureRequestedAt,
     );
   }
 }

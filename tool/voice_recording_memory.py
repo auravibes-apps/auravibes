@@ -109,8 +109,14 @@ def main():
         probe = checkout / "apps/auravibes_app/test/performance/voice_recording_memory_test.dart"
         metadata["revisions"][label] = {
             "sha": sha, "service_sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
+            "service_revision": os.environ.get("BASELINE_SHA", sha) if label == "baseline" else sha,
             "probe_sha256": hashlib.sha256(probe.read_bytes()).hexdigest(),
+            "lockfile_sha256": hashlib.sha256((checkout / "pubspec.lock").read_bytes()).hexdigest(),
             "fvm": json.loads((checkout / ".fvmrc").read_text())}
+    if os.environ.get("BASELINE_SHA"):
+        metadata["limitations"].append(
+            "Baseline uses only the recorder service from its baseline revision; all other source and dependencies are from the candidate."
+        )
     (output / "metadata.json").write_text(json.dumps(metadata, indent=2))
     records = []
     try:

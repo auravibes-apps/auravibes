@@ -159,6 +159,12 @@ test_supported_release_metadata_is_pinned() {
   assert_eq "$expected_url" "$url" "unexpected SQLite release URL"
   assert_eq "$expected_sha" "$sha" "unexpected SQLite release checksum"
   assert_eq "download-f1bc69a4/libsqlite3.dylib" "$relative_path" "unexpected hook cache path"
+
+  metadata="$(sqlite3_ios_metadata 3.9.3)" || fail "sqlite3 3.9.3 metadata should be supported"
+  IFS=$'\t' read -r url sha relative_path <<< "$metadata"
+  assert_eq "https://github.com/simolus3/sqlite3.dart/releases/download/sqlite3-3.9.3/libsqlite3.arm64.ios.dylib" "$url" "unexpected SQLite release URL"
+  assert_eq "c88448636ed2f339d14cbfc25f0e63036454fc99751f6b3c086a01c66e21b1c1" "$sha" "unexpected SQLite release checksum"
+  assert_eq "download-c8844863/libsqlite3.dylib" "$relative_path" "unexpected hook cache path"
 }
 
 test_cold_download_and_verified_warm_cache() {

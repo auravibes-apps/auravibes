@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/widgets/text_locale.dart';
 import 'package:auravibes_ui/ui.dart';
@@ -27,16 +25,14 @@ class const AppFilterSheetButton({
   );
 
   void _showFilterSheet(BuildContext context) {
-    unawaited(
-      showModalBottomSheet<void>(
-        context: context,
-        builder: (_) => _AppFilterSheet(
-          filtersBuilder: filtersBuilder,
-          onClearFilters: onClearFilters,
-        ),
-        isScrollControlled: true,
-        useSafeArea: true,
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (_) => _AppFilterSheet(
+        filtersBuilder: filtersBuilder,
+        onClearFilters: onClearFilters,
       ),
+      isScrollControlled: true,
+      useSafeArea: true,
     );
   }
 }

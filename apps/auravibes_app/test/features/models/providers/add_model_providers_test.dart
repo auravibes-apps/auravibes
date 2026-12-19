@@ -15,8 +15,8 @@ import 'package:auravibes_app/features/models/providers/model_connection_reposit
 import 'package:auravibes_app/features/models/providers/model_store_providers.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_ref.dart';
 import 'package:auravibes_app/features/workspaces/providers/workspace_session_provider.dart';
-import 'package:auravibes_app/services/codex_oauth_service.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
+import 'package:auravibes_app/services/openai_siwc_service.dart';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:riverpod/riverpod.dart';
@@ -137,13 +137,17 @@ class _FakeModelCatalogStore(final List<ApiModelEntity> models)
       );
 }
 
-class _FakeCodexOAuthService extends CodexOAuthService {
+class _FakeOpenAISiwcService() extends OpenAISiwcService {
   @override
-  Future<OAuthTokenEntity> authenticateWithDeviceCode({
-    void Function(CodexDeviceCode deviceCode)? onDeviceCode,
+  Future<OpenAISiwcAuthorization> authorize({
+    String? clientId,
+    String? idTokenHint,
     bool Function()? isCancelled,
-  }) async =>
-      OAuthTokenEntity(accessToken: 'access-token', issuedAt: .new(2026));
+  }) async => (
+    token: OAuthTokenEntity(accessToken: 'access-token', issuedAt: .new(2026)),
+    clientId: 'oaiapp_client',
+    accountId: 'account-1',
+  );
 }
 
 ApiModelEntity _makeCatalogModel({
@@ -786,7 +790,7 @@ void main() {
               ),
             ],
           ),
-          codexOAuthServiceProvider.overrideWithValue(_FakeCodexOAuthService()),
+          openAISiwcServiceProvider.overrideWithValue(_FakeOpenAISiwcService()),
         ],
       );
       addTearDown(container2.dispose);
@@ -798,7 +802,7 @@ void main() {
         addModelProviderStateProvider('ws1').notifier,
       )..setModel(ModelProviderOAuthProfiles.providerId);
 
-      final _ = await notifier.addModelProvider(codexOAuthMethod: .deviceCode);
+      final _ = await notifier.addModelProvider();
 
       expect(repo.createdModelIds, ['gpt-5.5', 'gpt-5.5-spark']);
     });

@@ -32,9 +32,15 @@ class const WorkspaceConfigurationArchiveUsecase({
       workspace,
       selectedKinds: selectedKinds,
     );
-    final json = WorkspaceConfigurationArchiveCodec.encode(archive);
+    if (_fileService.supportsStreaming) {
+      final chunks = WorkspaceConfigurationArchiveCodec.encodeChunks(archive);
 
-    return await _fileService.saveArchiveJson(json);
+      return await _fileService.saveArchiveStream(chunks);
+    }
+
+    return await _fileService.saveArchiveJson(
+      WorkspaceConfigurationArchiveCodec.encode(archive),
+    );
   }
 
   Future<WorkspaceConfigurationArchivePreview?> pickArchivePreview() async {

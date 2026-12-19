@@ -478,7 +478,7 @@ _SkillDetailBodyState _skillDetailBodyState(
   if (detailAsync case AsyncData(:final value)) {
     return _skillDetailStateForValue(value);
   }
-  if (detailAsync case AsyncLoading(value: final value, hasValue: true)) {
+  if (detailAsync case AsyncLoading(:final value, hasValue: true)) {
     return _skillDetailLoadingValueState(value);
   }
 

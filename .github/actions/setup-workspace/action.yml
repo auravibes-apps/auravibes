@@ -1,6 +1,11 @@
 name: Setup Flutter workspace
 description: Configure FVM, Flutter, and Melos for a checked-out workspace.
 
+inputs:
+  install-linux-dependencies:
+    description: Install GTK development packages for native Linux builds.
+    default: 'true'
+
 runs:
   using: composite
   steps:
@@ -36,13 +41,14 @@ runs:
         ln -sfn "$FLUTTER_ROOT" .fvm/flutter_sdk
 
     - name: Install Linux native build dependencies
-      if: runner.os == 'Linux'
+      if: runner.os == 'Linux' && inputs.install-linux-dependencies == 'true'
       shell: bash
       run: |
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends libgtk-3-dev
 
     - name: Bootstrap workspace
-      uses: bluefireteam/melos-action@b79b63bcd183f823740a7976cbdb4b0fc95a0eb8 # v3.10.0
+      uses: bluefireteam/melos-action@97234e288bb35920b8bf031e34f3abd345634ec2 # v3.11.1
       with:
         run-bootstrap: true
+        enforce-lockfile: true

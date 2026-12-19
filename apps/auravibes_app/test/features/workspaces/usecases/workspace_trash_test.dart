@@ -12,6 +12,41 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test(
+    'large folder trash updates every batch and restores descendants',
+    () async {
+      final database = AppDatabase(connection: NativeDatabase.memory());
+      addTearDown(database.close);
+      final _ = await database
+          .into(database.workspaces)
+          .insert(
+            WorkspacesCompanion.insert(
+              id: const .new('local'),
+              name: 'Local',
+              type: .local,
+            ),
+          );
+      final folders = OrganizeWorkspaceFoldersUsecase(
+        LocalWorkspaceFolderRepository(database, 'local'),
+      );
+      final trash = ManageWorkspaceTrashUsecase(
+        LocalWorkspaceTrashRepository(database, 'local'),
+      );
+      final root = await folders.create(name: 'Root');
+      for (var index = 0; index < 201; index++) {
+        final _ = await folders.create(name: 'Child $index', parentId: root.id);
+      }
+      final batch = await _trash(
+        trash,
+        .new(kind: .folder, id: root.id, revision: root.revision),
+      );
+      expect(batch.affectedCount, 202);
+      expect(await folders.list(parentId: root.id), isEmpty);
+      final _ = await trash.restore(batch.id);
+      expect(await folders.list(parentId: root.id), hasLength(201));
+    },
+  );
+
+  test(
     'folder recovery restores its batch, preserving earlier trash and links',
     () async {
       final database = AppDatabase(connection: NativeDatabase.memory());
@@ -36,10 +71,14 @@ void main() {
       );
       final folder = await folders.create(name: 'Folder');
       final child = await folders.create(name: 'Child', parentId: folder.id);
+      final grandchild = await folders.create(
+        name: 'Grandchild',
+        parentId: child.id,
+      );
       final table = await tables.create(
         name: 'Inside',
         labelName: 'Name',
-        parentId: child.id,
+        parentId: grandchild.id,
       );
       final earlier = await tables.createRecord(
         table: table,
@@ -105,6 +144,7 @@ void main() {
       final _ = await trash.restore(batch.id);
       expect((await folders.list()).single.id, folder.id);
       expect((await folders.list(parentId: folder.id)).single.id, child.id);
+      expect((await folders.list(parentId: child.id)).single.id, grandchild.id);
       expect((await tables.records(table.id)).map((row) => row.id), [
         retained.id,
       ]);

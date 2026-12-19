@@ -167,11 +167,11 @@ extension on RunConnectorToolUsecase {
     required ServiceConnectionSecret secret,
     required ServiceConnectionMetadata metadata,
   }) => switch (secret) {
-    ServiceConnectionSecretApiKey(:final apiKey) => Future.value({
+    ServiceConnectionSecretApiKey(:final apiKey) => Future.syncValue({
       'apiKey': apiKey,
       if (connector.identifier == 'searxng') 'baseUrl': apiKey,
     }),
-    ServiceConnectionSecretBearerToken(:final bearerToken) => Future.value({
+    ServiceConnectionSecretBearerToken(:final bearerToken) => Future.syncValue({
       'apiKey': bearerToken,
       'bearerToken': bearerToken,
     }),

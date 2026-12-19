@@ -9,6 +9,7 @@ import 'package:auravibes_app/providers/app_providers.dart';
 import 'package:auravibes_app/services/model_api_service.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
 import 'package:collection/collection.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'api_model_repository_providers.g.dart';
@@ -53,7 +54,7 @@ Future<List<ApiModelProviderEntity>> apiModelProviders(
   );
   final realProviders = _realProviders(await catalog.getAllProviders());
   final openAIProvider = _openAIProvider(realProviders);
-  if (openAIProvider == null || ModelProviderOAuthProfiles.clientId.isEmpty) {
+  if (kIsWeb || openAIProvider == null) {
     return realProviders;
   }
 

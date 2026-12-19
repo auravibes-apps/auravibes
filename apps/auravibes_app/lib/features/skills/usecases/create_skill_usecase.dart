@@ -65,7 +65,7 @@ extension _CreateSkillLookupOperations on CreateSkillUsecase {
     List<SkillEntity>? cloudSkills,
   ) {
     if (cloudSkills != null) {
-      return Future.value(
+      return Future.syncValue(
         cloudSkills.where((item) => item.title == title).firstOrNull,
       );
     }
@@ -82,7 +82,7 @@ extension _CreateSkillLookupOperations on CreateSkillUsecase {
     List<SkillEntity>? cloudSkills,
   ) {
     if (cloudSkills != null) {
-      return Future.value(
+      return Future.syncValue(
         cloudSkills.where((item) => item.slug == slug).firstOrNull,
       );
     }

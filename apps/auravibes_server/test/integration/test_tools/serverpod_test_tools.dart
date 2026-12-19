@@ -23,14 +23,6 @@ import 'package:auravibes_server/src/generated/features/agents/models/get_agent_
     as _ijcdp7pz;
 import 'package:auravibes_server/src/generated/features/agents/models/list_agents_request.dart'
     as _ibj467a3;
-import 'package:auravibes_server/src/generated/features/codex_oauth/models/complete_codex_oauth_request.dart'
-    as _ir0ud11r;
-import 'package:auravibes_server/src/generated/features/codex_oauth/models/complete_codex_oauth_result.dart'
-    as _isldeyi3;
-import 'package:auravibes_server/src/generated/features/codex_oauth/models/start_codex_oauth_request.dart'
-    as _ivuexb4h;
-import 'package:auravibes_server/src/generated/features/codex_oauth/models/start_codex_oauth_result.dart'
-    as _ixo9bpue;
 import 'package:auravibes_server/src/generated/features/conversations/models/background_work_view.dart'
     as _idn3a4nr;
 import 'package:auravibes_server/src/generated/features/conversations/models/bookmark_message_request.dart'
@@ -438,8 +430,6 @@ class TestEndpoints {
 
   late final _AgentCatalogEndpoint agentCatalog;
 
-  late final _CodexOAuthEndpoint codexOAuth;
-
   late final _ConversationEndpoint conversation;
 
   late final _McpCatalogEndpoint mcpCatalog;
@@ -495,10 +485,6 @@ class _InternalTestEndpoints extends TestEndpoints
       serializationManager,
     );
     agentCatalog = _AgentCatalogEndpoint(
-      endpoints,
-      serializationManager,
-    );
-    codexOAuth = _CodexOAuthEndpoint(
       endpoints,
       serializationManager,
     );
@@ -1001,75 +987,6 @@ class _AgentCatalogEndpoint {
           _localUniqueSession,
           _localCallContext.arguments,
         ) as _ida.Future<List<_ixyz6pla.WorkspaceResource>>);
-        return _localReturnValue;
-      } finally {
-        await _localUniqueSession.close();
-      }
-    });
-  }
-}
-
-class _CodexOAuthEndpoint {
-  _CodexOAuthEndpoint(
-    this._endpointDispatch,
-    this._serializationManager,
-  );
-
-  final _is.EndpointDispatch _endpointDispatch;
-
-  final _is.SerializationManager _serializationManager;
-
-  _ida.Future<_ixo9bpue.StartCodexOAuthResult> start(
-    _ist.TestSessionBuilder sessionBuilder,
-    _ivuexb4h.StartCodexOAuthRequest request,
-  ) async {
-    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
-      var _localUniqueSession =
-          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
-            endpoint: 'codexOAuth',
-            method: 'start',
-          );
-      try {
-        var _localCallContext = await _endpointDispatch.getMethodCallContext(
-          createSessionCallback: (_) => _localUniqueSession,
-          endpointPath: 'codexOAuth',
-          methodName: 'start',
-          parameters: _ist.testObjectToJson({'request': request}),
-          serializationManager: _serializationManager,
-        );
-        var _localReturnValue = await (_localCallContext.method.call(
-          _localUniqueSession,
-          _localCallContext.arguments,
-        ) as _ida.Future<_ixo9bpue.StartCodexOAuthResult>);
-        return _localReturnValue;
-      } finally {
-        await _localUniqueSession.close();
-      }
-    });
-  }
-
-  _ida.Future<_isldeyi3.CompleteCodexOAuthResult> complete(
-    _ist.TestSessionBuilder sessionBuilder,
-    _ir0ud11r.CompleteCodexOAuthRequest request,
-  ) async {
-    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
-      var _localUniqueSession =
-          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
-            endpoint: 'codexOAuth',
-            method: 'complete',
-          );
-      try {
-        var _localCallContext = await _endpointDispatch.getMethodCallContext(
-          createSessionCallback: (_) => _localUniqueSession,
-          endpointPath: 'codexOAuth',
-          methodName: 'complete',
-          parameters: _ist.testObjectToJson({'request': request}),
-          serializationManager: _serializationManager,
-        );
-        var _localReturnValue = await (_localCallContext.method.call(
-          _localUniqueSession,
-          _localCallContext.arguments,
-        ) as _ida.Future<_isldeyi3.CompleteCodexOAuthResult>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

@@ -71,11 +71,6 @@ class AccountEndpoint extends Endpoint {
         where: (table) => table.userId.equals(userId),
         transaction: transaction,
       );
-      final _ = await CodexOAuthTransaction.db.deleteWhere(
-        session,
-        where: (table) => table.userId.equals(userId),
-        transaction: transaction,
-      );
       final _ = await WorkspaceMutationReceipt.db.deleteWhere(
         session,
         where: (table) => table.actorUserId.equals(userId),

@@ -360,7 +360,7 @@ extension AgentCancellationRuntimeHelpers on AgentCancellationRuntime {
   ) {
     final cancellation = handle.cancellationCompletion;
     if (cancellation == null) {
-      return Future<bool>.value(handle.cancellationWasConfirmed);
+      return Future<bool>.syncValue(handle.cancellationWasConfirmed);
     }
 
     return cancellation.timeout(cleanupTimeout, onTimeout: () => false);

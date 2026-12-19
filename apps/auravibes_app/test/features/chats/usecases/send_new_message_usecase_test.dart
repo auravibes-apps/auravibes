@@ -100,7 +100,7 @@ class _SendNewMessageUsecaseFixture {
         conversationId: any(named: 'conversationId'),
         draft: any<ChatDraft>(named: 'draft'),
       ),
-    ).thenAnswer((_) => Future<AgentIterationDecision?>.value(.done));
+    ).thenAnswer((_) => Future<AgentIterationDecision?>.syncValue(.done));
     when(
       () => sendMessageUsecase.createUserMessage(
         conversationId: any(named: 'conversationId'),
@@ -124,7 +124,8 @@ class _SendNewMessageUsecaseFixture {
         messageId: any(named: 'messageId'),
       ),
     ).thenAnswer(
-      (_) => Future<AgentIterationDecision>.value(AgentIterationDecision.done),
+      (_) =>
+          Future<AgentIterationDecision>.syncValue(AgentIterationDecision.done),
     );
     when(
       () => generateTitleUsecase.call(

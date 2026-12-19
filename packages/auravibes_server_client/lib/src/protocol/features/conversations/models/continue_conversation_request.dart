@@ -73,7 +73,7 @@ abstract class ContinueConversationRequest
     String? requestId,
     String? conversationId,
     int? expectedProjectionRevision,
-    List<String>? a2uiSupportedComponents,
+    List<String>? a2uiSupportedComponents = const _isc.$UndefinedList<String>(),
     String? languageCode,
   });
   @override
@@ -138,7 +138,7 @@ class _ContinueConversationRequestImpl extends ContinueConversationRequest {
     String? requestId,
     String? conversationId,
     int? expectedProjectionRevision,
-    Object? a2uiSupportedComponents = _Undefined,
+    List<String>? a2uiSupportedComponents = const _isc.$UndefinedList<String>(),
     Object? languageCode = _Undefined,
   }) {
     return ContinueConversationRequest(
@@ -147,9 +147,9 @@ class _ContinueConversationRequestImpl extends ContinueConversationRequest {
       conversationId: conversationId ?? this.conversationId,
       expectedProjectionRevision:
           expectedProjectionRevision ?? this.expectedProjectionRevision,
-      a2uiSupportedComponents: a2uiSupportedComponents is List<String>?
-          ? a2uiSupportedComponents
-          : this.a2uiSupportedComponents?.map((e0) => e0).toList(),
+      a2uiSupportedComponents: a2uiSupportedComponents is _isc.UndefinedSentinel
+          ? this.a2uiSupportedComponents?.map((e0) => e0).toList()
+          : a2uiSupportedComponents,
       languageCode: languageCode is String? ? languageCode : this.languageCode,
     );
   }

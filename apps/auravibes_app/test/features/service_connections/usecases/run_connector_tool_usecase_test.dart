@@ -44,7 +44,7 @@ void main() {
           requests++;
 
           return .fromFuture(
-            .value(
+            .syncValue(
               const .new(
                 statusCode: 200,
                 body: 'search result',

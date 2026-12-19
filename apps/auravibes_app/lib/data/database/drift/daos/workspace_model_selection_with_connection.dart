@@ -84,7 +84,7 @@ extension WorkspaceModelSelectionsDaoWrites on WorkspaceModelSelectionsDao {
   }
 
   Future<int> deleteByIds(Set<String> ids) {
-    if (ids.isEmpty) return Future.value(0);
+    if (ids.isEmpty) return Future.syncValue(0);
 
     return (delete(
       workspaceModelSelections,

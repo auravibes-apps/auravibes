@@ -133,10 +133,10 @@ abstract class WorkspaceInvite
     int? revision,
     DateTime? createdAt,
     DateTime? updatedAt,
-    DateTime? expiresAt,
-    DateTime? acceptedAt,
-    DateTime? declinedAt,
-    DateTime? revokedAt,
+    DateTime? expiresAt = const _isc.$UndefinedDateTime(),
+    DateTime? acceptedAt = const _isc.$UndefinedDateTime(),
+    DateTime? declinedAt = const _isc.$UndefinedDateTime(),
+    DateTime? revokedAt = const _isc.$UndefinedDateTime(),
     String? pendingKey,
   });
   @override
@@ -241,10 +241,10 @@ class _WorkspaceInviteImpl extends WorkspaceInvite {
     int? revision,
     DateTime? createdAt,
     DateTime? updatedAt,
-    Object? expiresAt = _Undefined,
-    Object? acceptedAt = _Undefined,
-    Object? declinedAt = _Undefined,
-    Object? revokedAt = _Undefined,
+    DateTime? expiresAt = const _isc.$UndefinedDateTime(),
+    DateTime? acceptedAt = const _isc.$UndefinedDateTime(),
+    DateTime? declinedAt = const _isc.$UndefinedDateTime(),
+    DateTime? revokedAt = const _isc.$UndefinedDateTime(),
     Object? pendingKey = _Undefined,
   }) {
     return WorkspaceInvite(
@@ -260,10 +260,18 @@ class _WorkspaceInviteImpl extends WorkspaceInvite {
       revision: revision ?? this.revision,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      expiresAt: expiresAt is DateTime? ? expiresAt : this.expiresAt,
-      acceptedAt: acceptedAt is DateTime? ? acceptedAt : this.acceptedAt,
-      declinedAt: declinedAt is DateTime? ? declinedAt : this.declinedAt,
-      revokedAt: revokedAt is DateTime? ? revokedAt : this.revokedAt,
+      expiresAt: expiresAt is _isc.UndefinedSentinel
+          ? this.expiresAt
+          : expiresAt,
+      acceptedAt: acceptedAt is _isc.UndefinedSentinel
+          ? this.acceptedAt
+          : acceptedAt,
+      declinedAt: declinedAt is _isc.UndefinedSentinel
+          ? this.declinedAt
+          : declinedAt,
+      revokedAt: revokedAt is _isc.UndefinedSentinel
+          ? this.revokedAt
+          : revokedAt,
       pendingKey: pendingKey is String? ? pendingKey : this.pendingKey,
     );
   }

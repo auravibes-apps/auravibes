@@ -68,7 +68,8 @@ abstract class PatchWorkspaceStateRequest
     int? workspaceId,
     String? requestId,
     List<_iou6lkaa.WorkspacePatchOperation>? operations,
-    List<_ia3e3t31.WorkspaceViewMove>? viewMoves,
+    List<_ia3e3t31.WorkspaceViewMove>? viewMoves =
+        const _isc.$UndefinedList<_ia3e3t31.WorkspaceViewMove>(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -104,8 +105,6 @@ abstract class PatchWorkspaceStateRequest
   }
 }
 
-class _Undefined {}
-
 class _PatchWorkspaceStateRequestImpl extends PatchWorkspaceStateRequest {
   _PatchWorkspaceStateRequestImpl({
     required int workspaceId,
@@ -127,16 +126,17 @@ class _PatchWorkspaceStateRequestImpl extends PatchWorkspaceStateRequest {
     int? workspaceId,
     String? requestId,
     List<_iou6lkaa.WorkspacePatchOperation>? operations,
-    Object? viewMoves = _Undefined,
+    List<_ia3e3t31.WorkspaceViewMove>? viewMoves =
+        const _isc.$UndefinedList<_ia3e3t31.WorkspaceViewMove>(),
   }) {
     return PatchWorkspaceStateRequest(
       workspaceId: workspaceId ?? this.workspaceId,
       requestId: requestId ?? this.requestId,
       operations:
           operations ?? this.operations.map((e0) => e0.copyWith()).toList(),
-      viewMoves: viewMoves is List<_ia3e3t31.WorkspaceViewMove>?
-          ? viewMoves
-          : this.viewMoves?.map((e0) => e0.copyWith()).toList(),
+      viewMoves: viewMoves is _isc.UndefinedSentinel
+          ? this.viewMoves?.map((e0) => e0.copyWith()).toList()
+          : viewMoves,
     );
   }
 }

@@ -101,7 +101,7 @@ void main() {
 
         return reads == 1
             ? firstResponse.future
-            : Future.value(_response(sequence: 1));
+            : Future.syncValue(_response(sequence: 1));
       },
       subscribe: (_) => const Stream.empty(),
       readTimeout: const Duration(milliseconds: 10),

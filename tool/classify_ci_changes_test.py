@@ -188,6 +188,7 @@ class ClassifyCiChangesTest(unittest.TestCase):
             "tool/ci_summary.py",
             "tool/ci_summary_test.py",
             "tool/sonar_workflow_test.py",
+            "tool/sync_object_gateway_schema_test.py",
             "tool/verify_agent_harness.py",
             "tool/verify_agent_harness_test.py",
         ):
@@ -203,6 +204,17 @@ class ClassifyCiChangesTest(unittest.TestCase):
         )
         self.assertTrue(mixed["run_code_checks"])
         self.assertTrue(mixed["run_ci_tool_checks"])
+
+        self.assertTrue(
+            classify_paths(["tool/sync_object_gateway_schema.py"])[
+                "run_code_checks"
+            ]
+        )
+        self.assertTrue(
+            classify_paths(["tool/sync_object_gateway_schema.py"])[
+                "run_generated_checks"
+            ]
+        )
 
     def test_changed_test_selector_uses_focused_ci_checks(self):
         for path in (

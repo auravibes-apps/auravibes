@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:auravibes_engine/auravibes_engine.dart';
+import 'package:auravibes_server/src/features/conversations/engine/conversation_host_effects.dart';
 import 'package:auravibes_server/src/features/conversations/engine/server_tool_executor.dart';
 import 'package:auravibes_server/src/features/conversations/engine/server_tool_runtime.dart';
 import 'package:auravibes_server/src/features/conversations/engine/workspace_conversation_commands.dart';
@@ -1302,12 +1303,22 @@ void main() {
         where: (row) =>
             row.workspaceId.equals(workspace.id!) & row.userId.equals(userId),
       ))!;
+      const cancellation = DatabaseConversationCancellationProbe();
+      expect(await cancellation.isCancelled(session, turn.id!), isFalse);
+      expect(await cancellation.isCancelled(session, -1), isTrue);
+      await ConversationTurn.db.updateRow(
+        session,
+        turn.copyWith(cancellationRequestedAt: DateTime.now().toUtc()),
+      );
+      expect(await cancellation.isCancelled(session, turn.id!), isTrue);
+      await ConversationTurn.db.updateRow(session, turn);
       final revokeDuringRead = WorkspaceConversationCommands(
         beforeReadVerification: () async {
           await WorkspaceMember.db.updateRow(
             session,
             owner.copyWith(removedAt: DateTime.now().toUtc()),
           );
+          expect(await cancellation.isCancelled(session, turn.id!), isTrue);
         },
       );
       try {
@@ -1364,6 +1375,33 @@ void main() {
       expect(jsonDecode(fresh[2]['content'] as String)['outcome'], 'success');
       expect(jsonEncode(fresh), isNot(contains('Archived unselected value')));
       expect(jsonEncode(fresh), isNot(contains('Raw argument secret')));
+      final mixed = await const WorkspacePromptProjection().call(
+        session,
+        turn,
+        [
+          ...history,
+          {
+            'role': 'assistant',
+            'tool_calls': [
+              {
+                'id': 'missing-call',
+                'type': 'function',
+                'function': {
+                  'name': workspaceAddRowToolName,
+                  'arguments': '{}',
+                },
+              },
+            ],
+          },
+          {
+            'role': 'tool',
+            'tool_call_id': 'missing-call',
+            'content': 'untrusted result',
+          },
+        ],
+      );
+      expect(mixed[2]['content'], fresh[2]['content']);
+      expect(mixed.last['content'], workspaceContextUnavailable);
       await ConversationToolCall.db.updateRow(
         session,
         rowCall.copyWith(

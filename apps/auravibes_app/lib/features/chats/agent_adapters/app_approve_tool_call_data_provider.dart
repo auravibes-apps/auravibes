@@ -357,7 +357,7 @@ Future<ResolvedTool?> _resolveToolInConversation(
 
 Future<ResolvedTool?> _resolveWithoutConversation(
   _ToolResolutionRequest request,
-) => Future.value(
+) => Future.syncValue(
   request.toolResolverService.resolveTool(
     request.toolName,
     agent.buildToolCatalog<ResolvedTool>([]),

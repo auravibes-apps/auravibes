@@ -16,8 +16,6 @@ import 'package:auravibes_engine/auravibes_engine.dart' as agent;
 import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart'
-    as sdk_localizations;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -90,7 +88,7 @@ void main() {
               locale: context.locale,
               localizationsDelegates: [
                 ...GlobalMaterialLocalizations.delegates,
-                sdk_localizations.GlobalMaterialLocalizations.delegate,
+                GlobalMaterialLocalizations.delegate,
                 ...context.localizationDelegates,
               ],
               supportedLocales: context.supportedLocales,
@@ -343,7 +341,7 @@ void main() {
                   providerReads++;
 
                   return providerReads == 1
-                      ? Future.value(pendingCalls)
+                      ? Future.syncValue(pendingCalls)
                       : refresh.future;
                 }),
               ],
@@ -396,7 +394,7 @@ void main() {
               overrides: [
                 pendingToolCallsProvider.overrideWith((ref, _) {
                   providerReads++;
-                  if (providerReads == 1) return Future.value(pendingCalls);
+                  if (providerReads == 1) return Future.syncValue(pendingCalls);
 
                   return Future.error(StateError('refresh failed'));
                 }),

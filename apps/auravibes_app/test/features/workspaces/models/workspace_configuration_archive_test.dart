@@ -53,6 +53,40 @@ void main() {
     expect(json, isNot(contains('conversation')));
   });
 
+  test('streamed encoding matches the validated archive JSON', () {
+    final chunks = WorkspaceConfigurationArchiveCodec.encodeChunks(archive);
+    expect(
+      utf8.decode(chunks.expand((chunk) => chunk).toList()),
+      WorkspaceConfigurationArchiveCodec.encode(archive),
+    );
+    expect(chunks.length, greaterThan(1));
+  });
+
+  test('streamed encoding rejects an oversized archive before saving', () {
+    final content = 'x' * (1024 * 1024);
+    final tooLarge = WorkspaceConfigurationArchive(
+      workspaceName: 'Large',
+      entries: [
+        for (var index = 0; index < 9; index++)
+          WorkspaceConfigurationEntry(
+            kind: .agent,
+            id: 'agent-$index',
+            data: {
+              'name': 'Agent $index',
+              'description': '',
+              'content': content,
+              'isEnabled': true,
+              'visibility': 'both',
+            },
+          ),
+      ],
+    );
+    expect(
+      () => WorkspaceConfigurationArchiveCodec.encodeChunks(tooLarge),
+      throwsA(isA<WorkspaceConfigurationArchiveException>()),
+    );
+  });
+
   test('decodes version 1 and writes version 2', () {
     const version1 =
         '{"format":"auravibes.workspace-configuration","version":1,'

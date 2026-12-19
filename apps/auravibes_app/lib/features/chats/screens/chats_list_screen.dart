@@ -213,7 +213,7 @@ Future<bool> _confirmIncompleteAgentContextImport(
   String archiveJson,
 ) {
   final affected = _incompleteArchiveImportPreview(archiveJson);
-  if (affected.isEmpty) return Future.value(true);
+  if (affected.isEmpty) return Future.syncValue(true);
 
   return _showIncompleteAgentContextImportDialog(context, affected);
 }

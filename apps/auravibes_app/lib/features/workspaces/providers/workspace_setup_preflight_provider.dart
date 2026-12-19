@@ -141,7 +141,7 @@ Future<_ReadResult<WorkspaceSession>> _readSession(
   WorkspaceEntity? workspace,
 ) {
   if (workspace == null) {
-    return Future.value(_unavailable<WorkspaceSession>());
+    return Future.syncValue(_unavailable<WorkspaceSession>());
   }
 
   return _capture(
@@ -254,7 +254,7 @@ Future<_ReadResult<List<WorkspaceSetupMcpSnapshot>>> _readMcpConnections(
   _WorkspaceScope scope,
 ) {
   if (!scope.sourceAllowed) {
-    return Future.value(_unavailable());
+    return Future.syncValue(_unavailable());
   }
 
   return _readMcpSnapshots(ref, scope.workspaceId);
@@ -301,10 +301,10 @@ Future<_ReadResult<WorkspaceSetupModelSnapshot?>> _readSelectedModel(
   _WorkspaceScope scope,
 ) {
   if (selectedModelId == null) {
-    return Future.value(_noSelectedModel());
+    return Future.syncValue(_noSelectedModel());
   }
   if (!scope.sourceAllowed) {
-    return Future.value(_unavailable());
+    return Future.syncValue(_unavailable());
   }
 
   return _readSelectedModelSnapshot(ref, selectedModelId, scope.workspaceId);

@@ -64,7 +64,7 @@ void main() {
           runStubChild: ({required title, required prompt, required agentId}) {
             childRequest = (title: title, prompt: prompt, agentId: agentId);
 
-            return Future.value('AURAVIBES_EVAL_CHILD_RESULT');
+            return Future.syncValue('AURAVIBES_EVAL_CHILD_RESULT');
           },
         );
 
@@ -129,7 +129,7 @@ void main() {
           return ChatMessage.model('No agents are configured.');
         },
         runStubChild: ({required title, required prompt, required agentId}) =>
-            Future.value('AURAVIBES_EVAL_CHILD_RESULT'),
+            Future.syncValue('AURAVIBES_EVAL_CHILD_RESULT'),
       );
 
       expect(result.passed, isFalse);
@@ -160,7 +160,7 @@ void main() {
         runStubChild: ({required title, required prompt, required agentId}) {
           childStarted = true;
 
-          return Future.value('AURAVIBES_EVAL_CHILD_RESULT');
+          return Future.syncValue('AURAVIBES_EVAL_CHILD_RESULT');
         },
       );
 
@@ -199,7 +199,7 @@ void main() {
             return ChatMessage.model('The child result was unavailable.');
           },
           runStubChild: ({required title, required prompt, required agentId}) =>
-              Future.value('AURAVIBES_EVAL_CHILD_RESULT'),
+              Future.syncValue('AURAVIBES_EVAL_CHILD_RESULT'),
         );
 
         expect(result.passed, isFalse);

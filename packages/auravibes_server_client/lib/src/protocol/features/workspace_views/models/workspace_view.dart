@@ -75,7 +75,7 @@ abstract class WorkspaceView
     String? data,
     int? revision,
     String? history,
-    DateTime? deletedAt,
+    DateTime? deletedAt = const _isc.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -143,7 +143,7 @@ class _WorkspaceViewImpl extends WorkspaceView {
     String? data,
     int? revision,
     String? history,
-    Object? deletedAt = _Undefined,
+    DateTime? deletedAt = const _isc.$UndefinedDateTime(),
   }) {
     return WorkspaceView(
       id: id is int? ? id : this.id,
@@ -152,7 +152,9 @@ class _WorkspaceViewImpl extends WorkspaceView {
       data: data ?? this.data,
       revision: revision ?? this.revision,
       history: history ?? this.history,
-      deletedAt: deletedAt is DateTime? ? deletedAt : this.deletedAt,
+      deletedAt: deletedAt is _isc.UndefinedSentinel
+          ? this.deletedAt
+          : deletedAt,
     );
   }
 }

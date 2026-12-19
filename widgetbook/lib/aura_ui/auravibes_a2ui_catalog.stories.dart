@@ -11,7 +11,6 @@ const _a2uiFeedbackWidgets = <Widget>[
     title: 'Review needed',
     description: 'Two items need attention before release.',
     icon: Icons.info_outline,
-    tint: .info,
   ),
   AuraStat(
     value: '87%',

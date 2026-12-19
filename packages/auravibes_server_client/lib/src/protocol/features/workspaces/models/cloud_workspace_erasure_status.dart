@@ -77,7 +77,7 @@ abstract class CloudWorkspaceErasureStatus
     String? requestId,
     String? state,
     DateTime? requestedAt,
-    DateTime? completedAt,
+    DateTime? completedAt = const _isc.$UndefinedDateTime(),
     String? failureReason,
   });
   @override
@@ -145,7 +145,7 @@ class _CloudWorkspaceErasureStatusImpl extends CloudWorkspaceErasureStatus {
     String? requestId,
     String? state,
     DateTime? requestedAt,
-    Object? completedAt = _Undefined,
+    DateTime? completedAt = const _isc.$UndefinedDateTime(),
     Object? failureReason = _Undefined,
   }) {
     return CloudWorkspaceErasureStatus(
@@ -154,7 +154,9 @@ class _CloudWorkspaceErasureStatusImpl extends CloudWorkspaceErasureStatus {
       requestId: requestId ?? this.requestId,
       state: state ?? this.state,
       requestedAt: requestedAt ?? this.requestedAt,
-      completedAt: completedAt is DateTime? ? completedAt : this.completedAt,
+      completedAt: completedAt is _isc.UndefinedSentinel
+          ? this.completedAt
+          : completedAt,
       failureReason: failureReason is String?
           ? failureReason
           : this.failureReason,

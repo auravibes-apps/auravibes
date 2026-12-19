@@ -78,7 +78,7 @@ class ResolveToolApprovalDecisionUsecase({
 
     final mcpServerId = resolvedTool.mcpServerId;
     if (mcpServerId == null) {
-      return Future.value(resolvedTool.tableId);
+      return Future.syncValue(resolvedTool.tableId);
     }
 
     return _resolveMcpPermission(mcpServerId, resolvedTool.toolIdentifier);
@@ -298,7 +298,7 @@ Future<bool> _canAccessWorkspace(
   Future<bool> Function(String, String)? workspaceAccess,
 ) =>
     workspaceAccess?.call(request.conversationId, request.workspaceId) ??
-    Future.value(false);
+    Future.syncValue(false);
 
 ToolApprovalDecision _workspaceConfiguredDecision(
   agent.AgentToolApprovalRequest<ResolvedTool> request,

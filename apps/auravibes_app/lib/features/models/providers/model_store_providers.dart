@@ -64,14 +64,18 @@ Future<ModelConnectionStore> _connectionStore(
   return await Future.value(
     gateway == null
         ? ref.watch(modelConnectionRepositoryProvider)
-        : CloudModelStore(workspaceId, .new(.new(gateway))),
+        : CloudModelStore(
+            workspaceId,
+            .new(.new(gateway)),
+            localCredentials: ref.watch(modelConnectionRepositoryProvider),
+          ),
   );
 }
 
 Future<ModelSelectionStore> _selectionStore(Ref ref, String workspaceId) async {
   final gateway = await _cloudGateway(ref, workspaceId);
 
-  return await Future.value(
+  return await Future.syncValue(
     gateway == null
         ? _LocalModelSelectionStore(
             ref.watch(workspaceModelSelectionRepositoryProvider),

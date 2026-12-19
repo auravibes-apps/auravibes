@@ -291,15 +291,15 @@ void _clearMcpError(McpFormNotifier notifier) =>
 
 Future<bool> _submitMcpForm(McpFormNotifier notifier) {
   notifier._requireCapabilities();
-  if (_mcpFormBusy(notifier)) return Future.value(false);
+  if (_mcpFormBusy(notifier)) return Future.syncValue(false);
   if (!notifier._formState.isValid) {
-    return Future.value(notifier._rejectInvalidForm());
+    return Future.syncValue(notifier._rejectInvalidForm());
   }
   final verificationId = notifier._currentVerificationId;
   if (!notifier._hasVerification || verificationId == null) {
     _setMcpError(notifier, LocaleKeys.mcp_modal_verification_required);
 
-    return Future.value(false);
+    return Future.syncValue(false);
   }
 
   return _runMcpFormSubmit(notifier, verificationId);
@@ -307,9 +307,9 @@ Future<bool> _submitMcpForm(McpFormNotifier notifier) {
 
 Future<bool> _testMcpFormConnection(McpFormNotifier notifier) {
   notifier._requireCapabilities();
-  if (_mcpFormBusy(notifier)) return Future.value(false);
+  if (_mcpFormBusy(notifier)) return Future.syncValue(false);
   if (!notifier._formState.isValid) {
-    return Future.value(notifier._rejectInvalidForm());
+    return Future.syncValue(notifier._rejectInvalidForm());
   }
 
   return _runMcpFormConnectionTest(notifier);

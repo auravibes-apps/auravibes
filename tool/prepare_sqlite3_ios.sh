@@ -19,6 +19,12 @@ sqlite3_ios_metadata() {
         'f1bc69a4304a21e472c15f849c34ae46539483cfa7ce901f54175c6d6cc17991' \
         'download-f1bc69a4/libsqlite3.dylib'
       ;;
+    3.9.3)
+      printf '%s\t%s\t%s\n' \
+        'https://github.com/simolus3/sqlite3.dart/releases/download/sqlite3-3.9.3/libsqlite3.arm64.ios.dylib' \
+        'c88448636ed2f339d14cbfc25f0e63036454fc99751f6b3c086a01c66e21b1c1' \
+        'download-c8844863/libsqlite3.dylib'
+      ;;
     *)
       return 1
       ;;

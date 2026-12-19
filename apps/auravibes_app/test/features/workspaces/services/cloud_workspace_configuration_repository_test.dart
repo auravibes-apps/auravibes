@@ -571,7 +571,7 @@ void main() {
           listConnections: () async => connections,
           listModelSelections: () async => selections,
           listSkillResources: (skillId) =>
-              Future.value(skillResources[skillId] ?? const []),
+              Future.syncValue(skillResources[skillId] ?? const []),
           createConnection: (entry) {
             externalOperations.add('create-connection:${entry.id}');
 

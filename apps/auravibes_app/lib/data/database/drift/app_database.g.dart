@@ -29280,10 +29280,11 @@ class $$WorkspacesTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (serviceConnectionsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          ServiceConnectionTable
+                          ServiceConnectionTable,
+                          $ServiceConnectionsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29294,17 +29295,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).serviceConnectionsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (agentsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          AgentsTable
+                          AgentsTable,
+                          $AgentsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29315,17 +29315,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).agentsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (conversationsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          ConversationsTable
+                          ConversationsTable,
+                          $ConversationsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29336,17 +29335,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).conversationsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (conversationArchiveStatesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          ConversationArchiveStateTable
+                          ConversationArchiveStateTable,
+                          $ConversationArchiveStatesTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29357,17 +29355,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).conversationArchiveStatesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (skillsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          SkillsTable
+                          SkillsTable,
+                          $SkillsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29378,17 +29375,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).skillsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (mcpServersRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          McpServersTable
+                          McpServersTable,
+                          $McpServersTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29399,17 +29395,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).mcpServersRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (toolsGroupsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          ToolsGroupsTable
+                          ToolsGroupsTable,
+                          $ToolsGroupsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29420,17 +29415,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).toolsGroupsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (toolsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          ToolsTable
+                          ToolsTable,
+                          $ToolsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29441,17 +29435,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).toolsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (workspaceAssetsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          WorkspaceAssetRow
+                          WorkspaceAssetRow,
+                          $WorkspaceAssetsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29462,17 +29455,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).workspaceAssetsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (workspaceCompactionSettingsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          WorkspaceCompactionSettingsTable
+                          WorkspaceCompactionSettingsTable,
+                          $WorkspaceCompactionSettingsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29483,17 +29475,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).workspaceCompactionSettingsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (appSkillWorkspaceSettingsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          AppSkillWorkspaceSettingsTable
+                          AppSkillWorkspaceSettingsTable,
+                          $AppSkillWorkspaceSettingsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29504,17 +29495,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).appSkillWorkspaceSettingsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (backgroundWorksRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          BackgroundWorkTable
+                          BackgroundWorkTable,
+                          $BackgroundWorksTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29525,17 +29515,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).backgroundWorksRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (workspaceFoldersRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          WorkspaceFolderRow
+                          WorkspaceFolderRow,
+                          $WorkspaceFoldersTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29546,17 +29535,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).workspaceFoldersRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (workspaceTablesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          WorkspaceTableRow
+                          WorkspaceTableRow,
+                          $WorkspaceTablesTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29567,17 +29555,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).workspaceTablesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (workspaceTableRecordsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          WorkspaceTableRecordRow
+                          WorkspaceTableRecordRow,
+                          $WorkspaceTableRecordsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29588,17 +29575,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).workspaceTableRecordsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (connectorWritesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          ConnectorWriteRow
+                          ConnectorWriteRow,
+                          $ConnectorWritesTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29609,17 +29595,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).connectorWritesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (workspaceViewsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          WorkspaceViewRow
+                          WorkspaceViewRow,
+                          $WorkspaceViewsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29630,17 +29615,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).workspaceViewsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (workspaceTrashBatchesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          WorkspaceTrashBatchRow
+                          WorkspaceTrashBatchRow,
+                          $WorkspaceTrashBatchesTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29651,17 +29635,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).workspaceTrashBatchesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (workspaceRevisionsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          WorkspaceRevisionRow
+                          WorkspaceRevisionRow,
+                          $WorkspaceRevisionsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29672,17 +29655,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).workspaceRevisionsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (workspaceHistoryPoliciesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          WorkspaceHistoryPolicyRow
+                          WorkspaceHistoryPolicyRow,
+                          $WorkspaceHistoryPoliciesTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29693,17 +29675,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).workspaceHistoryPoliciesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (workspaceRecordBatchReceiptsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          WorkspaceRecordBatchReceiptRow
+                          WorkspaceRecordBatchReceiptRow,
+                          $WorkspaceRecordBatchReceiptsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29714,17 +29695,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).workspaceRecordBatchReceiptsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (workspaceFilesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          WorkspaceFileRow
+                          WorkspaceFileRow,
+                          $WorkspaceFilesTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29735,17 +29715,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).workspaceFilesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (workspaceContextSelectionsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          WorkspaceContextSelectionRow
+                          WorkspaceContextSelectionRow,
+                          $WorkspaceContextSelectionsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29756,17 +29735,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).workspaceContextSelectionsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (workspaceCommandReceiptsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          WorkspaceCommandReceiptRow
+                          WorkspaceCommandReceiptRow,
+                          $WorkspaceCommandReceiptsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29777,17 +29755,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).workspaceCommandReceiptsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (workspaceAgentHookSettingsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          WorkspaceAgentHookSettingsTable
+                          WorkspaceAgentHookSettingsTable,
+                          $WorkspaceAgentHookSettingsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29798,17 +29775,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).workspaceAgentHookSettingsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (workspaceVerificationSettingsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          WorkspaceVerificationSettingsRow
+                          WorkspaceVerificationSettingsRow,
+                          $WorkspaceVerificationSettingsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29819,17 +29795,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).workspaceVerificationSettingsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (workspaceVerificationRunsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          WorkspaceVerificationRunRow
+                          WorkspaceVerificationRunRow,
+                          $WorkspaceVerificationRunsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29840,17 +29815,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).workspaceVerificationRunsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (conversationLabelsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          ConversationLabelsTable
+                          ConversationLabelsTable,
+                          $ConversationLabelsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29861,17 +29835,16 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).conversationLabelsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                       if (conversationLabelAssignmentsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspacesTable,
                           $WorkspacesTable,
-                          ConversationLabelAssignmentsTable
+                          ConversationLabelAssignmentsTable,
+                          $ConversationLabelAssignmentsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspacesTableReferences
@@ -29882,10 +29855,8 @@ class $$WorkspacesTableTableManager
                                 table,
                                 p0,
                               ).conversationLabelAssignmentsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_id',
                           typedResults: items,
                         ),
                     ];
@@ -30675,10 +30646,11 @@ class $$ServiceConnectionsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (workspaceModelSelectionsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ServiceConnectionTable,
                           $ServiceConnectionsTable,
-                          WorkspaceModelSelectionTable
+                          WorkspaceModelSelectionTable,
+                          $WorkspaceModelSelectionsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ServiceConnectionsTableReferences
@@ -30689,17 +30661,16 @@ class $$ServiceConnectionsTableTableManager
                                 table,
                                 p0,
                               ).workspaceModelSelectionsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.modelConnectionId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'model_connection_id',
                           typedResults: items,
                         ),
                       if (mcpServersRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ServiceConnectionTable,
                           $ServiceConnectionsTable,
-                          McpServersTable
+                          McpServersTable,
+                          $McpServersTable
                         >(
                           currentTable: table,
                           referencedTable: $$ServiceConnectionsTableReferences
@@ -30710,10 +30681,8 @@ class $$ServiceConnectionsTableTableManager
                                 table,
                                 p0,
                               ).mcpServersRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.serviceConnectionId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'service_connection_id',
                           typedResults: items,
                         ),
                     ];
@@ -31164,10 +31133,11 @@ class $$WorkspaceModelSelectionsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (conversationsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspaceModelSelectionTable,
                           $WorkspaceModelSelectionsTable,
-                          ConversationsTable
+                          ConversationsTable,
+                          $ConversationsTable
                         >(
                           currentTable: table,
                           referencedTable:
@@ -31179,10 +31149,8 @@ class $$WorkspaceModelSelectionsTableTableManager
                                 table,
                                 p0,
                               ).conversationsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.modelId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'model_id',
                           typedResults: items,
                         ),
                     ];
@@ -31489,10 +31457,11 @@ class $$ApiModelProvidersTableTableManager
               getPrefetchedDataCallback: (items) async {
                 return [
                   if (apiModelsRefs)
-                    await $_getPrefetchedData<
+                    await $_getPrefetchedDataByColumns<
                       ApiModelProvidersTable,
                       $ApiModelProvidersTable,
-                      ApiModelsTable
+                      ApiModelsTable,
+                      $ApiModelsTable
                     >(
                       currentTable: table,
                       referencedTable: $$ApiModelProvidersTableReferences
@@ -31503,10 +31472,8 @@ class $$ApiModelProvidersTableTableManager
                             table,
                             p0,
                           ).apiModelsRefs,
-                      referencedItemsForCurrentItem: (item, referencedItems) =>
-                          referencedItems.where(
-                            (e) => e.modelProvider == item.id,
-                          ),
+                      currentColumn: 'id',
+                      referencedColumn: 'model_provider',
                       typedResults: items,
                     ),
                 ];
@@ -32806,10 +32773,11 @@ class $$AgentsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (conversationsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           AgentsTable,
                           $AgentsTable,
-                          ConversationsTable
+                          ConversationsTable,
+                          $ConversationsTable
                         >(
                           currentTable: table,
                           referencedTable: $$AgentsTableReferences
@@ -32820,17 +32788,16 @@ class $$AgentsTableTableManager
                                 table,
                                 p0,
                               ).conversationsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.agentId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'agent_id',
                           typedResults: items,
                         ),
                       if (agentSkillsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           AgentsTable,
                           $AgentsTable,
-                          AgentSkillsTable
+                          AgentSkillsTable,
+                          $AgentSkillsTable
                         >(
                           currentTable: table,
                           referencedTable: $$AgentsTableReferences
@@ -32841,17 +32808,16 @@ class $$AgentsTableTableManager
                                 table,
                                 p0,
                               ).agentSkillsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.agentId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'agent_id',
                           typedResults: items,
                         ),
                       if (agentToolsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           AgentsTable,
                           $AgentsTable,
-                          AgentToolsTable
+                          AgentToolsTable,
+                          $AgentToolsTable
                         >(
                           currentTable: table,
                           referencedTable: $$AgentsTableReferences
@@ -32862,10 +32828,8 @@ class $$AgentsTableTableManager
                                 table,
                                 p0,
                               ).agentToolsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.agentId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'agent_id',
                           typedResults: items,
                         ),
                     ];
@@ -34501,10 +34465,11 @@ class $$ConversationsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (messagesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ConversationsTable,
                           $ConversationsTable,
-                          MessagesTable
+                          MessagesTable,
+                          $MessagesTable
                         >(
                           currentTable: table,
                           referencedTable: $$ConversationsTableReferences
@@ -34515,17 +34480,16 @@ class $$ConversationsTableTableManager
                                 table,
                                 p0,
                               ).messagesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.conversationId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'conversation_id',
                           typedResults: items,
                         ),
                       if (messageBookmarksRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ConversationsTable,
                           $ConversationsTable,
-                          MessageBookmarksTable
+                          MessageBookmarksTable,
+                          $MessageBookmarksTable
                         >(
                           currentTable: table,
                           referencedTable: $$ConversationsTableReferences
@@ -34536,17 +34500,16 @@ class $$ConversationsTableTableManager
                                 table,
                                 p0,
                               ).messageBookmarksRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.conversationId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'conversation_id',
                           typedResults: items,
                         ),
                       if (conversationToolsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ConversationsTable,
                           $ConversationsTable,
-                          ConversationToolsTable
+                          ConversationToolsTable,
+                          $ConversationToolsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ConversationsTableReferences
@@ -34557,17 +34520,16 @@ class $$ConversationsTableTableManager
                                 table,
                                 p0,
                               ).conversationToolsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.conversationId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'conversation_id',
                           typedResults: items,
                         ),
                       if (conversationSkillsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ConversationsTable,
                           $ConversationsTable,
-                          ConversationSkillsTable
+                          ConversationSkillsTable,
+                          $ConversationSkillsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ConversationsTableReferences
@@ -34578,17 +34540,16 @@ class $$ConversationsTableTableManager
                                 table,
                                 p0,
                               ).conversationSkillsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.conversationId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'conversation_id',
                           typedResults: items,
                         ),
                       if (modelUsageRecordsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ConversationsTable,
                           $ConversationsTable,
-                          ModelUsageRecordsTable
+                          ModelUsageRecordsTable,
+                          $ModelUsageRecordsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ConversationsTableReferences
@@ -34599,17 +34560,16 @@ class $$ConversationsTableTableManager
                                 table,
                                 p0,
                               ).modelUsageRecordsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.conversationId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'conversation_id',
                           typedResults: items,
                         ),
                       if (backgroundWorksRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ConversationsTable,
                           $ConversationsTable,
-                          BackgroundWorkTable
+                          BackgroundWorkTable,
+                          $BackgroundWorksTable
                         >(
                           currentTable: table,
                           referencedTable: $$ConversationsTableReferences
@@ -34620,17 +34580,16 @@ class $$ConversationsTableTableManager
                                 table,
                                 p0,
                               ).backgroundWorksRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.conversationId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'conversation_id',
                           typedResults: items,
                         ),
                       if (backgroundWorksByChildConversation)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ConversationsTable,
                           $ConversationsTable,
-                          BackgroundWorkTable
+                          BackgroundWorkTable,
+                          $BackgroundWorksTable
                         >(
                           currentTable: table,
                           referencedTable: $$ConversationsTableReferences
@@ -34641,17 +34600,16 @@ class $$ConversationsTableTableManager
                                 table,
                                 p0,
                               ).backgroundWorksByChildConversation,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.childConversationId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'child_conversation_id',
                           typedResults: items,
                         ),
                       if (workspaceContextSelectionsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ConversationsTable,
                           $ConversationsTable,
-                          WorkspaceContextSelectionRow
+                          WorkspaceContextSelectionRow,
+                          $WorkspaceContextSelectionsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ConversationsTableReferences
@@ -34662,17 +34620,16 @@ class $$ConversationsTableTableManager
                                 table,
                                 p0,
                               ).workspaceContextSelectionsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.conversationId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'conversation_id',
                           typedResults: items,
                         ),
                       if (workspaceCommandReceiptsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ConversationsTable,
                           $ConversationsTable,
-                          WorkspaceCommandReceiptRow
+                          WorkspaceCommandReceiptRow,
+                          $WorkspaceCommandReceiptsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ConversationsTableReferences
@@ -34683,17 +34640,16 @@ class $$ConversationsTableTableManager
                                 table,
                                 p0,
                               ).workspaceCommandReceiptsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.conversationId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'conversation_id',
                           typedResults: items,
                         ),
                       if (conversationLabelAssignmentsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ConversationsTable,
                           $ConversationsTable,
-                          ConversationLabelAssignmentsTable
+                          ConversationLabelAssignmentsTable,
+                          $ConversationLabelAssignmentsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ConversationsTableReferences
@@ -34704,10 +34660,8 @@ class $$ConversationsTableTableManager
                                 table,
                                 p0,
                               ).conversationLabelAssignmentsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.conversationId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'conversation_id',
                           typedResults: items,
                         ),
                     ];
@@ -35720,10 +35674,11 @@ class $$SkillsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (agentSkillsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           SkillsTable,
                           $SkillsTable,
-                          AgentSkillsTable
+                          AgentSkillsTable,
+                          $AgentSkillsTable
                         >(
                           currentTable: table,
                           referencedTable: $$SkillsTableReferences
@@ -35734,17 +35689,16 @@ class $$SkillsTableTableManager
                                 table,
                                 p0,
                               ).agentSkillsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceSkillId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_skill_id',
                           typedResults: items,
                         ),
                       if (skillResourcesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           SkillsTable,
                           $SkillsTable,
-                          SkillResourcesTable
+                          SkillResourcesTable,
+                          $SkillResourcesTable
                         >(
                           currentTable: table,
                           referencedTable: $$SkillsTableReferences
@@ -35755,17 +35709,16 @@ class $$SkillsTableTableManager
                                 table,
                                 p0,
                               ).skillResourcesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.skillId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'skill_id',
                           typedResults: items,
                         ),
                       if (conversationSkillsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           SkillsTable,
                           $SkillsTable,
-                          ConversationSkillsTable
+                          ConversationSkillsTable,
+                          $ConversationSkillsTable
                         >(
                           currentTable: table,
                           referencedTable: $$SkillsTableReferences
@@ -35776,10 +35729,8 @@ class $$SkillsTableTableManager
                                 table,
                                 p0,
                               ).conversationSkillsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceSkillId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_skill_id',
                           typedResults: items,
                         ),
                     ];
@@ -36828,10 +36779,11 @@ class $$McpServersTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (toolsGroupsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           McpServersTable,
                           $McpServersTable,
-                          ToolsGroupsTable
+                          ToolsGroupsTable,
+                          $ToolsGroupsTable
                         >(
                           currentTable: table,
                           referencedTable: $$McpServersTableReferences
@@ -36842,10 +36794,8 @@ class $$McpServersTableTableManager
                                 table,
                                 p0,
                               ).toolsGroupsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.mcpServerId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'mcp_server_id',
                           typedResults: items,
                         ),
                     ];
@@ -37387,10 +37337,11 @@ class $$ToolsGroupsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (toolsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ToolsGroupsTable,
                           $ToolsGroupsTable,
-                          ToolsTable
+                          ToolsTable,
+                          $ToolsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ToolsGroupsTableReferences
@@ -37401,10 +37352,8 @@ class $$ToolsGroupsTableTableManager
                                 table,
                                 p0,
                               ).toolsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.workspaceToolsGroupId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'workspace_tools_group_id',
                           typedResults: items,
                         ),
                     ];
@@ -38112,10 +38061,11 @@ class $$ToolsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (agentToolsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ToolsTable,
                           $ToolsTable,
-                          AgentToolsTable
+                          AgentToolsTable,
+                          $AgentToolsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ToolsTableReferences
@@ -38126,17 +38076,16 @@ class $$ToolsTableTableManager
                                 table,
                                 p0,
                               ).agentToolsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.toolId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'tool_id',
                           typedResults: items,
                         ),
                       if (conversationToolsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ToolsTable,
                           $ToolsTable,
-                          ConversationToolsTable
+                          ConversationToolsTable,
+                          $ConversationToolsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ToolsTableReferences
@@ -38147,10 +38096,8 @@ class $$ToolsTableTableManager
                                 table,
                                 p0,
                               ).conversationToolsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.toolId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'tool_id',
                           typedResults: items,
                         ),
                     ];
@@ -39237,10 +39184,11 @@ class $$MessagesTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (messageAttachmentsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           MessagesTable,
                           $MessagesTable,
-                          MessageAttachmentsTable
+                          MessageAttachmentsTable,
+                          $MessageAttachmentsTable
                         >(
                           currentTable: table,
                           referencedTable: $$MessagesTableReferences
@@ -39251,17 +39199,16 @@ class $$MessagesTableTableManager
                                 table,
                                 p0,
                               ).messageAttachmentsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.messageId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'message_id',
                           typedResults: items,
                         ),
                       if (backgroundWorksRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           MessagesTable,
                           $MessagesTable,
-                          BackgroundWorkTable
+                          BackgroundWorkTable,
+                          $BackgroundWorksTable
                         >(
                           currentTable: table,
                           referencedTable: $$MessagesTableReferences
@@ -39272,17 +39219,16 @@ class $$MessagesTableTableManager
                                 table,
                                 p0,
                               ).backgroundWorksRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.originatingMessageId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'originating_message_id',
                           typedResults: items,
                         ),
                       if (workspaceVerificationRunsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           MessagesTable,
                           $MessagesTable,
-                          WorkspaceVerificationRunRow
+                          WorkspaceVerificationRunRow,
+                          $WorkspaceVerificationRunsTable
                         >(
                           currentTable: table,
                           referencedTable: $$MessagesTableReferences
@@ -39293,10 +39239,8 @@ class $$MessagesTableTableManager
                                 table,
                                 p0,
                               ).workspaceVerificationRunsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.turnId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'turn_id',
                           typedResults: items,
                         ),
                     ];
@@ -39863,10 +39807,11 @@ class $$WorkspaceAssetsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (messageAttachmentsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspaceAssetRow,
                           $WorkspaceAssetsTable,
-                          MessageAttachmentsTable
+                          MessageAttachmentsTable,
+                          $MessageAttachmentsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspaceAssetsTableReferences
@@ -39877,17 +39822,16 @@ class $$WorkspaceAssetsTableTableManager
                                 table,
                                 p0,
                               ).messageAttachmentsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.assetId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'asset_id',
                           typedResults: items,
                         ),
                       if (workspaceFilesRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspaceAssetRow,
                           $WorkspaceAssetsTable,
-                          WorkspaceFileRow
+                          WorkspaceFileRow,
+                          $WorkspaceFilesTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspaceAssetsTableReferences
@@ -39898,10 +39842,8 @@ class $$WorkspaceAssetsTableTableManager
                                 table,
                                 p0,
                               ).workspaceFilesRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.assetId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'asset_id',
                           typedResults: items,
                         ),
                     ];
@@ -45373,10 +45315,11 @@ class $$WorkspaceTablesTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (workspaceTableRecordsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspaceTableRow,
                           $WorkspaceTablesTable,
-                          WorkspaceTableRecordRow
+                          WorkspaceTableRecordRow,
+                          $WorkspaceTableRecordsTable
                         >(
                           currentTable: table,
                           referencedTable: $$WorkspaceTablesTableReferences
@@ -45387,10 +45330,8 @@ class $$WorkspaceTablesTableTableManager
                                 table,
                                 p0,
                               ).workspaceTableRecordsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.tableId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'table_id',
                           typedResults: items,
                         ),
                     ];
@@ -49577,10 +49518,11 @@ class $$WorkspaceContextSelectionsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (workspaceCommandReceiptsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           WorkspaceContextSelectionRow,
                           $WorkspaceContextSelectionsTable,
-                          WorkspaceCommandReceiptRow
+                          WorkspaceCommandReceiptRow,
+                          $WorkspaceCommandReceiptsTable
                         >(
                           currentTable: table,
                           referencedTable:
@@ -49592,10 +49534,8 @@ class $$WorkspaceContextSelectionsTableTableManager
                                 table,
                                 p0,
                               ).workspaceCommandReceiptsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.selectionId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'selection_id',
                           typedResults: items,
                         ),
                     ];
@@ -52204,10 +52144,11 @@ class $$ConversationLabelsTableTableManager
                   getPrefetchedDataCallback: (items) async {
                     return [
                       if (conversationLabelAssignmentsRefs)
-                        await $_getPrefetchedData<
+                        await $_getPrefetchedDataByColumns<
                           ConversationLabelsTable,
                           $ConversationLabelsTable,
-                          ConversationLabelAssignmentsTable
+                          ConversationLabelAssignmentsTable,
+                          $ConversationLabelAssignmentsTable
                         >(
                           currentTable: table,
                           referencedTable: $$ConversationLabelsTableReferences
@@ -52218,10 +52159,8 @@ class $$ConversationLabelsTableTableManager
                                 table,
                                 p0,
                               ).conversationLabelAssignmentsRefs,
-                          referencedItemsForCurrentItem:
-                              (item, referencedItems) => referencedItems.where(
-                                (e) => e.labelId == item.id,
-                              ),
+                          currentColumn: 'id',
+                          referencedColumn: 'label_id',
                           typedResults: items,
                         ),
                     ];

@@ -21,6 +21,7 @@ gh pr checks <number> --json name,bucket \
 - Repeat every 60 seconds while rows remain. Exit code 8 means checks are pending; empty output means no checks need attention. Use `--watch` only when full live output is useful.
 - For one long workflow on the confirmed head, `gh run watch <run_id> --compact --exit-status --interval 60` can reduce repeated snapshots. Run it in a resumable session and inspect failures promptly. It watches only that run: separately check the PR head, other checks, and base/merge state.
 - After a watch interruption, query current status before restarting; follow [validation policy](task-policies.md#validation).
+- If job diagnostics are truncated or unavailable, retrieve the selected job's logs with `gh api repos/auravibes-apps/auravibes/actions/jobs/<job-id>/logs`. Confirm the job belongs to the PR's recorded head before using its output.
 - Fetch job-level details when a check changes, fails, or needs stall diagnosis, not on every unchanged poll. With `run_id` set to the relevant run, project unfinished jobs instead of printing full job objects:
   ```sh
   gh run view "$run_id" --json jobs --jq \

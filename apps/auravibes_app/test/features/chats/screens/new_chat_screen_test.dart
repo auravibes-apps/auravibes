@@ -158,13 +158,22 @@ class _MediaDraftAttachmentService(
   int recordingCancels = 0;
 
   @override
+  Stream<bool> get voiceRecordingPaused => const Stream.empty();
+
+  @override
+  Stream<bool> get voiceRecordingInterruptions => const Stream.empty();
+
+  @override
+  Future<void> resumeVoiceRecording() => Future.value();
+
+  @override
   Future<MessageAttachmentToCreate> copyIntoAppStorage(
     String sourcePath, {
     String? displayName,
   }) {
     final copied = File(sourcePath).copySync(draftFile.path);
 
-    return Future.value(
+    return Future.syncValue(
       MessageAttachmentToCreate(
         localPath: copied.path,
         fileName: 'source.pdf',

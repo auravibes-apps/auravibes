@@ -170,7 +170,7 @@ abstract class ConversationToolCall
     String? status,
     String? decision,
     String? decisionByUserId,
-    DateTime? decisionAt,
+    DateTime? decisionAt = const _isc.$UndefinedDateTime(),
     String? resultJson,
     int? revision,
     DateTime? createdAt,
@@ -314,7 +314,7 @@ class _ConversationToolCallImpl extends ConversationToolCall {
     String? status,
     Object? decision = _Undefined,
     Object? decisionByUserId = _Undefined,
-    Object? decisionAt = _Undefined,
+    DateTime? decisionAt = const _isc.$UndefinedDateTime(),
     Object? resultJson = _Undefined,
     int? revision,
     DateTime? createdAt,
@@ -345,7 +345,9 @@ class _ConversationToolCallImpl extends ConversationToolCall {
       decisionByUserId: decisionByUserId is String?
           ? decisionByUserId
           : this.decisionByUserId,
-      decisionAt: decisionAt is DateTime? ? decisionAt : this.decisionAt,
+      decisionAt: decisionAt is _isc.UndefinedSentinel
+          ? this.decisionAt
+          : decisionAt,
       resultJson: resultJson is String? ? resultJson : this.resultJson,
       revision: revision ?? this.revision,
       createdAt: createdAt ?? this.createdAt,

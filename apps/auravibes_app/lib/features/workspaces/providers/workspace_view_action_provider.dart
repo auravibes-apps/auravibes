@@ -142,7 +142,7 @@ class const _WorkspaceViewActionSetup(final Ref ref, final String workspaceId) {
       return WorkspaceViewActionProvider._cloudViews(ref, session);
     }
 
-    return Future.value(
+    return Future.syncValue(
       LocalWorkspaceViewRepository(ref.watch(appDatabaseProvider), workspaceId),
     );
   }

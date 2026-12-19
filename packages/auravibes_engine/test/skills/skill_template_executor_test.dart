@@ -16,7 +16,7 @@ void main() {
       ConnectorToolTemplateExecutor(
             const ResolveConnectorRequestTemplate(),
             (_) => CancelableOperation.fromFuture(
-              Future.value(
+              Future.syncValue(
                 UrlResponse(
                   statusCode: 200,
                   body: body,

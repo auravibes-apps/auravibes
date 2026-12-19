@@ -67,7 +67,7 @@ abstract class StopConversationRequest
     String? requestId,
     String? conversationId,
     int? expectedProjectionRevision,
-    List<String>? a2uiSupportedComponents,
+    List<String>? a2uiSupportedComponents = const _is.$UndefinedList<String>(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -101,8 +101,6 @@ abstract class StopConversationRequest
   }
 }
 
-class _Undefined {}
-
 class _StopConversationRequestImpl extends StopConversationRequest {
   _StopConversationRequestImpl({
     required int workspaceId,
@@ -127,7 +125,7 @@ class _StopConversationRequestImpl extends StopConversationRequest {
     String? requestId,
     String? conversationId,
     int? expectedProjectionRevision,
-    Object? a2uiSupportedComponents = _Undefined,
+    List<String>? a2uiSupportedComponents = const _is.$UndefinedList<String>(),
   }) {
     return StopConversationRequest(
       workspaceId: workspaceId ?? this.workspaceId,
@@ -135,9 +133,9 @@ class _StopConversationRequestImpl extends StopConversationRequest {
       conversationId: conversationId ?? this.conversationId,
       expectedProjectionRevision:
           expectedProjectionRevision ?? this.expectedProjectionRevision,
-      a2uiSupportedComponents: a2uiSupportedComponents is List<String>?
-          ? a2uiSupportedComponents
-          : this.a2uiSupportedComponents?.map((e0) => e0).toList(),
+      a2uiSupportedComponents: a2uiSupportedComponents is _is.UndefinedSentinel
+          ? this.a2uiSupportedComponents?.map((e0) => e0).toList()
+          : a2uiSupportedComponents,
     );
   }
 }

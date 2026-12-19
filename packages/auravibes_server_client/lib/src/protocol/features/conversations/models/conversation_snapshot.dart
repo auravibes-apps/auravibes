@@ -92,7 +92,8 @@ abstract class ConversationSnapshot
     _iu8ytkcm.ConversationProjectionView? conversation,
     List<_iwfcarya.ConversationMessageView>? messages,
     List<_iwfcarya.ConversationMessageView>? pendingMessages,
-    _iid4e7gg.ConversationExecutionView? activeExecution,
+    _iid4e7gg.ConversationExecutionView? activeExecution =
+        const _UndefinedConversationSnapshot$activeExecution(),
     List<_irozunu0.ConversationToolCallView>? toolCalls,
     int? sequence,
   });
@@ -131,7 +132,11 @@ abstract class ConversationSnapshot
   }
 }
 
-class _Undefined {}
+class _UndefinedConversationSnapshot$activeExecution
+    extends _isc.UndefinedSentinel
+    implements _iid4e7gg.ConversationExecutionView {
+  const _UndefinedConversationSnapshot$activeExecution();
+}
 
 class _ConversationSnapshotImpl extends ConversationSnapshot {
   _ConversationSnapshotImpl({
@@ -158,7 +163,8 @@ class _ConversationSnapshotImpl extends ConversationSnapshot {
     _iu8ytkcm.ConversationProjectionView? conversation,
     List<_iwfcarya.ConversationMessageView>? messages,
     List<_iwfcarya.ConversationMessageView>? pendingMessages,
-    Object? activeExecution = _Undefined,
+    _iid4e7gg.ConversationExecutionView? activeExecution =
+        const _UndefinedConversationSnapshot$activeExecution(),
     List<_irozunu0.ConversationToolCallView>? toolCalls,
     int? sequence,
   }) {
@@ -168,9 +174,9 @@ class _ConversationSnapshotImpl extends ConversationSnapshot {
       pendingMessages:
           pendingMessages ??
           this.pendingMessages.map((e0) => e0.copyWith()).toList(),
-      activeExecution: activeExecution is _iid4e7gg.ConversationExecutionView?
-          ? activeExecution
-          : this.activeExecution?.copyWith(),
+      activeExecution: activeExecution is _isc.UndefinedSentinel
+          ? this.activeExecution?.copyWith()
+          : activeExecution,
       toolCalls:
           toolCalls ?? this.toolCalls.map((e0) => e0.copyWith()).toList(),
       sequence: sequence ?? this.sequence,

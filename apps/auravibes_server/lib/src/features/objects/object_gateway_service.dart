@@ -499,10 +499,9 @@ class ObjectGatewayRoute extends Route {
   @override
   Future<Result> handleCall(Session session, Request request) async {
     final headers = <String, String>{};
-    for (final entry in request.headers.entries) {
-      final values = entry.value.toList();
-      if (values.isNotEmpty) headers[entry.key.toLowerCase()] = values.first;
-    }
+    request.headers.forEach((name, value) {
+      headers.putIfAbsent(name.lower, () => value);
+    });
     final result = await _service.handle(
       session,
       ObjectGatewayRequest(

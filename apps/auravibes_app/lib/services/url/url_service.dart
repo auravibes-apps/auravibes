@@ -333,7 +333,7 @@ const String _truncatedSuffix = '\n... [truncated]';
 
 class _UrlResponseBodyReader {
   Future<String> read(ResponseBody? responseBody) {
-    if (responseBody == null) return Future.value('');
+    if (responseBody == null) return Future.syncValue('');
 
     return _BodyStreamReader(responseBody).read();
   }

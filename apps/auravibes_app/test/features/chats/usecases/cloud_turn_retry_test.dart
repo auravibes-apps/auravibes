@@ -176,7 +176,7 @@ void main() {
       when(() => gateway.submitToolDecision(any())).thenAnswer((invocation) {
         final request =
             invocation.positionalArguments.single as _SubmitToolDecisionRequest;
-        if (request.toolCallId == 'call-1') return Future.value(first);
+        if (request.toolCallId == 'call-1') return Future.syncValue(first);
         if (request.expectedTurnRevision == 2) {
           throw const CloudAppException(
             localizationKey: 'unused',
@@ -185,7 +185,7 @@ void main() {
           );
         }
 
-        return Future.value(second);
+        return Future.syncValue(second);
       });
       when(() => gateway.getTurn(turnId: 'turn-1'))
           .thenAnswer((_) async => snapshot);
@@ -272,6 +272,11 @@ void main() {
 
     expect(requestIds, hasLength(2));
     expect(requestIds.toSet(), hasLength(1));
+    final requestId = requestIds.firstOrNull ?? fail('Missing request ID');
+    final segments = requestId.split('-');
+    expect(segments, hasLength(5));
+    expect(segments[2][0], '7');
+    expect('89ab', contains(segments[3][0]));
   });
 
   test('stop-all denial reaches the cloud decision gateway', () async {

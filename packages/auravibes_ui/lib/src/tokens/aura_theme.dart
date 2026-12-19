@@ -5,6 +5,8 @@ import 'package:auravibes_ui/src/colors/aura_color_range.dart';
 import 'package:auravibes_ui/src/colors/value_color.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme_scope.dart';
 import 'package:auravibes_ui/src/tokens/design_tokens.dart';
+// Retain Material; ponytail: Remove after UI decoupling.
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart';
 
 export 'aura_theme_scope.dart' show AuraThemeScope;

@@ -130,7 +130,7 @@ abstract class ConversationMessage
     String? content,
     String? metadataJson,
     int? pendingOrder,
-    DateTime? pendingAt,
+    DateTime? pendingAt = const _isc.$UndefinedDateTime(),
     int? compactedThroughMessageId,
     int? revision,
     DateTime? createdAt,
@@ -245,7 +245,7 @@ class _ConversationMessageImpl extends ConversationMessage {
     String? content,
     Object? metadataJson = _Undefined,
     Object? pendingOrder = _Undefined,
-    Object? pendingAt = _Undefined,
+    DateTime? pendingAt = const _isc.$UndefinedDateTime(),
     Object? compactedThroughMessageId = _Undefined,
     int? revision,
     DateTime? createdAt,
@@ -263,7 +263,9 @@ class _ConversationMessageImpl extends ConversationMessage {
       content: content ?? this.content,
       metadataJson: metadataJson is String? ? metadataJson : this.metadataJson,
       pendingOrder: pendingOrder is int? ? pendingOrder : this.pendingOrder,
-      pendingAt: pendingAt is DateTime? ? pendingAt : this.pendingAt,
+      pendingAt: pendingAt is _isc.UndefinedSentinel
+          ? this.pendingAt
+          : pendingAt,
       compactedThroughMessageId: compactedThroughMessageId is int?
           ? compactedThroughMessageId
           : this.compactedThroughMessageId,

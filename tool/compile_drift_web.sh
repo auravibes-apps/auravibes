@@ -47,13 +47,12 @@ echo "Compiling drift worker ($MODE)..."
 echo "  -> $WORKER_OUT ($(wc -l < "$WORKER_OUT") lines)"
 
 if [ -z "${SQLITE3_VER:-}" ]; then
-  SQLITE3_VER=$("${DART_COMMAND[@]}" pub --directory "$APP_DIR" deps --json 2>/dev/null \
-    | python3 -c "import sys,json; pkgs=json.load(sys.stdin)['packages']; print(next(p['version'] for p in pkgs if p['name']=='sqlite3'))" \
-    2>/dev/null || true)
+  source "$(dirname "${BASH_SOURCE[0]}")/prepare_sqlite3_ios.sh"
+  SQLITE3_VER=$(sqlite3_version_from_lock pubspec.lock || true)
 fi
 
 if [ -z "$SQLITE3_VER" ]; then
-  echo "Error: could not detect sqlite3 version from pub deps." >&2
+  echo "Error: could not detect sqlite3 version from pubspec.lock." >&2
   echo "Set SQLITE3_VER manually and re-run, or download sqlite3.wasm from:" >&2
   echo "  https://github.com/simolus3/sqlite3.dart/releases" >&2
   exit 1
@@ -62,6 +61,9 @@ fi
 case "$SQLITE3_VER" in
   3.5.2)
     SQLITE3_WASM_SHA256="13d3f11d05b39ba0618a7115fb41640a5d48b6300f5d3f325f554b42bd6688a4"
+    ;;
+  3.9.3)
+    SQLITE3_WASM_SHA256="e7451780e78c56ff864fe9317a0fbcd6aeb2e8de3beba7f5efd963202f7ec3d9"
     ;;
   *)
     echo "Error: no pinned sqlite3.wasm checksum for sqlite3 $SQLITE3_VER." >&2

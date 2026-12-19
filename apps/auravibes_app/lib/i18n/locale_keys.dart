@@ -111,6 +111,14 @@ abstract class LocaleKeys {
   static const intro_flow_welcome_page = 'intro_flow.welcome.page';
   static const intro_flow_welcome_start = 'intro_flow.welcome.start';
   static const intro_flow_welcome_skip = 'intro_flow.welcome.skip';
+  static const intro_flow_welcome_local_storage =
+      'intro_flow.welcome.local_storage';
+  static const intro_flow_welcome_workspace_name =
+      'intro_flow.welcome.workspace_name';
+  static const intro_flow_welcome_quick_start =
+      'intro_flow.welcome.quick_start';
+  static const intro_flow_welcome_advanced_setup =
+      'intro_flow.welcome.advanced_setup';
   static const intro_flow_choice_title = 'intro_flow.choice.title';
   static const intro_flow_choice_body = 'intro_flow.choice.body';
   static const intro_flow_choice_local_title = 'intro_flow.choice.local_title';
@@ -272,6 +280,20 @@ abstract class LocaleKeys {
       'models_screens.add_provider.device_code_open_browser';
   static const models_screens_add_provider_device_code_copy_link =
       'models_screens.add_provider.device_code_copy_link';
+  static const models_screens_add_provider_oauth_callback_success_title =
+      'models_screens.add_provider.oauth_callback.success_title';
+  static const models_screens_add_provider_oauth_callback_success_message =
+      'models_screens.add_provider.oauth_callback.success_message';
+  static const models_screens_add_provider_oauth_callback_error_title =
+      'models_screens.add_provider.oauth_callback.error_title';
+  static const models_screens_add_provider_oauth_callback_error_message =
+      'models_screens.add_provider.oauth_callback.error_message';
+  static const models_screens_add_provider_oauth_callback_return_button =
+      'models_screens.add_provider.oauth_callback.return_button';
+  static const models_screens_add_provider_oauth_callback_fallback =
+      'models_screens.add_provider.oauth_callback.fallback';
+  static const models_screens_add_provider_oauth_callback_manual_return =
+      'models_screens.add_provider.oauth_callback.manual_return';
   static const models_screens_add_provider_sections_advanced =
       'models_screens.add_provider.sections.advanced';
   static const models_screens_add_provider_fields_name_label =
@@ -801,8 +823,32 @@ abstract class LocaleKeys {
       'chats_screens.chat_conversation.archive_export_review_description';
   static const chats_screens_chat_conversation_archive_export_review_contents =
       'chats_screens.chat_conversation.archive_export_review_contents';
+  static const chats_screens_chat_conversation_archive_export_review_contents_without_attachments =
+      'chats_screens.chat_conversation.archive_export_review_contents_without_attachments';
+  static const chats_screens_chat_conversation_archive_export_review_included_no_attachments =
+      'chats_screens.chat_conversation.archive_export_review_included_no_attachments';
   static const chats_screens_chat_conversation_archive_export_review_privacy =
       'chats_screens.chat_conversation.archive_export_review_privacy';
+  static const chats_screens_chat_conversation_archive_export_review_privacy_without_attachments =
+      'chats_screens.chat_conversation.archive_export_review_privacy_without_attachments';
+  static const chats_screens_chat_conversation_archive_export_review_privacy_no_attachments =
+      'chats_screens.chat_conversation.archive_export_review_privacy_no_attachments';
+  static const chats_screens_chat_conversation_archive_export_review_include_attachments =
+      'chats_screens.chat_conversation.archive_export_review_include_attachments';
+  static const chats_screens_chat_conversation_archive_export_review_include_attachments_description =
+      'chats_screens.chat_conversation.archive_export_review_include_attachments_description';
+  static const chats_screens_chat_conversation_archive_export_review_attachment_section =
+      'chats_screens.chat_conversation.archive_export_review_attachment_section';
+  static const chats_screens_chat_conversation_archive_export_review_conversation_section =
+      'chats_screens.chat_conversation.archive_export_review_conversation_section';
+  static const chats_screens_chat_conversation_archive_export_review_no_attachments =
+      'chats_screens.chat_conversation.archive_export_review_no_attachments';
+  static const chats_screens_chat_conversation_archive_export_review_attachment_mime =
+      'chats_screens.chat_conversation.archive_export_review_attachment_mime';
+  static const chats_screens_chat_conversation_archive_export_review_attachment_size =
+      'chats_screens.chat_conversation.archive_export_review_attachment_size';
+  static const chats_screens_chat_conversation_archive_export_review_unnamed_attachment =
+      'chats_screens.chat_conversation.archive_export_review_unnamed_attachment';
   static const chats_screens_chat_conversation_archive_export_review_destination =
       'chats_screens.chat_conversation.archive_export_review_destination';
   static const chats_screens_chat_conversation_archive_export_review_continue =
@@ -879,6 +925,14 @@ abstract class LocaleKeys {
       'chats_screens.chat_conversation.cancel_recording';
   static const chats_screens_chat_conversation_recording_status =
       'chats_screens.chat_conversation.recording_status';
+  static const chats_screens_chat_conversation_recording_paused =
+      'chats_screens.chat_conversation.recording_paused';
+  static const chats_screens_chat_conversation_recording_interrupted =
+      'chats_screens.chat_conversation.recording_interrupted';
+  static const chats_screens_chat_conversation_resume_recording =
+      'chats_screens.chat_conversation.resume_recording';
+  static const chats_screens_chat_conversation_resume_recording_error =
+      'chats_screens.chat_conversation.resume_recording_error';
   static const chats_screens_chat_conversation_voice_record_label =
       'chats_screens.chat_conversation.voice_record_label';
   static const chats_screens_chat_conversation_image_attachment_label =

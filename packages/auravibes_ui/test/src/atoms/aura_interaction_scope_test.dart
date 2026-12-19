@@ -1,5 +1,7 @@
 // ignore_for_file: type=lint, type=warning
 import 'package:auravibes_ui/ui.dart';
+// Retain Material; ponytail: Remove after UI decoupling.
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

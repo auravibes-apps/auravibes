@@ -51,7 +51,7 @@ class _RecordingUrlService extends UrlService {
       ..resolvedAddresses = resolvedAddresses;
 
     return CancelableOperation.fromFuture(
-      .value(
+      .syncValue(
         const UrlResponse(
           statusCode: 200,
           body: 'ok',

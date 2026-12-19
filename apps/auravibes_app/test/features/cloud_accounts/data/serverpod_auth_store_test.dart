@@ -74,7 +74,7 @@ void main() {
         final key = call.namedArguments[#key] as String;
         reads.add(key);
 
-        return Future.value(values[key]);
+        return Future.syncValue(values[key]);
       });
       when(
         () => storage.write(
@@ -124,7 +124,7 @@ void main() {
     };
     final storage = _MockSecureStorage();
     when(() => storage.read(key: any(named: 'key'))).thenAnswer(
-      (call) => Future.value(values[call.namedArguments[#key] as String]),
+      (call) => Future.syncValue(values[call.namedArguments[#key] as String]),
     );
     when(
       () => storage.write(
@@ -160,7 +160,7 @@ void main() {
     final values = <String, String>{};
     final storage = _MockSecureStorage();
     when(() => storage.read(key: any(named: 'key'))).thenAnswer(
-      (call) => Future.value(values[call.namedArguments[#key] as String]),
+      (call) => Future.syncValue(values[call.namedArguments[#key] as String]),
     );
     when(
       () => storage.write(

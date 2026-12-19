@@ -5,6 +5,8 @@ import 'package:auravibes_ui/src/tokens/aura_theme.dart'
     show AuraTheme, AuraThemeExtension;
 import 'package:auravibes_ui/src/tokens/design_tokens.dart'
     show DesignColors, DesignShadows;
+// Retain Material; ponytail: Remove after UI decoupling.
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart';
 
 /// A customizable layout container component following the Aura design system.

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:auravibes_ui/src/organisms/aura_confirm_dialog.dart';
 import 'package:auravibes_ui/src/organisms/aura_date_time_input.dart';
 import 'package:flutter/foundation.dart';
+// Retain Material; ponytail: Remove after UI decoupling.
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

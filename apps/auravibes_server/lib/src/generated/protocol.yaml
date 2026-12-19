@@ -15,9 +15,6 @@ account:
 agentCatalog:
   - list:
   - getResources:
-codexOAuth:
-  - start:
-  - complete:
 conversation:
   - create:
   - fork:

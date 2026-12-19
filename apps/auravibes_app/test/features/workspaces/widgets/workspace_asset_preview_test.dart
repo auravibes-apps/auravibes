@@ -89,7 +89,8 @@ void main() {
           ),
           overrides: [
             workspaceFileProvider('one', 'file').overrideWith(
-              (ref) => metadata?.future ?? Future<WorkspaceFile>.value(file),
+              (ref) =>
+                  metadata?.future ?? Future<WorkspaceFile>.syncValue(file),
             ),
             workspaceAssetsUsecaseProvider('one').overrideWith(
               (ref) async => ManageWorkspaceAssetsUsecase(repository),

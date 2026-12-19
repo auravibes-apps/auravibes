@@ -66,6 +66,6 @@ Future<LastWorkspaceSelectionRepository> _createRepository() async {
   final preferences = await SharedPreferences.getInstance();
 
   return LastWorkspaceSelectionRepository(
-    Future<SharedPreferences>.value(preferences),
+    Future<SharedPreferences>.syncValue(preferences),
   );
 }

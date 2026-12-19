@@ -153,12 +153,13 @@ abstract class ConversationSummary
     String? forkSourceConversationId,
     String? forkSourceTitle,
     String? forkThroughMessageId,
-    DateTime? forkMaterializedAt,
+    DateTime? forkMaterializedAt = const _isc.$UndefinedDateTime(),
     int? revision,
     String? activeCompactionCheckpointId,
     DateTime? createdAt,
     DateTime? updatedAt,
-    List<_i95lbxuq.ConversationLabelSummary>? labels,
+    List<_i95lbxuq.ConversationLabelSummary>? labels =
+        const _isc.$UndefinedList<_i95lbxuq.ConversationLabelSummary>(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -290,12 +291,13 @@ class _ConversationSummaryImpl extends ConversationSummary {
     Object? forkSourceConversationId = _Undefined,
     Object? forkSourceTitle = _Undefined,
     Object? forkThroughMessageId = _Undefined,
-    Object? forkMaterializedAt = _Undefined,
+    DateTime? forkMaterializedAt = const _isc.$UndefinedDateTime(),
     int? revision,
     Object? activeCompactionCheckpointId = _Undefined,
     DateTime? createdAt,
     DateTime? updatedAt,
-    Object? labels = _Undefined,
+    List<_i95lbxuq.ConversationLabelSummary>? labels =
+        const _isc.$UndefinedList<_i95lbxuq.ConversationLabelSummary>(),
   }) {
     return ConversationSummary(
       id: id ?? this.id,
@@ -320,18 +322,18 @@ class _ConversationSummaryImpl extends ConversationSummary {
       forkThroughMessageId: forkThroughMessageId is String?
           ? forkThroughMessageId
           : this.forkThroughMessageId,
-      forkMaterializedAt: forkMaterializedAt is DateTime?
-          ? forkMaterializedAt
-          : this.forkMaterializedAt,
+      forkMaterializedAt: forkMaterializedAt is _isc.UndefinedSentinel
+          ? this.forkMaterializedAt
+          : forkMaterializedAt,
       revision: revision ?? this.revision,
       activeCompactionCheckpointId: activeCompactionCheckpointId is String?
           ? activeCompactionCheckpointId
           : this.activeCompactionCheckpointId,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
-      labels: labels is List<_i95lbxuq.ConversationLabelSummary>?
-          ? labels
-          : this.labels?.map((e0) => e0.copyWith()).toList(),
+      labels: labels is _isc.UndefinedSentinel
+          ? this.labels?.map((e0) => e0.copyWith()).toList()
+          : labels,
     );
   }
 }

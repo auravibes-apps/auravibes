@@ -19,7 +19,6 @@ void main() {
 
   test('local and cloud capability matrix is explicit', () {
     expect(local.capabilities.nativeTools, isTrue);
-    expect(local.capabilities.modelDeviceOAuth, isTrue);
     expect(local.capabilities.mcpTransports, WorkspaceMcpTransport.values);
     expect(
       local.capabilities.mcpAuthentication,
@@ -33,8 +32,6 @@ void main() {
       'openrouter',
       'anthropic',
     });
-    expect(cloud.capabilities.modelBrowserOAuth, isTrue);
-    expect(cloud.capabilities.modelDeviceOAuth, isFalse);
     expect(
       cloud.capabilities.mcpTransports,
       WorkspaceMcpTransport.values.toSet(),

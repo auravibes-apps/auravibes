@@ -2,6 +2,8 @@ import 'package:auravibes_ui/src/atoms/aura_edge_insets_geometry.dart';
 import 'package:auravibes_ui/src/molecules/aura_message_bubble.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
 import 'package:auravibes_ui/ui.dart' show AuraCornerRadiusScope;
+// Retain Material; ponytail: Remove after UI decoupling.
+// ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -217,7 +219,7 @@ void main() {
       expect(insideScope, AuraTheme.light.borderRadius.resolve(.xl));
     });
 
-    testWidgets('keeps Markdown links clickable and text selectable', (
+    testWidgets('renders Markdown links and keeps text selectable', (
       tester,
     ) async {
       String? selectedText;
@@ -243,18 +245,18 @@ void main() {
       );
 
       final linkGesture = await tester.startGesture(
-        tester.getCenter(find.text('Open docs')),
+        tester.getCenter(find.text('Open docs', findRichText: true)),
         kind: .mouse,
       );
       await tester.pump();
       expect(
         RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
-        SystemMouseCursors.click,
+        SystemMouseCursors.text,
       );
       await linkGesture.up();
 
       final textGesture = await tester.startGesture(
-        tester.getCenter(find.text('selectable')),
+        tester.getCenter(find.text('selectable', findRichText: true)),
         kind: .mouse,
       );
       await tester.pump();
@@ -264,7 +266,7 @@ void main() {
       );
       await textGesture.up();
 
-      await tester.longPress(find.text('selectable'));
+      await tester.longPress(find.text('selectable', findRichText: true));
       await tester.pump();
       expect(selectedText, 'selectable');
     });

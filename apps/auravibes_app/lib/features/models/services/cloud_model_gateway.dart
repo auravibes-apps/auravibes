@@ -52,9 +52,7 @@ class CloudModelGateway {
       _listRecentSelections = null,
       _recordRecentSelection = null,
       _listCatalogProviders = null,
-      _listCatalogModels = null,
-      _startCodexOAuth = null,
-      _completeCodexOAuth = null;
+      _listCatalogModels = null;
 
   new forTesting({
     required this._stateGateway,
@@ -70,8 +68,6 @@ class CloudModelGateway {
     this._recordRecentSelection,
     this._listCatalogProviders,
     this._listCatalogModels,
-    this._startCodexOAuth,
-    this._completeCodexOAuth,
   });
 
   final CloudWorkspaceStateGateway _stateGateway;
@@ -100,14 +96,6 @@ class CloudModelGateway {
   final Future<List<ApiModelProvider>> Function()? _listCatalogProviders;
   final Future<List<ApiModel>> Function({String? providerId})?
   _listCatalogModels;
-  final Future<StartCodexOAuthResult> Function(String connectionId)?
-  _startCodexOAuth;
-  final Future<CompleteCodexOAuthResult> Function({
-    required String transactionId,
-    required String state,
-    required String code,
-  })?
-  _completeCodexOAuth;
   _PutSecret get putSecret => _stateGateway.putSecret;
   int get _workspaceId => _stateGateway.workspace.cloudWorkspaceId;
   Client get _client => _stateGateway.client;
@@ -359,47 +347,6 @@ extension CloudModelGatewayCatalog on CloudModelGateway {
             _listCatalogModels?.call(providerId: providerId) ??
             _client.modelConnection.listCatalogModels(providerId: providerId),
       );
-  Future<StartCodexOAuthResult> startCodexOAuth({
-    required String connectionId,
-  }) => CloudAppErrors.guardCall(
-    .oauth,
-    () =>
-        _startCodexOAuth?.call(connectionId) ??
-        _client.codexOAuth.start(
-          .new(workspaceId: _workspaceId, connectionId: connectionId),
-        ),
-  );
-  Future<CompleteCodexOAuthResult> completeCodexOAuth({
-    required String transactionId,
-    required String state,
-    required String code,
-  }) => _completeCodexOAuthRequest((
-    transactionId: transactionId,
-    state: state,
-    code: code,
-  ));
-
-  Future<CompleteCodexOAuthResult> _completeCodexOAuthRequest(
-    ({String transactionId, String state, String code}) value,
-  ) {
-    final request = _completeRequest(value);
-
-    return CloudAppErrors.guardCall(
-      .oauth,
-      () => _completeCodexOAuthCall(value, request),
-    );
-  }
-
-  Future<CompleteCodexOAuthResult> _completeCodexOAuthCall(
-    ({String transactionId, String state, String code}) value,
-    CompleteCodexOAuthRequest request,
-  ) =>
-      _completeCodexOAuth?.call(
-        transactionId: value.transactionId,
-        state: value.state,
-        code: value.code,
-      ) ??
-      _client.codexOAuth.complete(request);
 }
 
 CreateModelConnectionRequest _createRequest(
@@ -444,12 +391,4 @@ DeleteModelConnectionRequest _deleteRequest(
   requestId: const Uuid().v4(),
   connectionId: value.connectionId,
   expectedRevision: value.expectedRevision,
-);
-
-CompleteCodexOAuthRequest _completeRequest(
-  ({String transactionId, String state, String code}) value,
-) => .new(
-  transactionId: value.transactionId,
-  state: value.state,
-  code: value.code,
 );

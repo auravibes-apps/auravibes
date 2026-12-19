@@ -780,9 +780,9 @@ void main() {
     expect(
       providerRequestUri(
         'openai-codex',
-        Uri.parse('https://chatgpt.com/backend-api/codex/'),
+        Uri.parse('https://api.openai.com/v1'),
       ),
-      Uri.parse('https://chatgpt.com/backend-api/codex/responses'),
+      Uri.parse('https://api.openai.com/v1/responses'),
     );
   });
 }
