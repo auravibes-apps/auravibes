@@ -16,7 +16,7 @@ final serverpodAuthStoreProvider = Provider<ServerpodAuthStore>((ref) {
 });
 
 final cloudAccountsProvider = FutureProvider<List<CloudAccountSession>>((ref) {
-  if (!AppEnvConfig.cloudEnabled) return Future.value(const []);
+  if (!AppEnvConfig.cloudEnabled) return Future.syncValue(const []);
 
   return ref
       .watch(serverpodAuthStoreProvider)

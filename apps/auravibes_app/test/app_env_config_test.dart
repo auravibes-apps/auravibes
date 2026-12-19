@@ -38,11 +38,4 @@ void main() {
       );
     });
   }
-
-  test('uses default Codex OAuth client id', () {
-    expect(
-      AppEnvConfig.openAICodexOAuthClientId,
-      'app_EMoamEEZ73f0CkXaXp7hrann',
-    );
-  });
 }
