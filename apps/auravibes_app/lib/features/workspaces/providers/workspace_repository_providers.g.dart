@@ -96,7 +96,7 @@ final class AllWorkspacesProvider
   }
 }
 
-String _$allWorkspacesHash() => r'0d342f5e8712cd6f795014602e6071f03bfce68f';
+String _$allWorkspacesHash() => r'd18ef9ff31e1307b513f3a3ccf73819fc1af31db';
 
 @ProviderFor(workspaceById)
 final workspaceByIdProvider = WorkspaceByIdFamily._();

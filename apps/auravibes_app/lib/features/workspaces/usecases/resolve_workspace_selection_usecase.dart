@@ -1,4 +1,6 @@
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/domain/entities/workspace_entity.dart';
+import 'package:auravibes_app/domain/enums/workspace_type.dart';
 import 'package:auravibes_app/domain/repositories/workspace_selection_repository.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_selection.dart';
 import 'package:auravibes_app/features/workspaces/providers/last_workspace_selection_repository_provider.dart';
@@ -21,10 +23,20 @@ class ResolveWorkspaceSelectionUsecase({
     if (workspaces == null) return null;
 
     final savedWorkspaceId = await _readValidSavedWorkspaceId(workspaces);
+    final availableWorkspaces = AppEnvConfig.cloudEnabled
+        ? workspaces
+        : workspaces
+              .where((workspace) => workspace.type != WorkspaceType.remote)
+              .toList();
 
     return WorkspaceSelection(
-      workspaces: workspaces,
-      savedWorkspaceId: savedWorkspaceId,
+      workspaces: availableWorkspaces,
+      savedWorkspaceId:
+          availableWorkspaces.any(
+            (workspace) => workspace.id == savedWorkspaceId,
+          )
+          ? savedWorkspaceId
+          : null,
     );
   }
 

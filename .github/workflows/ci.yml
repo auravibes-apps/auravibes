@@ -992,7 +992,7 @@ jobs:
       - name: Run app UI goldens
         id: app-golden-test
         working-directory: apps/auravibes_app
-        run: flutter test --no-pub --tags=golden
+        run: flutter test --no-pub --tags=golden --dart-define=AURAVIBES_SERVER_URL=https://example.com
 
       - name: Run shared UI goldens
         id: shared-ui-golden-test

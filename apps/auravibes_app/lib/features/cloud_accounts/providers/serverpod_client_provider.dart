@@ -16,6 +16,8 @@ final serverpodAuthStoreProvider = Provider<ServerpodAuthStore>((ref) {
 });
 
 final cloudAccountsProvider = FutureProvider<List<CloudAccountSession>>((ref) {
+  if (!AppEnvConfig.cloudEnabled) return Future.value(const []);
+
   return ref
       .watch(serverpodAuthStoreProvider)
       .listAccounts(legacyServerUrl: AppEnvConfig.auravibesServerUrl);
@@ -27,6 +29,7 @@ serverpodClientForAccountProvider =
       ref,
       key,
     ) {
+      if (!AppEnvConfig.cloudEnabled) return null;
       final serverUrl = CloudAccountIdentity.canonicalServerOrigin(
         key.serverUrl,
       );
@@ -41,6 +44,9 @@ serverpodClientForWorkspaceProvider =
       ref,
       key,
     ) {
+      if (!AppEnvConfig.cloudEnabled) {
+        throw StateError('Cloud is disabled for this build');
+      }
       final serverUrl = CloudAccountIdentity.canonicalServerOrigin(
         key.serverUrl,
       );

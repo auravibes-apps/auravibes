@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/domain/entities/workspace_entity.dart';
 import 'package:auravibes_app/features/cloud_accounts/data/serverpod_auth_store.dart';
 import 'package:auravibes_app/features/cloud_accounts/models/cloud_account_key.dart';
@@ -456,6 +457,14 @@ class const _WorkspaceSetupCurrentPage({
 }) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!AppEnvConfig.cloudEnabled) {
+      return _WorkspaceSetupPage(
+        state: state,
+        draft: draft,
+        accounts: const AsyncData([]),
+      );
+    }
+
     return switch (state._auth) {
       final target? => _WorkspaceSetupAuthFlow(
         state: state,
@@ -509,7 +518,7 @@ class const _WorkspaceSetupBody({
   @override
   Widget build(BuildContext context) {
     if (state.widget.pageBuilder case final builder?) {
-      if (!state._showConnectExisting) {
+      if (!AppEnvConfig.cloudEnabled || !state._showConnectExisting) {
         return _WorkspaceCreateOrConnect(
           state: state,
           draft: draft,
@@ -601,7 +610,8 @@ class _WorkspaceSetupLegacyBody extends StatelessWidget {
              draft: draft,
              accounts: accounts,
            ),
-           if ((state.widget.showIntroRouteChooser) &&
+           if (AppEnvConfig.cloudEnabled &&
+               (state.widget.showIntroRouteChooser) &&
                state._introRouteSelected &&
                !state._showConnectExisting)
              AuraButton(
@@ -644,7 +654,11 @@ class const _WorkspaceIntroRouteChooser({
           style: .heading4,
         ),
         description: const AuraText(
-          child: TextLocale('intro_flow.choice.select_hint'),
+          child: TextLocale(
+            AppEnvConfig.cloudEnabled
+                ? 'intro_flow.choice.select_hint'
+                : 'intro_flow.choice.local_body',
+          ),
           style: .bodySmall,
         ),
         body: choices,
@@ -664,20 +678,22 @@ class _WorkspaceIntroChoices extends StatelessWidget {
             onPressed: () => state._chooseIntroRoute(.local),
             isPending: state._pending,
           ),
-          _WorkspaceIntroRouteOption(
-            titleKey: LocaleKeys.workspace_setup_cloud,
-            bodyKey: LocaleKeys.intro_flow_choice_cloud_create_body,
-            buttonKey: const Key('intro_route_cloud_button'),
-            onPressed: () => state._chooseIntroRoute(.cloud),
-            isPending: state._pending,
-          ),
-          AuraButton(
-            onPressed: state._openConnectExisting,
-            child: const TextLocale('intro_flow.choice.cloud_connect_title'),
-            key: const Key('intro_connect_existing_button'),
-            variant: .ghost,
-            disabled: state._pending,
-          ),
+          if (AppEnvConfig.cloudEnabled) ...[
+            _WorkspaceIntroRouteOption(
+              titleKey: LocaleKeys.workspace_setup_cloud,
+              bodyKey: LocaleKeys.intro_flow_choice_cloud_create_body,
+              buttonKey: const Key('intro_route_cloud_button'),
+              onPressed: () => state._chooseIntroRoute(.cloud),
+              isPending: state._pending,
+            ),
+            AuraButton(
+              onPressed: state._openConnectExisting,
+              child: const TextLocale('intro_flow.choice.cloud_connect_title'),
+              key: const Key('intro_connect_existing_button'),
+              variant: .ghost,
+              disabled: state._pending,
+            ),
+          ],
           if (state._error case final error?) TextLocale(error.localizationKey),
         ],
         spacing: .md,
@@ -776,12 +792,13 @@ class const _WorkspaceIntentButtons({
     runSpacing: _WorkspaceSetupContentState._intentButtonSpacing,
     children: [
       for (final intent in WorkspaceCreationIntent.values)
-        _WorkspaceIntentButton(
-          intent: intent,
-          isSelected: intent == selected,
-          isPending: state._pending,
-          onPressed: () => state._choose(intent),
-        ),
+        if (AppEnvConfig.cloudEnabled || intent == .local)
+          _WorkspaceIntentButton(
+            intent: intent,
+            isSelected: intent == selected,
+            isPending: state._pending,
+            onPressed: () => state._choose(intent),
+          ),
     ],
   );
 }
@@ -848,9 +865,10 @@ class _WorkspaceCreateOrConnect extends StatelessWidget {
     required _WorkspaceSetupContentState state,
     required WorkspaceCreationDraft draft,
     required AsyncValue<List<CloudAccountSession>> accounts,
-  }) : _child = switch (state.widget.showIntroRouteChooser
-           ? state._showConnectExisting
-           : draft.intent == .connect) {
+  }) : _child = switch (AppEnvConfig.cloudEnabled &&
+           (state.widget.showIntroRouteChooser
+               ? state._showConnectExisting
+               : draft.intent == .connect)) {
          true => _WorkspaceConnectAccounts(
            state: state,
            accounts: accounts,

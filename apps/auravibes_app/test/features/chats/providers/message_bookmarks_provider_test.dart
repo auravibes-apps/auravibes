@@ -1,3 +1,4 @@
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/data/repositories/message_repository.dart';
 import 'package:auravibes_app/data/repositories/workspace_repository.dart';
 import 'package:auravibes_app/domain/entities/message_bookmark_entity.dart';
@@ -27,6 +28,46 @@ void main() {
   setUpAll(() {
     registerFallbackValue(ListMessageBookmarksRequest(workspaceId: 0));
   });
+
+  if (!AppEnvConfig.cloudEnabled) {
+    test('local build does not load cloud bookmarks', () async {
+      const workspaceId = 'local-1';
+      final repository = _MessageRepository();
+      when(repository.watchBookmarkedMessages)
+          .thenAnswer((_) => Stream.value([]));
+      var cloudLoads = 0;
+      final container = ProviderContainer(
+        overrides: [
+          messageRepositoryProvider.overrideWithValue(repository),
+          workspaceSessionForRouteProvider(workspaceId).overrideWithValue(
+            const AsyncData(
+              WorkspaceSession(
+                LocalWorkspaceRef(localWorkspaceId: workspaceId),
+              ),
+            ),
+          ),
+          cloudMessageBookmarksProvider.overrideWith((ref) async {
+            cloudLoads++;
+
+            return [];
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+      final subscription = container.listen(
+        messageBookmarksProvider(workspaceId),
+        (_, next) =>
+            expect(next.isLoading || next.hasValue || next.hasError, isTrue),
+      );
+      addTearDown(subscription.close);
+
+      expect(
+        await container.read(messageBookmarksProvider(workspaceId).future),
+        isEmpty,
+      );
+      expect(cloudLoads, 0);
+    });
+  }
 
   test(
     'includes authorized bookmarks from unmirrored cloud workspaces',

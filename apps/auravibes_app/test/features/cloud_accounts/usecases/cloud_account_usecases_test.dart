@@ -1,3 +1,4 @@
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/data/repositories/workspace_repository.dart';
 import 'package:auravibes_app/features/cloud_accounts/data/serverpod_auth_store.dart';
 import 'package:auravibes_app/features/cloud_accounts/usecases/cloud_account_usecases.dart';
@@ -10,6 +11,39 @@ class _MockAuthStore extends Mock implements ServerpodAuthStore;
 class _MockWorkspaceRepository extends Mock implements WorkspaceRepository;
 
 void main() {
+  if (!AppEnvConfig.cloudEnabled) {
+    test('local build cannot remove saved cloud accounts', () async {
+      final store = _MockAuthStore();
+      final repository = _MockWorkspaceRepository();
+      var remoteDeleteCalled = false;
+      final usecases = CloudAccountUseCases(
+        store: store,
+        workspaceRepository: repository,
+        deleteRemoteAccount: ({required serverUrl, required userId}) {
+          remoteDeleteCalled = true;
+
+          return Future<void>.value();
+        },
+        invalidateAccount: (serverUrl, userId) => fail('Must not invalidate'),
+      );
+
+      await expectLater(
+        usecases.remove(serverUrl: 'https://example.com', userId: 'saved'),
+        throwsStateError,
+      );
+      await expectLater(
+        usecases.deleteAccount(
+          serverUrl: 'https://example.com',
+          userId: 'saved',
+        ),
+        throwsStateError,
+      );
+      verifyZeroInteractions(store);
+      verifyZeroInteractions(repository);
+      expect(remoteDeleteCalled, isFalse);
+    });
+  }
+
   test('account removal disposes canonical account dependencies', () async {
     final store = _MockAuthStore();
     final repository = _MockWorkspaceRepository();

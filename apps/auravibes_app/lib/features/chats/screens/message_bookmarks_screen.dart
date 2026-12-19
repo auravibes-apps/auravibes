@@ -1,3 +1,4 @@
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/domain/entities/message_bookmark_entity.dart';
 import 'package:auravibes_app/domain/entities/workspace_entity.dart';
 import 'package:auravibes_app/features/chats/providers/message_bookmarks_provider.dart';
@@ -43,7 +44,9 @@ class const _MessageBookmarksBody({
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bookmarks = ref.watch(messageBookmarksProvider(workspaceId));
-    final cloudBookmarks = ref.watch(cloudMessageBookmarksProvider);
+    final cloudBookmarks = AppEnvConfig.cloudEnabled
+        ? ref.watch(cloudMessageBookmarksProvider)
+        : const AsyncData(<MessageBookmarkEntity>[]);
 
     return switch (bookmarks) {
       AsyncData(:final value) => _MessageBookmarksData(
