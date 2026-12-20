@@ -422,6 +422,7 @@ class const _SidePanelResizeTooltip({
   Widget build(BuildContext context) => AuraTooltip(
     message: tooltip,
     child: Semantics(
+      child: _SidePanelResizeGesture(color: color, actions: actions),
       label: tooltip,
       value: value,
       increasedValue: increasedValue,
@@ -429,7 +430,6 @@ class const _SidePanelResizeTooltip({
       hint: hint,
       onIncrease: () => actions.onAdjust(_keyboardResizeStep),
       onDecrease: () => actions.onAdjust(-_keyboardResizeStep),
-      child: _SidePanelResizeGesture(color: color, actions: actions),
     ),
   );
 }

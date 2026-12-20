@@ -140,12 +140,15 @@ void main() {
   testWidgets('modified arrows do not change the selected result', (
     tester,
   ) async {
+    QuickSwitcherEntry? selected;
     await tester.runAsync(() async {
       await tester.pumpWidget(
         TestableApp(
           child: Builder(
             builder: (context) => TextButton(
-              onPressed: () => unawaited(_openSwitcher(context, (_) {})),
+              onPressed: () => unawaited(
+                _openSwitcher(context, (entry) => selected = entry),
+              ),
               child: const Text('Open launcher'),
             ),
           ),
@@ -190,6 +193,7 @@ void main() {
       ),
     );
     expect(first.selected, isTrue);
+    expect(selected, isNull);
   });
 
   testWidgets('selects results with arrows and modified Enter', (tester) async {
