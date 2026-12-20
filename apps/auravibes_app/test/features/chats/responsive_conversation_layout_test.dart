@@ -1,7 +1,5 @@
 import 'package:auravibes_app/features/chats/widgets/responsive_conversation_layout.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/semantics.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -78,18 +76,18 @@ void main() {
           alignment: Alignment.centerRight,
           child: GestureDetector(
             key: const ValueKey('main_edge'),
-            behavior: HitTestBehavior.opaque,
-            onTap: () => mainTaps++,
             child: const SizedBox(width: 20, height: 40),
+            onTap: () => mainTaps++,
+            behavior: .opaque,
           ),
         ),
         sideChild: Align(
           alignment: Alignment.centerLeft,
           child: GestureDetector(
             key: const ValueKey('side_edge'),
-            behavior: HitTestBehavior.opaque,
-            onTap: () => sideTaps++,
             child: const SizedBox(width: 20, height: 40),
+            onTap: () => sideTaps++,
+            behavior: .opaque,
           ),
         ),
       ),
@@ -292,13 +290,13 @@ void main() {
         onWidthChanged: (value) => savedWidthPercent = value,
       ),
     );
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    final _ = await tester.sendKeyEvent(.tab);
     await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    final _ = await tester.sendKeyEvent(.arrowRight);
     await tester.pump();
     expect(savedWidthPercent, closeTo(656 / 1200, 0.001));
     for (var i = 0; i < 30; i++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      final _ = await tester.sendKeyEvent(.arrowRight);
       await tester.pump();
     }
     expect(
@@ -306,7 +304,7 @@ void main() {
       320,
     );
     for (var i = 0; i < 30; i++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+      final _ = await tester.sendKeyEvent(.arrowLeft);
       await tester.pump();
     }
     expect(
@@ -335,7 +333,7 @@ void main() {
     final rect = tester.getRect(handle);
     expect(rect.width, 48);
     await tester.dragFrom(
-      Offset(rect.left + 2, rect.center.dy),
+      .new(rect.left + 2, rect.center.dy),
       const Offset(-80, 0),
     );
     await tester.pump();
@@ -357,8 +355,8 @@ void main() {
         onWidthChanged: (value) => savedWidthPercent = value,
       ),
     );
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    final _ = await tester.sendKeyEvent(.tab);
+    final _ = await tester.sendKeyEvent(.arrowRight);
     await tester.pump();
     expect(savedWidthPercent, closeTo(496 / 1200, 0.001));
   });
@@ -380,18 +378,14 @@ void main() {
     );
     final handle = find.byKey(const ValueKey('chat_side_panel_resize_handle'));
     final node = tester.getSemantics(handle);
+    final owner = node.owner;
+    if (owner == null) fail('Resize handle has no semantics owner.');
     expect(node.value, '40%');
-    tester.binding.pipelineOwner.semanticsOwner!.performAction(
-      node.id,
-      SemanticsAction.increase,
-    );
+    owner.performAction(node.id, .increase);
     await tester.pump();
     expect(savedWidthPercent, closeTo(496 / 1200, 0.001));
     expect(tester.getSemantics(handle).value, '41%');
-    tester.binding.pipelineOwner.semanticsOwner!.performAction(
-      node.id,
-      SemanticsAction.decrease,
-    );
+    owner.performAction(node.id, .decrease);
     await tester.pump();
     expect(savedWidthPercent, closeTo(0.4, 0.001));
     semantics.dispose();
@@ -412,7 +406,9 @@ class const _TestTranslations() extends AssetLoader {
   Future<Map<String, dynamic>> load(String path, Locale locale) async => {
     'browser': {
       'resize_handle_tooltip': 'Resize browser side panel',
-      'resize_handle_hint': 'Drag horizontally or use the left and right arrow keys to change the panel width',
+      'resize_handle_hint':
+          'Drag horizontally or use the left and right arrow keys to change '
+          'the panel width',
     },
   };
 }

@@ -50,9 +50,9 @@ void main() {
         ),
       ),
     );
-    await tester.pumpAndSettle();
+    final _ = await tester.pumpAndSettle();
     await tester.longPress(find.text('First'));
-    await tester.pumpAndSettle();
+    final _ = await tester.pumpAndSettle();
     expect(
       tester
           .widgetList<Checkbox>(find.byType(Checkbox))
@@ -61,7 +61,7 @@ void main() {
     );
 
     tester.view.physicalSize = const Size(1200, 900);
-    await tester.pumpAndSettle();
+    final _ = await tester.pumpAndSettle();
     expect(
       tester
           .widgetList<Checkbox>(find.byType(Checkbox))

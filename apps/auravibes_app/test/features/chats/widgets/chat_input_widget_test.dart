@@ -463,31 +463,34 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await pumpAndInit(tester, buildSubject(onSendMessage: (_) {}));
+    final _ = await pumpAndInit(
+      tester,
+      buildSubject(onSendMessage: (_) => Future<void>.value()),
+    );
     final input = find.byType(EditableText);
     await tester.showKeyboard(input);
     const selection = TextEditingValue(
       text: 'An unsent draft',
-      selection: TextSelection(baseOffset: 3, extentOffset: 9),
-      composing: TextRange(start: 3, end: 9),
+      selection: .new(baseOffset: 3, extentOffset: 9),
+      composing: .new(start: 3, end: 9),
     );
     tester.testTextInput.updateEditingValue(selection);
     await tester.pump();
 
     for (final width in [400.0, 800.0, 1200.0]) {
-      tester.view.physicalSize = Size(width, 900);
-      await tester.pumpAndSettle();
+      tester.view.physicalSize = .new(width, 900);
+      final _ = await tester.pumpAndSettle();
       expect(tester.widget<EditableText>(input).controller.value, selection);
     }
 
     const cursor = TextEditingValue(
       text: 'An unsent draft',
-      selection: TextSelection.collapsed(offset: 5),
+      selection: .collapsed(offset: 5),
     );
     tester.testTextInput.updateEditingValue(cursor);
     await tester.pump();
     tester.view.physicalSize = const Size(400, 900);
-    await tester.pumpAndSettle();
+    final _ = await tester.pumpAndSettle();
     expect(tester.widget<EditableText>(input).controller.value, cursor);
   });
 

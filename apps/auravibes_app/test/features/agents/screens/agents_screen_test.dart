@@ -30,7 +30,7 @@ void main() {
     final controlsWidth = tester.getSize(find.byType(AuraInput)).width;
     final outerWidth = 800 - controlsWidth;
     for (final width in [599.0, 600.0, 601.0]) {
-      await tester.binding.setSurfaceSize(Size(width + outerWidth, 900));
+      await tester.binding.setSurfaceSize(.new(width + outerWidth, 900));
       await tester.pump();
       expect(
         find.byKey(const ValueKey('app_filter_sheet')),

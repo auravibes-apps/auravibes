@@ -1,6 +1,6 @@
 import 'package:auravibes_app/widgets/setup_page_frame.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('setup content and action remain reachable above keyboard', (
@@ -16,7 +16,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: SetupPageFrame(
-            page: SetupPagePresentation(
+            page: .new(
               key: const ValueKey('setup'),
               heading: const Text('Setup'),
               body: const Column(
@@ -33,7 +33,7 @@ void main() {
     );
     expect(tester.takeException(), isNull);
     await tester.ensureVisible(find.byType(TextField));
-    await tester.pumpAndSettle();
+    final _ = await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));
     expect(submitted, isTrue);
     expect(tester.takeException(), isNull);

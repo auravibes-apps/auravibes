@@ -2,7 +2,6 @@ import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 typedef _ConversationLayoutData = ({
@@ -312,18 +311,18 @@ class _ConversationResizePaneState extends State<_ConversationResizePane> {
     return _SidePanelResizePosition(
       data: widget.data,
       child: Focus(
-        onFocusChange: (focused) => setState(() => _hasFocus = focused),
-        onKeyEvent: _onKeyEvent,
         child: _SidePanelResizeHandle(
           isHighlighted: widget.isHighlighted || _hasFocus,
           actions: _actions,
           data: widget.data,
         ),
+        onFocusChange: (focused) => setState(() => _hasFocus = focused),
+        onKeyEvent: _onKeyEvent,
       ),
     );
   }
 
-  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+  KeyEventResult _onKeyEvent(FocusNode _, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
@@ -335,6 +334,7 @@ class _ConversationResizePaneState extends State<_ConversationResizePane> {
     final right = key == LogicalKeyboardKey.arrowRight;
     final rtl = Directionality.of(context) == .rtl;
     _adjust(right == rtl ? _keyboardResizeStep : -_keyboardResizeStep);
+
     return KeyEventResult.handled;
   }
 
@@ -422,7 +422,6 @@ class const _SidePanelResizeTooltip({
   Widget build(BuildContext context) => AuraTooltip(
     message: tooltip,
     child: Semantics(
-      child: _SidePanelResizeGesture(color: color, actions: actions),
       label: tooltip,
       hint: hint,
       value: value,
@@ -430,6 +429,7 @@ class const _SidePanelResizeTooltip({
       decreasedValue: decreasedValue,
       onIncrease: () => actions.onAdjust(_keyboardResizeStep),
       onDecrease: () => actions.onAdjust(-_keyboardResizeStep),
+      child: _SidePanelResizeGesture(color: color, actions: actions),
     ),
   );
 }
