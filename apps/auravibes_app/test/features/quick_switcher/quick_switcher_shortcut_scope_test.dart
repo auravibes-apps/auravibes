@@ -145,7 +145,7 @@ void main() {
         TestableApp(
           child: Builder(
             builder: (context) => TextButton(
-              onPressed: () => unawaited(_openSwitcher(context, (_) => null)),
+              onPressed: () => unawaited(_openSwitcher(context, (_) {})),
               child: const Text('Open launcher'),
             ),
           ),

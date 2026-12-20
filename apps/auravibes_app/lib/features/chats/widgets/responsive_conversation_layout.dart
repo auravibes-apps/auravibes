@@ -423,10 +423,10 @@ class const _SidePanelResizeTooltip({
     message: tooltip,
     child: Semantics(
       label: tooltip,
-      hint: hint,
       value: value,
       increasedValue: increasedValue,
       decreasedValue: decreasedValue,
+      hint: hint,
       onIncrease: () => actions.onAdjust(_keyboardResizeStep),
       onDecrease: () => actions.onAdjust(-_keyboardResizeStep),
       child: _SidePanelResizeGesture(color: color, actions: actions),
