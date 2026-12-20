@@ -331,11 +331,15 @@ class _ConversationResizePaneState extends State<_ConversationResizePane> {
         key != LogicalKeyboardKey.arrowRight) {
       return KeyEventResult.ignored;
     }
+    _adjustForKey(key);
+
+    return KeyEventResult.handled;
+  }
+
+  void _adjustForKey(LogicalKeyboardKey key) {
     final right = key == LogicalKeyboardKey.arrowRight;
     final rtl = Directionality.of(context) == .rtl;
     _adjust(right == rtl ? _keyboardResizeStep : -_keyboardResizeStep);
-
-    return KeyEventResult.handled;
   }
 
   void _adjust(double delta) => widget.callbacks.onAdjust(
@@ -381,32 +385,38 @@ class const _SidePanelResizeHandle({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final tooltip = LocaleKeys.browser_resize_handle_tooltip.tr(
-      context: context,
-    );
-    final hint = LocaleKeys.browser_resize_handle_hint.tr(context: context);
     final color = isHighlighted
         ? context.auraColors.primary
         : context.auraColors.outlineVariant;
-    final format = NumberFormat.percentPattern(context.locale.toString());
-    String widthValue(double width) => format.format(
-      width.clamp(
-            ResponsiveConversationLayout.minimumSidePanelWidth,
-            data.maxPanelWidth,
-          ) /
-          data.availableWidth,
-    );
 
     return _SidePanelResizeTooltip(
-      tooltip: tooltip,
-      hint: hint,
+      tooltip: LocaleKeys.browser_resize_handle_tooltip.tr(context: context),
+      hint: LocaleKeys.browser_resize_handle_hint.tr(context: context),
       color: color,
       actions: actions,
-      value: widthValue(data.panelWidth),
-      increasedValue: widthValue(data.panelWidth + _keyboardResizeStep),
-      decreasedValue: widthValue(data.panelWidth - _keyboardResizeStep),
+      values: _widthValues(context),
     );
   }
+
+  ({String current, String increased, String decreased}) _widthValues(
+    BuildContext context,
+  ) {
+    final format = NumberFormat.percentPattern(context.locale.toString());
+    final panelWidth = data.panelWidth;
+    return (
+      current: _widthValue(format, panelWidth),
+      increased: _widthValue(format, panelWidth + _keyboardResizeStep),
+      decreased: _widthValue(format, panelWidth - _keyboardResizeStep),
+    );
+  }
+
+  String _widthValue(NumberFormat format, double width) => format.format(
+    width.clamp(
+          ResponsiveConversationLayout.minimumSidePanelWidth,
+          data.maxPanelWidth,
+        ) /
+        data.availableWidth,
+  );
 }
 
 class const _SidePanelResizeTooltip({
@@ -414,24 +424,42 @@ class const _SidePanelResizeTooltip({
   required final String hint,
   required final Color color,
   required final _ResizeHandleActions actions,
-  required final String value,
-  required final String increasedValue,
-  required final String decreasedValue,
+  required final ({String current, String increased, String decreased}) values,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraTooltip(
     message: tooltip,
-    child: Semantics(
-      child: _SidePanelResizeGesture(color: color, actions: actions),
-      label: tooltip,
-      value: value,
-      increasedValue: increasedValue,
-      decreasedValue: decreasedValue,
+    child: _SidePanelResizeSemantics(
+      tooltip: tooltip,
       hint: hint,
-      onIncrease: () => actions.onAdjust(_keyboardResizeStep),
-      onDecrease: () => actions.onAdjust(-_keyboardResizeStep),
+      color: color,
+      actions: actions,
+      values: values,
     ),
   );
+}
+
+class const _SidePanelResizeSemantics({
+  required final String tooltip,
+  required final String hint,
+  required final Color color,
+  required final _ResizeHandleActions actions,
+  required final ({String current, String increased, String decreased}) values,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Semantics(
+    child: _SidePanelResizeGesture(color: color, actions: actions),
+    label: tooltip,
+    value: values.current,
+    increasedValue: values.increased,
+    decreasedValue: values.decreased,
+    hint: hint,
+    onIncrease: _increase,
+    onDecrease: _decrease,
+  );
+
+  void _increase() => actions.onAdjust(_keyboardResizeStep);
+  void _decrease() => actions.onAdjust(-_keyboardResizeStep);
 }
 
 class const _SidePanelResizeGesture({

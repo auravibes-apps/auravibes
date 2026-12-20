@@ -58,12 +58,7 @@ class _QuickSwitcherDialogState extends ConsumerState<QuickSwitcherDialog> {
 
   KeyEventResult _handleSearchKey(FocusNode _, KeyEvent event) {
     if (event is! KeyDownEvent) return .ignored;
-    final keyboard = HardwareKeyboard.instance;
-    if ((event.logicalKey == .arrowDown || event.logicalKey == .arrowUp) &&
-        (keyboard.isControlPressed ||
-            keyboard.isMetaPressed ||
-            keyboard.isAltPressed ||
-            keyboard.isShiftPressed)) {
+    if (_isModifiedArrow(event)) {
       return .ignored;
     }
 
@@ -132,6 +127,16 @@ class _QuickSwitcherDialogState extends ConsumerState<QuickSwitcherDialog> {
   void _retry() => _retryQuickSwitcher(ref, widget.workspaceId);
 
   void _select(QuickSwitcherEntry entry) => Navigator.of(context).pop(entry);
+}
+
+bool _isModifiedArrow(KeyEvent event) {
+  final keyboard = HardwareKeyboard.instance;
+
+  return (event.logicalKey == .arrowDown || event.logicalKey == .arrowUp) &&
+      (keyboard.isControlPressed ||
+          keyboard.isMetaPressed ||
+          keyboard.isAltPressed ||
+          keyboard.isShiftPressed);
 }
 
 class const _QuickSwitcherDialogBody({
