@@ -403,6 +403,7 @@ class const _SidePanelResizeHandle({
   ) {
     final format = NumberFormat.percentPattern(context.locale.toString());
     final panelWidth = data.panelWidth;
+
     return (
       current: _widthValue(format, panelWidth),
       increased: _widthValue(format, panelWidth + _keyboardResizeStep),
