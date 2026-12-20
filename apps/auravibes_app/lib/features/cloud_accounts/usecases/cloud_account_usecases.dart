@@ -91,9 +91,7 @@ extension CloudAccountUseCasesAuthentication on CloudAccountUseCases {
     CloudAuthTarget target,
     Future<T> Function(CloudAuthProtocol) action,
   ) async {
-    if (!AppEnvConfig.cloudEnabled) {
-      throw StateError('Cloud is disabled for this build');
-    }
+    _requireCloudEnabled();
     final protocol = createAuthProtocol(_targetOrigin(target));
     try {
       return await action(protocol);
@@ -126,9 +124,7 @@ extension CloudAccountUseCasesAccountManagement on CloudAccountUseCases {
     required String serverUrl,
     required String userId,
   }) async {
-    if (!AppEnvConfig.cloudEnabled) {
-      throw StateError('Cloud is disabled for this build');
-    }
+    _requireCloudEnabled();
     final origin = CloudAccountIdentity.canonicalServerOrigin(serverUrl);
     final _ = await _workspaceRepository.deleteCloudWorkspaceMirrorsForAccount(
       userId,
@@ -141,9 +137,7 @@ extension CloudAccountUseCasesAccountManagement on CloudAccountUseCases {
     required String serverUrl,
     required String userId,
   }) async {
-    if (!AppEnvConfig.cloudEnabled) {
-      throw StateError('Cloud is disabled for this build');
-    }
+    _requireCloudEnabled();
     final origin = CloudAccountIdentity.canonicalServerOrigin(serverUrl);
     await deleteRemoteAccount(serverUrl: origin, userId: userId);
     final mirrorsRemoved = await _tryDeleteWorkspaceMirrors(origin, userId);
@@ -182,6 +176,12 @@ extension CloudAccountUseCasesAccountManagement on CloudAccountUseCases {
     } finally {
       invalidateAccount(origin, userId);
     }
+  }
+}
+
+void _requireCloudEnabled() {
+  if (!AppEnvConfig.cloudEnabled) {
+    throw StateError('Cloud is disabled for this build');
   }
 }
 

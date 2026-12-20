@@ -653,18 +653,23 @@ class const _WorkspaceIntroRouteChooser({
           child: TextLocale('intro_flow.choice.title'),
           style: .heading4,
         ),
-        description: const AuraText(
-          child: TextLocale(
-            AppEnvConfig.cloudEnabled
-                ? 'intro_flow.choice.select_hint'
-                : 'intro_flow.choice.local_body',
-          ),
-          style: .bodySmall,
-        ),
+        description: const _WorkspaceIntroDescription(),
         body: choices,
       ),
     );
   }
+}
+
+class const _WorkspaceIntroDescription() extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => const AuraText(
+    child: TextLocale(
+      AppEnvConfig.cloudEnabled
+          ? 'intro_flow.choice.select_hint'
+          : 'intro_flow.choice.local_body',
+    ),
+    style: .bodySmall,
+  );
 }
 
 class _WorkspaceIntroChoices extends StatelessWidget {
@@ -791,17 +796,21 @@ class const _WorkspaceIntentButtons({
     spacing: _WorkspaceSetupContentState._intentButtonSpacing,
     runSpacing: _WorkspaceSetupContentState._intentButtonSpacing,
     children: [
-      for (final intent in WorkspaceCreationIntent.values)
-        if (AppEnvConfig.cloudEnabled || intent == .local)
-          _WorkspaceIntentButton(
-            intent: intent,
-            isSelected: intent == selected,
-            isPending: state._pending,
-            onPressed: () => state._choose(intent),
-          ),
+      for (final intent in _availableWorkspaceIntents())
+        _WorkspaceIntentButton(
+          intent: intent,
+          isSelected: intent == selected,
+          isPending: state._pending,
+          onPressed: () => state._choose(intent),
+        ),
     ],
   );
 }
+
+Iterable<WorkspaceCreationIntent> _availableWorkspaceIntents() =>
+    AppEnvConfig.cloudEnabled
+    ? WorkspaceCreationIntent.values
+    : [WorkspaceCreationIntent.local];
 
 class const _WorkspaceIntentButton({
   required final WorkspaceCreationIntent intent,

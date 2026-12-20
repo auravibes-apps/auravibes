@@ -82,9 +82,7 @@ class const _WorkspaceManagementView({
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final workspaces = ref.watch(allWorkspacesProvider);
-    final accounts = AppEnvConfig.cloudEnabled
-        ? ref.watch(cloudAccountsProvider)
-        : const AsyncData(<CloudAccountSession>[]);
+    final accounts = _watchCloudAccounts(ref);
     final editingWorkspace = ref.watch(
       workspaceManagementModeProvider.select((state) => state.editingWorkspace),
     );
@@ -98,6 +96,11 @@ class const _WorkspaceManagementView({
     );
   }
 }
+
+AsyncValue<List<CloudAccountSession>> _watchCloudAccounts(WidgetRef ref) =>
+    AppEnvConfig.cloudEnabled
+    ? ref.watch(cloudAccountsProvider)
+    : const AsyncData([]);
 
 class const _WorkspaceManagementLayout({
   required final bool connectView,
@@ -979,21 +982,29 @@ class const _WorkspaceSourceSections({
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: .stretch,
     children: [
-      Visibility(
-        child: Column(
-          crossAxisAlignment: .stretch,
-          children: [
-            _LocalWorkspaceSection(data: data, actions: actions),
-            if (AppEnvConfig.cloudEnabled)
-              _ConnectedWorkspaceSection(data: data, actions: actions),
-          ],
-        ),
-        visible: !data.connectView,
-        maintainState: true,
-      ),
+      _WorkspaceSections(data: data, actions: actions),
       if (AppEnvConfig.cloudEnabled && data.connectView)
         _AvailableCloudWorkspaceSection(data: data, actions: actions),
     ],
+  );
+}
+
+class const _WorkspaceSections({
+  required final _WorkspaceListData data,
+  required final _WorkspaceListActions actions,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Visibility(
+    child: Column(
+      crossAxisAlignment: .stretch,
+      children: [
+        _LocalWorkspaceSection(data: data, actions: actions),
+        if (AppEnvConfig.cloudEnabled)
+          _ConnectedWorkspaceSection(data: data, actions: actions),
+      ],
+    ),
+    visible: !data.connectView,
+    maintainState: true,
   );
 }
 

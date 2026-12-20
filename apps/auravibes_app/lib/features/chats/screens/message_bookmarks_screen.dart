@@ -44,9 +44,7 @@ class const _MessageBookmarksBody({
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final bookmarks = ref.watch(messageBookmarksProvider(workspaceId));
-    final cloudBookmarks = AppEnvConfig.cloudEnabled
-        ? ref.watch(cloudMessageBookmarksProvider)
-        : const AsyncData(<MessageBookmarkEntity>[]);
+    final cloudBookmarks = _watchCloudBookmarks(ref);
 
     return switch (bookmarks) {
       AsyncData(:final value) => _MessageBookmarksData(
@@ -61,6 +59,11 @@ class const _MessageBookmarksBody({
     };
   }
 }
+
+AsyncValue<List<MessageBookmarkEntity>> _watchCloudBookmarks(WidgetRef ref) =>
+    AppEnvConfig.cloudEnabled
+    ? ref.watch(cloudMessageBookmarksProvider)
+    : const AsyncData([]);
 
 List<MessageBookmarkEntity> _conversationBookmarks(
   List<MessageBookmarkEntity> bookmarks,
