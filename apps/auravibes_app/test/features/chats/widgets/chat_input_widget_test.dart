@@ -455,6 +455,45 @@ void main() {
     });
   }
 
+  testWidgets('preserves draft and editing state during window resize', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1200, 900);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final _ = await pumpAndInit(
+      tester,
+      buildSubject(onSendMessage: (_) => Future<void>.value()),
+    );
+    final input = find.byType(EditableText);
+    await tester.showKeyboard(input);
+    const selection = TextEditingValue(
+      text: 'An unsent draft',
+      selection: .new(baseOffset: 3, extentOffset: 9),
+      composing: .new(start: 3, end: 9),
+    );
+    tester.testTextInput.updateEditingValue(selection);
+    await tester.pump();
+
+    for (final width in [400.0, 800.0, 1200.0]) {
+      tester.view.physicalSize = .new(width, 900);
+      final _ = await tester.pumpAndSettle();
+      expect(tester.widget<EditableText>(input).controller.value, selection);
+    }
+
+    const cursor = TextEditingValue(
+      text: 'An unsent draft',
+      selection: .collapsed(offset: 5),
+    );
+    tester.testTextInput.updateEditingValue(cursor);
+    await tester.pump();
+    tester.view.physicalSize = const Size(400, 900);
+    final _ = await tester.pumpAndSettle();
+    expect(tester.widget<EditableText>(input).controller.value, cursor);
+  });
+
   testWidgets('reports text draft changes', (tester) async {
     final draftStatuses = <bool>[];
 

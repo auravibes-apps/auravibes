@@ -80,31 +80,34 @@ void main() {
     await _pumpAndSettle(tester);
   }
 
-  testWidgets('uses Command on macOS and restores focus after dismissal', (
-    tester,
-  ) async {
-    final originFocus = FocusNode();
-    addTearDown(originFocus.dispose);
-    await pumpScope(
-      tester,
-      platform: .macOS,
-      child: TextButton(
-        onPressed: originFocus.requestFocus,
-        focusNode: originFocus,
-        child: const Text('Origin'),
-      ),
-    );
-    originFocus.requestFocus();
-    await tester.pump();
+  testWidgets(
+    'uses Command on macOS and restores focus after modified Escape',
+    (tester) async {
+      final originFocus = FocusNode();
+      addTearDown(originFocus.dispose);
+      await pumpScope(
+        tester,
+        platform: .macOS,
+        child: TextButton(
+          onPressed: originFocus.requestFocus,
+          focusNode: originFocus,
+          child: const Text('Origin'),
+        ),
+      );
+      originFocus.requestFocus();
+      await tester.pump();
 
-    await sendShortcut(tester, meta: true);
+      await sendShortcut(tester, meta: true);
 
-    expect(find.text('Quick switcher'), findsOneWidget);
-    await _sendKeyDown(tester, .escape);
-    await _sendKeyUp(tester, .escape);
-    await _pumpAndSettle(tester);
-    expect(originFocus.hasFocus, isTrue);
-  });
+      expect(find.text('Quick switcher'), findsOneWidget);
+      await _sendKeyDown(tester, .controlLeft);
+      await _sendKeyDown(tester, .escape);
+      await _sendKeyUp(tester, .escape);
+      await _sendKeyUp(tester, .controlLeft);
+      await _pumpAndSettle(tester);
+      expect(originFocus.hasFocus, isTrue);
+    },
+  );
 
   testWidgets('uses Control on Windows', (tester) async {
     final originFocus = FocusNode();
@@ -134,7 +137,66 @@ void main() {
     expect(find.text('Quick switcher'), findsOneWidget);
   });
 
-  testWidgets('selects results with arrows and Enter', (tester) async {
+  testWidgets('modified arrows do not change the selected result', (
+    tester,
+  ) async {
+    QuickSwitcherEntry? selected;
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        TestableApp(
+          child: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => unawaited(
+                _openSwitcher(context, (entry) => selected = entry),
+              ),
+              child: const Text('Open launcher'),
+            ),
+          ),
+          overrides: [
+            quickSwitcherEntriesProvider('active').overrideWith(
+              (_) async => const QuickSwitcherEntries(
+                entries: [
+                  QuickSwitcherEntry(
+                    type: .agent,
+                    workspaceId: 'active',
+                    workspaceName: 'Workspace',
+                    title: 'First result',
+                    id: 'first',
+                  ),
+                  QuickSwitcherEntry(
+                    type: .agent,
+                    workspaceId: 'active',
+                    workspaceName: 'Workspace',
+                    title: 'Second result',
+                    id: 'second',
+                  ),
+                ],
+                hasUnavailableResults: false,
+              ),
+            ),
+          ],
+        ),
+      );
+    });
+    await _pumpAndSettle(tester);
+    await tester.tap(find.text('Open launcher'));
+    await _pumpAndSettle(tester);
+    await _sendKeyDown(tester, .controlLeft);
+    await _sendKeyDown(tester, .arrowDown);
+    await _sendKeyUp(tester, .arrowDown);
+    await _sendKeyUp(tester, .controlLeft);
+    await tester.pump();
+    final first = tester.widget<ListTile>(
+      find.ancestor(
+        of: find.text('First result'),
+        matching: find.byType(ListTile),
+      ),
+    );
+    expect(first.selected, isTrue);
+    expect(selected, isNull);
+  });
+
+  testWidgets('selects results with arrows and modified Enter', (tester) async {
     final semantics = tester.ensureSemantics();
     const entries = [
       QuickSwitcherEntry(
@@ -208,8 +270,10 @@ void main() {
           .label,
       'Selected: Second result, Conversation - Workspace',
     );
+    await _sendKeyDown(tester, .controlLeft);
     await _sendKeyDown(tester, .enter);
     await _sendKeyUp(tester, .enter);
+    await _sendKeyUp(tester, .controlLeft);
     await _pumpAndSettle(tester);
 
     expect(selected?.id, 'conversation-2');
