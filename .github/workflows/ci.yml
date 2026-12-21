@@ -895,7 +895,7 @@ jobs:
       - name: Install baseline Flutter
         id: workspace_capacity_baseline_flutter_setup
         if: ${{ always() && steps.workspace_capacity_baseline_flutter.outcome == 'success' }}
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           flutter-version: ${{ steps.workspace_capacity_baseline_flutter.outputs.version }}
           channel: ${{ steps.workspace_capacity_baseline_flutter.outputs.channel }}
@@ -1167,7 +1167,7 @@ jobs:
 
       - name: SonarCloud Scan
         if: ${{ steps.check-sonar-token.outputs.token_available == 'true' }}
-        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
@@ -1213,7 +1213,7 @@ jobs:
           java-version: '25'
 
       - name: SonarCloud Scan
-        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        uses: SonarSource/sonarqube-scan-action@df8fcbf68e4d0aa897a60b23717c13dec6bfe079 # v9.0.0
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         with:
