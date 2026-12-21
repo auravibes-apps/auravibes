@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/features/workspaces/notifiers/workspace_navigation_notifier.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/router/draft_exit_registry_provider.dart';
@@ -64,12 +65,13 @@ List<AuraNavigationData> _workspaceNavigationItems(BuildContext context) => [
     const Icon(Icons.settings_outlined),
     footer: true,
   ),
-  _navigationItem(
-    context,
-    LocaleKeys.cloud_accounts_title,
-    const Icon(Icons.cloud_outlined),
-    footer: true,
-  ),
+  if (AppEnvConfig.cloudEnabled)
+    _navigationItem(
+      context,
+      LocaleKeys.cloud_accounts_title,
+      const Icon(Icons.cloud_outlined),
+      footer: true,
+    ),
   _navigationItem(
     context,
     LocaleKeys.workspace_items_title,
@@ -209,12 +211,22 @@ void _rememberWorkspaceRoute(_WorkspaceRouteOwner owner, Uri route) {
       .remember(route);
 }
 
-int _selectedNavigationIndex(Uri route) =>
-    switch (WorkspaceNavigation.path(route)) {
-      ['chat', 'new'] => WorkspaceDestination.chats.index,
-      ['chats', ...] => -1,
-      _ => WorkspaceNavigation.classify(route)?.index ?? -1,
-    };
+const _sidebarDestinations = <WorkspaceDestination>[
+  .chats,
+  .agentsAndSkills,
+  .connections,
+  .appSettings,
+  if (AppEnvConfig.cloudEnabled) .cloudAccounts,
+  .items,
+];
+
+int _selectedNavigationIndex(Uri route) {
+  if (WorkspaceNavigation.path(route) case ['chats', ...]) return -1;
+  final destination = WorkspaceNavigation.classify(route);
+  if (destination == null) return -1;
+
+  return _sidebarDestinations.indexOf(destination);
+}
 
 // GoRouter.canPop can report history from a different stateful-shell branch.
 bool _canPopWorkspaceRoute(int branchIndex, Uri route) {
@@ -310,7 +322,7 @@ abstract final class _NavigationTargets {
     final workspaceId = tap.workspaceId;
     final navigation = _workspaceNavigation(tap);
 
-    return switch (WorkspaceDestination.values[tap.index]) {
+    return switch (_sidebarDestinations[tap.index]) {
       .chats => _newChatLocation(workspaceId),
       .agentsAndSkills => _featureLocation(navigation.agentsLocation),
       .connections => _featureLocation(navigation.connectionsLocation),

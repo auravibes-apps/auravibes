@@ -2,6 +2,7 @@
 
 import 'dart:async';
 
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/domain/entities/mcp_connection_test_summary.dart';
 import 'package:auravibes_app/features/models/notifiers/model_catalog_sync_notifier.dart';
 import 'package:auravibes_app/features/models/providers/api_model_repository_providers.dart';
@@ -245,7 +246,7 @@ void _openCreateConnection(
   String workspaceId,
   ConnectionDestination view,
 ) {
-  if (view == .services) {
+  if (AppEnvConfig.cloudEnabled && view == .services) {
     unawaited(_openMcpCatalog(context, workspaceId));
 
     return;
@@ -552,7 +553,8 @@ class const _ConnectionsAppBarActions({
   Widget build(BuildContext context) => AuraRow(
     children: [
       _SyncModelCatalogButton(workspaceId: workspaceId),
-      if (view != .services) _BrowseMcpCatalogButton(workspaceId: workspaceId),
+      if (AppEnvConfig.cloudEnabled && view != .services)
+        _BrowseMcpCatalogButton(workspaceId: workspaceId),
       _ConnectionsAddButton(onPressed: onAddConnection, isCompact: isCompact),
     ],
     spacing: .none,

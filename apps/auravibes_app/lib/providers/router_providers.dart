@@ -1,9 +1,11 @@
 // Required: Existing thresholds and limits use numeric values.
 // Required: Existing test and UI helpers keep compact return flow.
 // Required: Existing helpers remain top-level for local feature use.
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/features/intro/notifiers/intro_session_notifier.dart';
 import 'package:auravibes_app/features/workspaces/usecases/resolve_workspace_selection_usecase.dart';
 import 'package:auravibes_app/providers/workspace_route_resolver.dart';
+import 'package:auravibes_app/router/workspace_navigation.dart';
 import 'package:auravibes_app/router/workspace_route.dart';
 import 'package:auravibes_app/utils/change_notifier_with_code_gen_extension.dart';
 import 'package:go_router/go_router.dart';
@@ -43,12 +45,41 @@ Future<String?> _resolveRedirect(Ref ref, Uri uri) async {
       .call();
   if (selection == null) return null;
 
+  final localRedirect = _localCloudRedirect(uri, selection);
+  if (localRedirect != null) return localRedirect;
+
   return WorkspaceRouteResolver.resolveWorkspaceRedirect(
     uri,
     selection.workspaces,
     savedWorkspaceId: selection.savedWorkspaceId,
     activeIntro: ref.read(introSessionProvider),
   );
+}
+
+String? _localCloudRedirect(Uri uri, WorkspaceSelection selection) {
+  if (AppEnvConfig.cloudEnabled || selection.workspaces.isEmpty) return null;
+  final path = WorkspaceNavigation.path(uri);
+  final fallback = _fallbackWorkspace(uri, selection);
+  if (path
+      case ['cloud-accounts', ...] || ['manage-workspaces', 'cloud', ...]) {
+    return NewChatRoute(workspaceId: fallback).location;
+  }
+  if (path case ['manage-workspaces']
+      when uri.queryParameters['view'] == 'connect') {
+    return WorkspaceManagementRoute(workspaceId: fallback).location;
+  }
+
+  return null;
+}
+
+String _fallbackWorkspace(Uri uri, WorkspaceSelection selection) {
+  final workspaceId = WorkspaceRouteResolver.matchWorkspaceId(uri);
+
+  return selection.workspaces
+          .where((item) => item.id == workspaceId)
+          .firstOrNull
+          ?.id ??
+      selection.workspaces.first.id;
 }
 
 final routerInformationProvider = Provider<GoRouteInformationProvider>((ref) {

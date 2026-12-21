@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/data/repositories/workspace_repository.dart';
 import 'package:auravibes_app/domain/entities/workspace_entity.dart';
 import 'package:auravibes_app/features/cloud_accounts/data/serverpod_auth_store.dart';
@@ -81,13 +82,13 @@ class const _WorkspaceManagementView({
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final workspaces = ref.watch(allWorkspacesProvider);
-    final accounts = ref.watch(cloudAccountsProvider);
+    final accounts = _watchCloudAccounts(ref);
     final editingWorkspace = ref.watch(
       workspaceManagementModeProvider.select((state) => state.editingWorkspace),
     );
 
     return _WorkspaceManagementLayout(
-      connectView: connectView,
+      connectView: AppEnvConfig.cloudEnabled && connectView,
       activeWorkspaceId: workspaceId,
       accounts: accounts,
       editingWorkspace: editingWorkspace,
@@ -95,6 +96,11 @@ class const _WorkspaceManagementView({
     );
   }
 }
+
+AsyncValue<List<CloudAccountSession>> _watchCloudAccounts(WidgetRef ref) =>
+    AppEnvConfig.cloudEnabled
+    ? ref.watch(cloudAccountsProvider)
+    : const AsyncData([]);
 
 class const _WorkspaceManagementLayout({
   required final bool connectView,
@@ -920,7 +926,7 @@ class const _WorkspaceViewNavigation({required final _WorkspaceListData data})
     spacing: _workspaceViewSpacing,
     children: [
       _OpenWorkspaceListButton(data: data),
-      _ConnectWorkspaceButton(data: data),
+      if (AppEnvConfig.cloudEnabled) _ConnectWorkspaceButton(data: data),
     ],
   );
 }
@@ -976,20 +982,29 @@ class const _WorkspaceSourceSections({
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: .stretch,
     children: [
-      Visibility(
-        child: Column(
-          crossAxisAlignment: .stretch,
-          children: [
-            _LocalWorkspaceSection(data: data, actions: actions),
-            _ConnectedWorkspaceSection(data: data, actions: actions),
-          ],
-        ),
-        visible: !data.connectView,
-        maintainState: true,
-      ),
-      if (data.connectView)
+      _WorkspaceSections(data: data, actions: actions),
+      if (AppEnvConfig.cloudEnabled && data.connectView)
         _AvailableCloudWorkspaceSection(data: data, actions: actions),
     ],
+  );
+}
+
+class const _WorkspaceSections({
+  required final _WorkspaceListData data,
+  required final _WorkspaceListActions actions,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Visibility(
+    child: Column(
+      crossAxisAlignment: .stretch,
+      children: [
+        _LocalWorkspaceSection(data: data, actions: actions),
+        if (AppEnvConfig.cloudEnabled)
+          _ConnectedWorkspaceSection(data: data, actions: actions),
+      ],
+    ),
+    visible: !data.connectView,
+    maintainState: true,
   );
 }
 

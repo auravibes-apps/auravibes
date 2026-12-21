@@ -146,6 +146,7 @@ workflows:
 
           flutter build ipa --release \
             --flavor=$FLAVOR \
+            --dart-define=AURAVIBES_SERVER_URL= \
             --build-name=$BUILD_NAME \
             --build-number=$BUILD_NUMBER \
             --obfuscate \
@@ -227,6 +228,7 @@ workflows:
           flutter build appbundle \
             --release \
             --flavor=$FLAVOR \
+            --dart-define=AURAVIBES_SERVER_URL= \
             --build-name=$BUILD_NAME \
             --build-number=$BUILD_NUMBER \
             --obfuscate \

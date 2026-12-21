@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/data/repositories/workspace_repository.dart';
 import 'package:auravibes_app/domain/entities/workspace_entity.dart';
 import 'package:auravibes_app/features/cloud_accounts/data/serverpod_auth_store.dart';
@@ -560,7 +561,8 @@ class _WorkspaceCloudAccountInputs extends StatelessWidget {
             onChanged: data.state._setTargetAccount,
             isEnabled: !data.state._isCreating,
           ),
-          if (data.state.widget.fixedIntent == null || !data.needsSignIn)
+          if (AppEnvConfig.cloudEnabled &&
+              (data.state.widget.fixedIntent == null || !data.needsSignIn))
             _CloudAccountAction(
               labelKey: LocaleKeys.workspace_setup_add_account,
               onAddCloudAccount: data.state.widget.canAddCloudAccount

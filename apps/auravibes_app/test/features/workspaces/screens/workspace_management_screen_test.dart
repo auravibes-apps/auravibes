@@ -3,6 +3,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/data/database/drift/app_database.dart';
 import 'package:auravibes_app/data/repositories/attachment_file_store.dart';
 import 'package:auravibes_app/data/repositories/local_workspace_asset_erasure.dart';
@@ -564,6 +565,28 @@ void main() {
         await tester.pumpWidget(widget);
       });
       await tester.pump();
+    }
+
+    if (!AppEnvConfig.cloudEnabled) {
+      testWidgets('local build shows workspaces for a restored connect view', (
+        tester,
+      ) async {
+        final workspace = await repository.createWorkspace(
+          const WorkspaceToCreate(name: 'Local workspace', type: .local),
+        );
+        await _pumpAndInit(
+          tester,
+          _buildScreen(workspaceId: workspace.id, connectView: true),
+        );
+        final _ = await tester.pumpAndSettle();
+
+        expect(find.text('Local workspace'), findsOneWidget);
+        expect(find.text('Connect cloud'), findsNothing);
+        expect(
+          find.byKey(const ValueKey('workspace-archive-import-new')),
+          findsOneWidget,
+        );
+      });
     }
 
     testWidgets(

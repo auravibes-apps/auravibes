@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/domain/entities/conversation_entity.dart';
 import 'package:auravibes_app/features/agents/screens/agent_detail_screen.dart';
 import 'package:auravibes_app/features/agents/screens/agents_screen.dart';
@@ -1094,6 +1095,8 @@ class CloudAccountsRoute({required final String workspaceId})
     with $CloudAccountsRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
+    if (!AppEnvConfig.cloudEnabled) return const SizedBox.shrink();
+
     return CloudAccountsScreen(workspaceId: workspaceId);
   }
 }
@@ -1106,6 +1109,8 @@ class CloudWorkspaceDetailRoute({
 }) extends _AppGoRouteData with $CloudWorkspaceDetailRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
+    if (!AppEnvConfig.cloudEnabled) return const SizedBox.shrink();
+
     return CloudWorkspaceDetailScreen(
       workspaceId: workspaceId,
       cloudAccountId: cloudAccountId,
@@ -1121,6 +1126,8 @@ class CloudAccountAddRoute({
 }) extends _AppGoRouteData with $CloudAccountAddRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
+    if (!AppEnvConfig.cloudEnabled) return const SizedBox.shrink();
+
     return CloudAccountAddScreen(
       workspaceId: workspaceId,
       returnPath: returnPath,
@@ -1135,6 +1142,8 @@ class CloudAccountLoginRoute({
 }) extends _AppGoRouteData with $CloudAccountLoginRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
+    if (!AppEnvConfig.cloudEnabled) return const SizedBox.shrink();
+
     return CloudAccountLoginScreen(
       workspaceId: workspaceId,
       returnPath: returnPath,
@@ -1149,6 +1158,8 @@ class CloudAccountRegisterRoute({
 }) extends _AppGoRouteData with $CloudAccountRegisterRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
+    if (!AppEnvConfig.cloudEnabled) return const SizedBox.shrink();
+
     return CloudAccountRegisterScreen(
       workspaceId: workspaceId,
       returnPath: returnPath,
@@ -1163,6 +1174,8 @@ class CloudAccountForgotPasswordRoute({
 }) extends _AppGoRouteData with $CloudAccountForgotPasswordRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
+    if (!AppEnvConfig.cloudEnabled) return const SizedBox.shrink();
+
     return CloudAccountForgotPasswordScreen(
       workspaceId: workspaceId,
       returnPath: returnPath,

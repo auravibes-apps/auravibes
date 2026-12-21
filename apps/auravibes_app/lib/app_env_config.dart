@@ -4,4 +4,6 @@ class const AppEnvConfig._() {
   static const auravibesServerUrl = String.fromEnvironment(
     'AURAVIBES_SERVER_URL',
   );
+
+  static const cloudEnabled = auravibesServerUrl != '';
 }

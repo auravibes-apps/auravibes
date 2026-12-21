@@ -1,3 +1,4 @@
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/domain/entities/workspace_entity.dart';
 import 'package:auravibes_app/domain/enums/workspace_type.dart';
 import 'package:auravibes_app/features/cloud_accounts/data/serverpod_auth_store.dart';
@@ -64,6 +65,10 @@ WorkspaceSession _workspaceSessionForMirror(
     return WorkspaceSession(
       LocalWorkspaceRef(localWorkspaceId: localWorkspaceId),
     );
+  }
+
+  if (!AppEnvConfig.cloudEnabled) {
+    throw const WorkspaceRouteFailure(invalidMirror: false);
   }
 
   return _remoteWorkspaceSession(localWorkspaceId, mirror);
