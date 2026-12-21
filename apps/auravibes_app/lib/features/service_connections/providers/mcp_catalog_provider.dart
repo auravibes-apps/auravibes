@@ -27,6 +27,8 @@ Future<List<McpCatalogListing>> mcpCatalog(Ref ref, String workspaceId) async {
 }
 
 Future<Client> _localWorkspaceCatalogClient(Ref ref) async {
+  if (!AppEnvConfig.cloudEnabled) throw const McpCatalogSignInRequired();
+
   final account = await _localCatalogAccount(ref);
   if (account == null) throw const McpCatalogSignInRequired();
 

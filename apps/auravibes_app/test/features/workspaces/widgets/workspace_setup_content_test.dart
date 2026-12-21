@@ -1,3 +1,4 @@
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/features/cloud_accounts/data/cloud_account_session.dart';
 import 'package:auravibes_app/features/cloud_accounts/providers/serverpod_client_provider.dart';
 import 'package:auravibes_app/features/cloud_accounts/widgets/cloud_account_auth_content.dart';
@@ -11,6 +12,81 @@ import 'package:material_ui/material_ui.dart';
 import '../../../helpers/test_app.dart';
 
 void main() {
+  if (!AppEnvConfig.cloudEnabled) {
+    testWidgets('local build only offers local workspace setup', (
+      tester,
+    ) async {
+      await tester.runAsync(
+        () => tester.pumpWidget(
+          TestableApp(
+            child: Scaffold(
+              body: WorkspaceSetupContent(
+                taskId: 'local-intro',
+                onCompleted: (_) => fail('No workspace should be created'),
+                showIntroRouteChooser: true,
+              ),
+            ),
+          ),
+        ),
+      );
+      final _ = await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('intro_route_local_button')), findsOneWidget);
+      expect(find.byKey(const Key('intro_route_cloud_button')), findsNothing);
+      expect(
+        find.byKey(const Key('intro_connect_existing_button')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('local build onboarding description omits cloud', (
+      tester,
+    ) async {
+      await tester.runAsync(
+        () => tester.pumpWidget(
+          TestableApp(
+            child: Scaffold(
+              body: WorkspaceSetupContent(
+                taskId: 'local-intro-description',
+                onCompleted: (_) => fail('No workspace should be created'),
+                showIntroRouteChooser: true,
+                pageBuilder: (page) => Column(
+                  children: [page.heading, ?page.description, page.body],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      final _ = await tester.pumpAndSettle();
+
+      expect(find.textContaining('Cloud work'), findsNothing);
+      expect(find.textContaining('saved on this device'), findsWidgets);
+    });
+
+    testWidgets('local build hides cloud actions in workspace creation', (
+      tester,
+    ) async {
+      await tester.runAsync(
+        () => tester.pumpWidget(
+          TestableApp(
+            child: Scaffold(
+              body: WorkspaceSetupContent(
+                taskId: 'local-create',
+                onCompleted: (_) => fail('No workspace should be created'),
+              ),
+            ),
+          ),
+        ),
+      );
+      final _ = await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('workspace_intent_local')), findsOneWidget);
+      expect(find.byKey(const Key('workspace_intent_cloud')), findsNothing);
+      expect(find.byKey(const Key('workspace_intent_connect')), findsNothing);
+    });
+  }
+
   for (final mode in ['Sign in', 'Create new account', 'Forgot password?']) {
     for (final success in [false, true]) {
       testWidgets(

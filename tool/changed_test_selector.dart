@@ -1237,6 +1237,8 @@ _Command _command(
   [
     'test',
     '--exclude-tags=integration,golden',
+    if (group.package.relativeRoot == 'apps/auravibes_app')
+      '--dart-define=AURAVIBES_SERVER_URL=https://example.com',
     if (coverage && group.package.flutter) '--coverage',
     if (coverage && !group.package.flutter) '--coverage=coverage',
     '--concurrency=${group.package.flutter ? 1 : 2}',

@@ -1,6 +1,7 @@
 import 'package:auravibes_app/domain/entities/workspace_entity.dart';
 import 'package:auravibes_app/domain/repositories/workspace_selection_repository.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_selection.dart';
+import 'package:auravibes_app/features/workspaces/models/workspace_visibility.dart';
 import 'package:auravibes_app/features/workspaces/providers/last_workspace_selection_repository_provider.dart';
 import 'package:auravibes_app/features/workspaces/providers/workspace_repository_providers.dart';
 import 'package:logging/logging.dart';
@@ -21,12 +22,19 @@ class ResolveWorkspaceSelectionUsecase({
     if (workspaces == null) return null;
 
     final savedWorkspaceId = await _readValidSavedWorkspaceId(workspaces);
+    final availableWorkspaces = WorkspaceVisibility.filter(workspaces);
 
     return WorkspaceSelection(
-      workspaces: workspaces,
-      savedWorkspaceId: savedWorkspaceId,
+      workspaces: availableWorkspaces,
+      savedWorkspaceId: _visibleSelection(
+        availableWorkspaces,
+        savedWorkspaceId,
+      ),
     );
   }
+
+  String? _visibleSelection(List<WorkspaceEntity> workspaces, String? id) =>
+      workspaces.any((workspace) => workspace.id == id) ? id : null;
 
   Future<String?> _readValidSavedWorkspaceId(
     List<WorkspaceEntity> workspaces,

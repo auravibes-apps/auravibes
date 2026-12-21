@@ -1,3 +1,4 @@
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/data/repositories/last_workspace_selection_repository.dart';
 import 'package:auravibes_app/domain/entities/workspace_entity.dart';
 import 'package:auravibes_app/domain/repositories/workspace_selection_repository.dart';
@@ -7,6 +8,28 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   group('ResolveWorkspaceSelectionUsecase', () {
+    if (!AppEnvConfig.cloudEnabled) {
+      test('local build preserves a saved cloud workspace selection', () async {
+        final repository = await _createRepository();
+        await repository.save('remote');
+        final usecase = ResolveWorkspaceSelectionUsecase(
+          loadWorkspaces: () async => [
+            _workspace('local'),
+            _workspace('remote').copyWith(type: .remote),
+          ],
+          selectionRepository: repository,
+        );
+
+        final selection = await usecase();
+
+        expect(selection?.workspaces.map((workspace) => workspace.id), [
+          'local',
+        ]);
+        expect(selection?.savedWorkspaceId, isNull);
+        expect(await repository.read(), 'remote');
+      });
+    }
+
     test('uses a valid saved workspace selection', () async {
       final repository = await _createRepository();
       await repository.save('ws-2');

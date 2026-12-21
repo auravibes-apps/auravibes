@@ -1,3 +1,4 @@
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/data/repositories/workspace_repository.dart';
 import 'package:auravibes_app/features/cloud_accounts/data/serverpod_auth_store.dart';
 import 'package:auravibes_app/features/cloud_accounts/models/cloud_account_key.dart';
@@ -90,6 +91,7 @@ extension CloudAccountUseCasesAuthentication on CloudAccountUseCases {
     CloudAuthTarget target,
     Future<T> Function(CloudAuthProtocol) action,
   ) async {
+    _requireCloudEnabled();
     final protocol = createAuthProtocol(_targetOrigin(target));
     try {
       return await action(protocol);
@@ -122,6 +124,7 @@ extension CloudAccountUseCasesAccountManagement on CloudAccountUseCases {
     required String serverUrl,
     required String userId,
   }) async {
+    _requireCloudEnabled();
     final origin = CloudAccountIdentity.canonicalServerOrigin(serverUrl);
     final _ = await _workspaceRepository.deleteCloudWorkspaceMirrorsForAccount(
       userId,
@@ -134,6 +137,7 @@ extension CloudAccountUseCasesAccountManagement on CloudAccountUseCases {
     required String serverUrl,
     required String userId,
   }) async {
+    _requireCloudEnabled();
     final origin = CloudAccountIdentity.canonicalServerOrigin(serverUrl);
     await deleteRemoteAccount(serverUrl: origin, userId: userId);
     final mirrorsRemoved = await _tryDeleteWorkspaceMirrors(origin, userId);
@@ -172,6 +176,12 @@ extension CloudAccountUseCasesAccountManagement on CloudAccountUseCases {
     } finally {
       invalidateAccount(origin, userId);
     }
+  }
+}
+
+void _requireCloudEnabled() {
+  if (!AppEnvConfig.cloudEnabled) {
+    throw StateError('Cloud is disabled for this build');
   }
 }
 

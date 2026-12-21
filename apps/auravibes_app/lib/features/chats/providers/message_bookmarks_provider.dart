@@ -1,3 +1,4 @@
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/domain/entities/message_bookmark_entity.dart';
 import 'package:auravibes_app/domain/entities/workspace_entity.dart';
 import 'package:auravibes_app/features/chats/providers/conversation_repository_provider.dart';
@@ -39,7 +40,10 @@ class const _MessageBookmarksProvider({required final Ref ref}) {
     final _ = await ref.watch(
       workspaceSessionForRouteProvider(workspaceId).future,
     );
-    yield* _mergeBookmarkStreams(_localBookmarks(), _cloudBookmarks());
+    yield* _mergeBookmarkStreams(
+      _localBookmarks(),
+      AppEnvConfig.cloudEnabled ? _cloudBookmarks() : const [],
+    );
   }
 
   Future<List<CloudAccountSession>> _accounts() =>

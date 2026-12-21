@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/domain/entities/workspace_entity.dart';
 import 'package:auravibes_app/features/cloud_workspaces/models/cloud_workspace_detail_state.dart';
 import 'package:auravibes_app/features/cloud_workspaces/providers/cloud_workspace_providers.dart';
@@ -453,10 +454,11 @@ const _workspaceActionOptions = <AuraDropdownOption<String>>[
     value: 'create',
     child: TextLocale(LocaleKeys.navigation_create_workspace),
   ),
-  AuraDropdownOption(
-    value: 'connect',
-    child: TextLocale(LocaleKeys.navigation_connect_cloud),
-  ),
+  if (AppEnvConfig.cloudEnabled)
+    AuraDropdownOption(
+      value: 'connect',
+      child: TextLocale(LocaleKeys.navigation_connect_cloud),
+    ),
   AuraDropdownOption(
     value: 'settings',
     child: TextLocale(LocaleKeys.navigation_workspace_settings),
