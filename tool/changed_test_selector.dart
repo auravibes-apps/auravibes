@@ -1476,17 +1476,17 @@ Future<Map<String, String>> _readBaseSources(
   }
   if (blobs.isEmpty) return {};
 
-  final process = await Process.start('git', [
-    'cat-file',
-    '--batch',
-  ], workingDirectory: rootPath);
+  const arguments = ['cat-file', '--batch'];
+  final process = await Process.start(
+    'git',
+    arguments,
+    workingDirectory: rootPath,
+  );
   final buffer = BytesBuilder(copy: false);
   final output = process.stdout.forEach(buffer.add);
   final errors = process.stderr.transform(systemEncoding.decoder).join();
-  for (final id in blobs.values) {
-    process.stdin.writeln(id);
-  }
-  await process.stdin.close();
+  blobs.values.forEach(process.stdin.writeln);
+  final _ = await process.stdin.close();
   await output;
   final message = await errors;
   if (await process.exitCode != 0) throw FormatException(message);
@@ -1499,7 +1499,7 @@ Future<Map<String, String>> _readBaseSources(
     final end = bytes.indexOf(10, offset);
     final header = ascii.decoder.convert(bytes, offset, end).split(' ');
     if (header.length != 3 ||
-        header.first != entry.value ||
+        header.firstOrNull != entry.value ||
         header[1] != 'blob') {
       throw const FormatException('Unexpected Git batch header');
     }
@@ -1509,6 +1509,7 @@ Future<Map<String, String>> _readBaseSources(
     sources[entry.key] = utf8.decoder.convert(bytes, offset, next);
     offset = next + 1;
   }
+
   return sources;
 }
 
