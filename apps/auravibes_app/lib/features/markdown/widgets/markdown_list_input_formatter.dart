@@ -676,11 +676,11 @@ String _replaceNumberEdits(String text, List<_NumberEdit> edits) {
   var offset = 0;
   for (final edit in edits) {
     updated
-      ..write(text.substring(offset, edit.start))
+      ..write(_textInsideLine(text, (start: offset, end: edit.start)))
       ..write(edit.replacement);
     offset = edit.end;
   }
-  updated.write(text.substring(offset));
+  updated.write(_textInsideLine(text, (start: offset, end: text.length)));
 
   return updated.toString();
 }
