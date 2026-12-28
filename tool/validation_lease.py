@@ -136,6 +136,14 @@ def _validation_preflight():
             flush=True,
         )
 
+    low_volumes = [
+        usage
+        for usage in usages
+        if usage["available_bytes"] < MINIMUM_AVAILABLE_BYTES
+    ]
+    if not low_volumes:
+        return True
+
     temp_dir = Path(tempfile.gettempdir())
     temp_usage = _temp_directory_usage(temp_dir)
     if "error" in temp_usage:
@@ -152,14 +160,6 @@ def _validation_preflight():
             file=sys.stderr,
             flush=True,
         )
-
-    low_volumes = [
-        usage
-        for usage in usages
-        if usage["available_bytes"] < MINIMUM_AVAILABLE_BYTES
-    ]
-    if not low_volumes:
-        return True
 
     for usage in low_volumes:
         print(
