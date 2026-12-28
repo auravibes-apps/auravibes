@@ -40,6 +40,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
 
       - name: Capture optional MCP catalog baseline
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.capture_mcp_catalog_benchmark == true }}
@@ -267,9 +269,26 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
 
       - name: Analyze
         run: melos analyze
+
+  lint-and-tools:
+    name: DCL and CI tools
+    needs: change
+    if: ${{ needs.change.outputs.run_code_checks == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
 
       - name: Run DCL analysis
         run: melos run dcl:analyze
@@ -380,6 +399,8 @@ jobs:
           fi
 
       - uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
 
       - name: Check dependency artifact drift
         run: |
@@ -685,6 +706,8 @@ jobs:
       - name: Set up Flutter workspace for selector checks
         if: ${{ needs.change.outputs.run_ci_selector_checks == 'true' }}
         uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
 
       - name: Analyze changed test selector
         if: ${{ needs.change.outputs.run_ci_selector_checks == 'true' }}
@@ -1083,6 +1106,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
 
       - name: Download shard timings
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -1108,12 +1133,13 @@ jobs:
 
   coverage:
     name: coverage and Sonar
-    needs: [format, analysis, code-health, integrity, test-plan, test]
+    needs: [format, analysis, lint-and-tools, code-health, integrity, test-plan, test]
     if: >-
       ${{
         always() &&
         needs.format.result == 'success' &&
         needs.analysis.result == 'success' &&
+        needs.lint-and-tools.result == 'success' &&
         needs.code-health.result == 'success' &&
         needs.integrity.result == 'success' &&
         needs.test-plan.outputs.mode != 'none' &&
@@ -1128,6 +1154,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
 
       - name: Download coverage artifacts
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -1468,6 +1496,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
 
       - name: Configure disposable test database credentials
         working-directory: apps/auravibes_server
@@ -1608,7 +1638,7 @@ jobs:
   ci-success:
     name: ci success
     if: ${{ always() }}
-    needs: [change, dependency-preflight, format, analysis, localization-audit, code-health, integrity, ci-routing-tests, test-plan, test, responsive-shell-goldens, coverage, sonar-without-coverage, platform-builds, server-compose, server-integration, renovate-validation]
+    needs: [change, dependency-preflight, format, analysis, lint-and-tools, localization-audit, code-health, integrity, ci-routing-tests, test-plan, test, responsive-shell-goldens, coverage, sonar-without-coverage, platform-builds, server-compose, server-integration, renovate-validation]
     runs-on: ubuntu-latest
     steps:
       - name: Fail for failed required checks

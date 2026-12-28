@@ -65,6 +65,10 @@ class SonarWorkflowTest(unittest.TestCase):
                 re.findall(r'[A-Za-z0-9_-]+', raw_dependencies)
             )
 
+        for gate in ('coverage', 'ci-success'):
+            self.assertTrue({'analysis', 'lint-and-tools'}.issubset(dependencies[gate]))
+        self.assertIn("needs.lint-and-tools.result == 'success'", job_bodies['coverage'])
+
         def depends_on_change(job_name, ancestors=()):
             if job_name == 'change':
                 return True
