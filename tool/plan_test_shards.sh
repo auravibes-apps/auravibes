@@ -12,9 +12,13 @@ log() {
   printf '%s\n' "$*" | tee -a "$lookup_log"
 }
 
+shard_count=4
+if jq -e '.mode == "full"' "$manifest" > /dev/null; then
+  shard_count=12
+fi
 matrix_args=(
   matrix --manifest "$manifest"
-  --shard-package apps/auravibes_app --shard-count 4
+  --shard-package apps/auravibes_app --shard-count "$shard_count"
 )
 timing_source="not needed (no app tests)"
 lookup_duration_ms=0

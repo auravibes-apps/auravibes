@@ -230,6 +230,8 @@ class PlanTestShardsTest(unittest.TestCase):
         result, plan, fixture = self.run_plan([{"id": 1}], full=True)
 
         self.assertEqual(result.returncode, 0, result.stderr)
+        rows = json.loads((plan / "matrix.json").read_text())["include"]
+        self.assertEqual(sum(row["shardMode"] == "timed" for row in rows), 12)
         self.assertEqual((plan / "timing-source.txt").read_text().strip(), "main run 1")
         calls = [
             json.loads(line)
@@ -265,11 +267,11 @@ class PlanTestShardsTest(unittest.TestCase):
             ([{"id": 1, "expired": True}], {}),
         ]:
             with self.subTest(options=options):
-                result, plan, fixture = self.run_plan(runs, **options)
+                result, plan, fixture = self.run_plan(runs, full=True, **options)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual((plan / "timing-source.txt").read_text().strip(), "fixed shard fallback")
                 rows = json.loads((plan / "matrix.json").read_text())["include"]
-                self.assertEqual(len(rows), 5)
+                self.assertEqual(len(rows), 13)
                 self.assertTrue(all(row["shardMode"] == "fixed" for row in rows))
                 self.assertIn("::warning::", (plan / "timing-lookup.txt").read_text())
                 calls = [
