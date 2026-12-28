@@ -10,6 +10,9 @@ Before pushing a PR branch, fetch its base and compare it with the branch. Resol
 
 ### PR check monitoring
 
+- For a batch of PRs, record each PR's head, requested change, action taken,
+  checks, and remaining blocker. Mark pending and cancelled checks separately
+  from passed checks, and account for every PR before reporting completion.
 - Before polling, compare `gh pr view <number> --json headRefOid` with local `git rev-parse HEAD` to avoid watching stale runs. Record the tested base and recheck the base and merge state after checks complete; report a moved base separately from passing checks.
 - For a compact check snapshot, show only pending, failed, or cancelled checks:
 
@@ -27,6 +30,9 @@ gh pr checks <number> --json name,bucket \
   gh run view "$run_id" --json jobs --jq \
     '[.jobs[] | select(.status != "completed") | {name, status, activeStep: ([.steps[]? | select(.status == "in_progress") | .name][0])}]'
   ```
+- Inspect job annotations for runner allocation failures and inspect the first
+  causal error in job logs before deciding whether a failure is infrastructure,
+  dependency resolution, a product regression, or another cause.
 - For failed app test shards, inspect `test-report-*` artifacts before fetching full runner logs:
   ```sh
   artifact_dir="$(mktemp -d)"

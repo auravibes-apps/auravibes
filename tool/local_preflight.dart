@@ -174,8 +174,10 @@ Future<int> runLocalPreflight(List<String> arguments) async {
       final commandName = _fvmCommand(root, command.executable);
       stdout
         ..writeln('  Package: $package')
-        ..writeln('    Selected test paths: ${testPaths.join(', ')}')
-        ..writeln('    ${_formatCommand(commandName, command.arguments)}');
+        ..writeln('    Selected tests: ${testPaths.length}');
+      if (options.dryRun) {
+        stdout.writeln('    ${_formatCommand(commandName, command.arguments)}');
+      }
     }
   }
   if (options.dryRun) return 0;
@@ -203,6 +205,12 @@ Future<int> runLocalPreflight(List<String> arguments) async {
   return await runSelectedTests(
     selection,
     rootPath: root.path,
+    onDiagnostic: (message) {
+      if (message.contains('launch failed') ||
+          !message.startsWith('changed-test-selector: packageRoot=')) {
+        stderr.writeln(message);
+      }
+    },
     onProgress: (message) => stdout.writeln(message),
   );
 }

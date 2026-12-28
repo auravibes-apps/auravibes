@@ -103,12 +103,16 @@ jobs:
         working-directory: ${{ env.FLUTTER_WORKING_DIRECTORY }}
 
       - name: 🏗️ Configure macOS Build
+        id: macos_configure
         if: ${{ matrix.platform == 'macos' || matrix.platform == 'apple' }}
+        continue-on-error: true
         run: flutter build macos --debug --flavor prod --config-only --no-pub
         working-directory: ${{ env.FLUTTER_WORKING_DIRECTORY }}
 
       - name: 🏗️ Build macOS (No Codesign)
-        if: ${{ matrix.platform == 'macos' || matrix.platform == 'apple' }}
+        id: macos_build
+        if: ${{ (matrix.platform == 'macos' || matrix.platform == 'apple') && steps.macos_configure.outcome == 'success' }}
+        continue-on-error: true
         run: >-
           xcodebuild -project macos/Runner.xcodeproj -scheme Runner
           -configuration Debug-prod -derivedDataPath build/macos
@@ -176,6 +180,10 @@ jobs:
         if: ${{ matrix.platform == 'ios' || matrix.platform == 'apple' }}
         run: flutter build ios --debug --no-codesign --no-pub
         working-directory: ${{ env.FLUTTER_WORKING_DIRECTORY }}
+
+      - name: Check macOS build result
+        if: ${{ !cancelled() && (matrix.platform == 'macos' || matrix.platform == 'apple') && (steps.macos_configure.outcome == 'failure' || steps.macos_build.outcome == 'failure') }}
+        run: exit 1
 
       # shortcut: repairs target, compiler flag, WPE API, and package header path; remove when upstream fixes them.
       - name: 🩹 Patch Linux WebView CMake compatibility

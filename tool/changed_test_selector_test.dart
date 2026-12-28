@@ -991,6 +991,52 @@ void main() {
     },
   );
 
+  test('runner streams test output before the process exits', () async {
+    final root = await _runnerFixture();
+    addTearDown(() => root.delete(recursive: true));
+    final executable = File('${root.path}/.fvm/flutter_sdk/bin/dart');
+    final _ = await executable.parent.create(recursive: true);
+    final _ = await executable.writeAsString(
+      '#!/bin/sh\nprintf "fixture-ready\\n"\nread -r reply\n',
+    );
+    final chmod = await Process.run('chmod', ['+x', executable.path]);
+    expect(chmod.exitCode, 0);
+    final harness = File('${root.path}/runner.dart');
+    final selector = Uri.file(
+      '${Directory.current.path}/tool/changed_test_selector.dart',
+    );
+    final _ = await harness.writeAsString('''
+import '$selector';
+Future<void> main() async {
+  final code = await runSelectedTests(
+    SelectionResult(mode: SelectionMode.affected, packages: {
+      'packages/core': ['test/behavior_test.dart'],
+    }, reason: 'test'),
+    rootPath: '${root.path}',
+    onDiagnostic: (_) {},
+  );
+  if (code != 0) throw StateError('test process failed');
+}
+''');
+    final process = await Process.start(Platform.resolvedExecutable, [
+      '--packages=${Directory.current.path}/.dart_tool/package_config.json',
+      harness.path,
+    ]);
+    addTearDown(process.kill);
+    final stderrFuture = process.stderr.transform(utf8.decoder).join();
+    final _ = await process.stdout
+        .transform(utf8.decoder)
+        .transform(const LineSplitter())
+        .firstWhere((line) => line == 'fixture-ready')
+        .timeout(const Duration(seconds: 20));
+    process.stdin.writeln('continue');
+    final _ = await process.stdin.flush();
+    final exitCode = await process.exitCode.timeout(
+      const Duration(seconds: 20),
+    );
+    expect(exitCode, 0, reason: await stderrFuture);
+  }, skip: Platform.isWindows);
+
   test('runner dry-run returns package-scoped planned commands', () async {
     final root = await _runnerFixture();
     addTearDown(() => root.delete(recursive: true));
