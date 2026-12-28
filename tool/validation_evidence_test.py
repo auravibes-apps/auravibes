@@ -1,6 +1,7 @@
 """Regression tests for source-bound local validation evidence."""
 
 from contextlib import closing
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -29,6 +30,16 @@ class ValidationEvidenceTest(unittest.TestCase):
 
     def tearDown(self):
         self.temp_dir.cleanup()
+
+    def test_streamed_file_preserves_snapshot_encoding(self):
+        path = self.root / "large.bin"
+        data = bytes(range(256)) * 2049
+        path.write_bytes(data)
+        original = hashlib.sha256(b"prior entries")
+        expected = original.copy()
+        validation_evidence._hash_part(expected, b"file\0" + data)
+        actual = validation_evidence._hash_file(original, path)
+        self.assertEqual(expected.digest(), actual.digest())
 
     def test_unchanged_source_has_a_stable_fingerprint(self):
         first = validation_evidence.repository_context(self.root)
