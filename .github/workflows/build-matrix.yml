@@ -16,14 +16,30 @@ env:
   FLUTTER_WORKING_DIRECTORY: apps/auravibes_app
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      platforms: ${{ steps.matrix.outputs.platforms }}
+    steps:
+      - id: matrix
+        env:
+          PLATFORMS: ${{ inputs.platforms }}
+        run: |
+          platforms=$(jq -cn --argjson platforms "$PLATFORMS" '
+            if ($platforms | index("ios")) != null and ($platforms | index("macos")) != null
+            then $platforms | map(if . == "ios" then "apple" else . end) | map(select(. != "macos"))
+            else $platforms end')
+          echo "platforms=$platforms" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: plan
     name: Build ${{ matrix.platform }}
     # shortcut: Ubuntu archives lack the WPE API 2.0 dev package; build Linux in Debian stable until available.
-    runs-on: ${{ (matrix.platform == 'ios' || matrix.platform == 'macos') && 'macos-latest' || (matrix.platform == 'windows' && 'windows-latest') || 'ubuntu-latest' }}
+    runs-on: ${{ (matrix.platform == 'apple' || matrix.platform == 'ios' || matrix.platform == 'macos') && 'macos-latest' || (matrix.platform == 'windows' && 'windows-latest') || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        platform: ${{ fromJSON(inputs.platforms) }}
+        platform: ${{ fromJSON(needs.plan.outputs.platforms) }}
 
     steps:
       - name: 📚 Git Checkout
@@ -87,12 +103,12 @@ jobs:
         working-directory: ${{ env.FLUTTER_WORKING_DIRECTORY }}
 
       - name: 🏗️ Configure macOS Build
-        if: ${{ matrix.platform == 'macos' }}
+        if: ${{ matrix.platform == 'macos' || matrix.platform == 'apple' }}
         run: flutter build macos --debug --flavor prod --config-only --no-pub
         working-directory: ${{ env.FLUTTER_WORKING_DIRECTORY }}
 
       - name: 🏗️ Build macOS (No Codesign)
-        if: ${{ matrix.platform == 'macos' }}
+        if: ${{ matrix.platform == 'macos' || matrix.platform == 'apple' }}
         run: >-
           xcodebuild -project macos/Runner.xcodeproj -scheme Runner
           -configuration Debug-prod -derivedDataPath build/macos
@@ -102,11 +118,11 @@ jobs:
         working-directory: ${{ env.FLUTTER_WORKING_DIRECTORY }}
 
       - name: 🧪 Test iOS SQLite binary preparer
-        if: ${{ matrix.platform == 'ios' }}
+        if: ${{ matrix.platform == 'ios' || matrix.platform == 'apple' }}
         run: bash tool/test_prepare_sqlite3_ios.sh
 
       - name: 🔑 Resolve iOS SQLite cache identity
-        if: ${{ matrix.platform == 'ios' }}
+        if: ${{ matrix.platform == 'ios' || matrix.platform == 'apple' }}
         id: sqlite3_identity
         shell: bash
         run: |
@@ -136,7 +152,7 @@ jobs:
 
       # Unique snapshots let a verified repair replace a corrupted immutable cache entry.
       - name: ♻️ Restore verified iOS SQLite cache
-        if: ${{ matrix.platform == 'ios' }}
+        if: ${{ matrix.platform == 'ios' || matrix.platform == 'apple' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ steps.sqlite3_identity.outputs.cache_path }}
@@ -145,19 +161,19 @@ jobs:
             sqlite3-ios-arm64-${{ runner.os }}-${{ runner.arch }}-sqlite-${{ steps.sqlite3_identity.outputs.sqlite3_version }}-flutter-${{ steps.sqlite3_identity.outputs.flutter_version }}-xcode-${{ steps.sqlite3_identity.outputs.xcode_version }}-
 
       - name: 📥 Prepare verified iOS SQLite binary
-        if: ${{ matrix.platform == 'ios' }}
+        if: ${{ matrix.platform == 'ios' || matrix.platform == 'apple' }}
         id: prepare_sqlite3
         run: ./tool/prepare_sqlite3_ios.sh
 
       - name: 💾 Save verified iOS SQLite cache
-        if: ${{ success() && matrix.platform == 'ios' && steps.prepare_sqlite3.outputs.cache_state != 'hit' }}
+        if: ${{ success() && (matrix.platform == 'ios' || matrix.platform == 'apple') && steps.prepare_sqlite3.outputs.cache_state != 'hit' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ steps.sqlite3_identity.outputs.cache_path }}
           key: sqlite3-ios-arm64-${{ runner.os }}-${{ runner.arch }}-sqlite-${{ steps.sqlite3_identity.outputs.sqlite3_version }}-flutter-${{ steps.sqlite3_identity.outputs.flutter_version }}-xcode-${{ steps.sqlite3_identity.outputs.xcode_version }}-run-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: 🏗️ Build iOS (No Codesign)
-        if: ${{ matrix.platform == 'ios' }}
+        if: ${{ matrix.platform == 'ios' || matrix.platform == 'apple' }}
         run: flutter build ios --debug --no-codesign --no-pub
         working-directory: ${{ env.FLUTTER_WORKING_DIRECTORY }}
 
