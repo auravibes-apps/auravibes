@@ -181,10 +181,10 @@ packages:
     dependency: transitive
     description:
       name: aws_client
-      sha256: "001164a6ef6192153b6bceb2740442d47e696055f89f04ff1e3f16453e8a9d1a"
+      sha256: "492d3e1dd470ec3b2c140227974e4b462698354e2e08b70706c67ced29370e65"
       url: "https://pub.dev"
     source: hosted
-    version: "0.12.0"
+    version: "0.13.0"
   boolean_selector:
     dependency: transitive
     description:
@@ -205,18 +205,18 @@ packages:
     dependency: transitive
     description:
       name: build
-      sha256: "8a5c5761af8e31748bba3c82f68925ace40f3225c3eea25be9beb57eca7cd7a8"
+      sha256: "50df3d1558953a0d936401c1687cc41dbc039f9132f538c7bcb2aac2a580ae7f"
       url: "https://pub.dev"
     source: hosted
-    version: "4.0.11"
+    version: "5.0.0"
   build_config:
     dependency: transitive
     description:
       name: build_config
-      sha256: d466ed2dc9c6cd1d169948879b84ee061eb5e22c64a7c6089879c6296d272a8d
+      sha256: "4703a785fbc3c266c5c7518589d0863f6a05078ee33f7ca5aa4b87a56f1cedd2"
       url: "https://pub.dev"
     source: hosted
-    version: "1.3.3"
+    version: "1.4.0"
   build_daemon:
     dependency: transitive
     description:
@@ -229,10 +229,10 @@ packages:
     dependency: transitive
     description:
       name: build_runner
-      sha256: "6feadd32d90a68253c1f7b4fcff76adb4b41ad32a53f8bad835dc65f01ac9dc5"
+      sha256: "0a1f99cc630ab049f469369eec077635b28bab29e8d053bde61c8ad0c9b67d65"
       url: "https://pub.dev"
     source: hosted
-    version: "2.16.2"
+    version: "2.17.2"
   built_collection:
     dependency: transitive
     description:
@@ -1130,10 +1130,10 @@ packages:
     dependency: transitive
     description:
       name: haptic_feedback
-      sha256: "0d291d7bcba20beef0730d287cd9c9db5a90c1cb3a933eefca8a85b4b64067be"
+      sha256: "1b7c01de7bc323c51b9501f67a78153c5d0a48331609d669eff4d86a93c739a9"
       url: "https://pub.dev"
     source: hosted
-    version: "0.9.0+2"
+    version: "1.0.0"
   hex:
     dependency: transitive
     description:
@@ -2855,10 +2855,10 @@ packages:
     dependency: transitive
     description:
       name: widgetbook
-      sha256: "2bae209482d265fc4d86653fda51f47d630e6359aa64bf88e6c61f829601d7ab"
+      sha256: "653dcd2f8a99a05fb7f3700f4fe1c13c54dd92e56ca481649911d877a58aad55"
       url: "https://pub.dev"
     source: hosted
-    version: "4.0.0-beta.15"
+    version: "4.0.0-beta.16"
   win32:
     dependency: transitive
     description:
