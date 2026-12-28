@@ -58,7 +58,11 @@ void main() {
           'CREATE TABLE messages (id TEXT PRIMARY KEY, '
           'conversation_id TEXT NOT NULL, created_at INTEGER NOT NULL)',
         )
-        ..execute("INSERT INTO messages VALUES ('existing', 'chat', 1)");
+        ..execute('INSERT INTO messages VALUES (?, ?, ?)', [
+          'existing',
+          'chat',
+          1,
+        ]);
       _createHistorySources(sqliteDb);
       final database = _MigrationAppDatabase<_MigrationCaseMessageIndex>(
         connection: NativeDatabase.opened(sqliteDb),
@@ -1740,7 +1744,8 @@ Future<void> _expectMessageIndex(AppDatabase database) async {
   final plan = await database
       .customSelect(
         'EXPLAIN QUERY PLAN SELECT * FROM messages '
-        "WHERE conversation_id = 'chat' ORDER BY created_at",
+        'WHERE conversation_id = ? ORDER BY created_at',
+        variables: [const Variable<String>('chat')],
       )
       .get();
   final details = plan.map((row) => row.read<String>('detail')).join(' ');
