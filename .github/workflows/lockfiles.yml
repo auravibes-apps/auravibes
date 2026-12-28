@@ -1,9 +1,12 @@
 name: Repair Dependency Bot Lockfile
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
     branches: [main, dev, stage]
+    paths:
+      - '**/pubspec.yaml'
+      - '.fvmrc'
 
 concurrency:
   group: repair-lockfile-${{ github.event.pull_request.number }}
@@ -15,6 +18,7 @@ jobs:
     # Add trusted bot logins and branch prefixes here when adopting another service.
     if: >
       github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor == github.event.pull_request.user.login &&
       (
         (github.event.pull_request.user.login == 'renovate[bot]' &&
           startsWith(github.event.pull_request.head.ref, 'renovate/')) ||
