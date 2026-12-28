@@ -181,10 +181,10 @@ packages:
     dependency: transitive
     description:
       name: aws_client
-      sha256: "001164a6ef6192153b6bceb2740442d47e696055f89f04ff1e3f16453e8a9d1a"
+      sha256: "492d3e1dd470ec3b2c140227974e4b462698354e2e08b70706c67ced29370e65"
       url: "https://pub.dev"
     source: hosted
-    version: "0.12.0"
+    version: "0.13.0"
   boolean_selector:
     dependency: transitive
     description:
