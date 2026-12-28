@@ -84,25 +84,17 @@ class ValidationLeaseTest(unittest.TestCase):
 
     def test_preflight_allows_volume_at_reserve(self):
         volume = _volume_usage(Path.cwd(), MINIMUM_AVAILABLE_BYTES)
-        temp_usage = {
-            "path": "/tmp",
-            "used_bytes": 0,
-            "entries": [],
-        }
         output = io.StringIO()
 
         with (
             patch("validation_lease._volume_usage", return_value=volume),
-            patch(
-                "validation_lease._temp_directory_usage",
-                return_value=temp_usage,
-            ),
+            patch("validation_lease._temp_directory_usage") as scan,
             redirect_stderr(output),
         ):
             self.assertTrue(_validation_preflight())
 
         self.assertIn("available", output.getvalue())
-        self.assertIn("temp directory /tmp: 0 B used", output.getvalue())
+        scan.assert_not_called()
 
     def test_preflight_blocks_below_reserve_and_reports_temp_entries(self):
         volume = _volume_usage(Path.cwd(), MINIMUM_AVAILABLE_BYTES - 1)
