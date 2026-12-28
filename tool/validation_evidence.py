@@ -96,7 +96,8 @@ def repository_context(directory):
             if path.is_symlink():
                 content = b"symlink\0" + os.fsencode(os.readlink(path))
             elif path.is_file():
-                content = b"file\0" + path.read_bytes()
+                digest = _hash_file(digest, path)
+                continue
             else:
                 content = b"missing\0"
         except OSError:
@@ -109,6 +110,21 @@ def repository_context(directory):
         "fingerprint": digest.hexdigest(),
         "dirty": bool(status),
     }
+
+
+def _hash_file(digest, path):
+    # Preserve the original digest if a read fails midway.
+    candidate = digest.copy()
+    prefix = b"file\0"
+    with path.open("rb") as source:
+        size = os.fstat(source.fileno()).st_size
+        candidate.update((len(prefix) + size).to_bytes(8, "big"))
+        candidate.update(prefix)
+        while chunk := source.read(256 * 1024):
+            candidate.update(chunk)
+        if source.tell() != size:
+            raise OSError("File size changed during validation snapshot")
+    return candidate
 
 
 def _hash_part(digest, value):
