@@ -269,6 +269,8 @@ jobs:
           persist-credentials: false
 
       - uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
 
       - name: Analyze
         run: melos analyze
