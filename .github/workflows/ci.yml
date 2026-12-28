@@ -275,6 +275,21 @@ jobs:
       - name: Analyze
         run: melos analyze
 
+  lint-and-tools:
+    name: DCL and CI tools
+    needs: change
+    if: ${{ needs.change.outputs.run_code_checks == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
+
       - name: Run DCL analysis
         run: melos run dcl:analyze
 
@@ -1117,12 +1132,13 @@ jobs:
 
   coverage:
     name: coverage and Sonar
-    needs: [format, analysis, code-health, integrity, test-plan, test]
+    needs: [format, analysis, lint-and-tools, code-health, integrity, test-plan, test]
     if: >-
       ${{
         always() &&
         needs.format.result == 'success' &&
         needs.analysis.result == 'success' &&
+        needs.lint-and-tools.result == 'success' &&
         needs.code-health.result == 'success' &&
         needs.integrity.result == 'success' &&
         needs.test-plan.outputs.mode != 'none' &&
@@ -1621,7 +1637,7 @@ jobs:
   ci-success:
     name: ci success
     if: ${{ always() }}
-    needs: [change, dependency-preflight, format, analysis, localization-audit, code-health, integrity, ci-routing-tests, test-plan, test, responsive-shell-goldens, coverage, sonar-without-coverage, platform-builds, server-compose, server-integration, renovate-validation]
+    needs: [change, dependency-preflight, format, analysis, lint-and-tools, localization-audit, code-health, integrity, ci-routing-tests, test-plan, test, responsive-shell-goldens, coverage, sonar-without-coverage, platform-builds, server-compose, server-integration, renovate-validation]
     runs-on: ubuntu-latest
     steps:
       - name: Fail for failed required checks
