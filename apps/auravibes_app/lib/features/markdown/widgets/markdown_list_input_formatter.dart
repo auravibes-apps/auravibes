@@ -672,12 +672,17 @@ TextEditingValue _applyNumberEdits(
 );
 
 String _replaceNumberEdits(String text, List<_NumberEdit> edits) {
-  var updated = text;
-  for (final edit in edits.reversed) {
-    updated = updated.replaceRange(edit.start, edit.end, edit.replacement);
+  final updated = StringBuffer();
+  var offset = 0;
+  for (final edit in edits) {
+    updated
+      ..write(text.substring(offset, edit.start))
+      ..write(edit.replacement);
+    offset = edit.end;
   }
+  updated.write(text.substring(offset));
 
-  return updated;
+  return updated.toString();
 }
 
 TextSelection _numberSelection(
