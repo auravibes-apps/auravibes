@@ -1400,9 +1400,15 @@ _ToolbarActionState _inlineFormattingState(
   if (markers.isEmpty) return .inactive;
 
   final selection = _validFormattingSelection(value);
-  final spans = _formattingSpansOutsideCode(action, value.text, markers);
+  final bounds = _selectionBounds(selection, value.text);
+  final spans = _formattingSpansOutsideCode(
+    action,
+    value.text,
+    markers,
+    bounds,
+  );
 
-  return _formattingStateForSelection(selection, value.text, spans);
+  return _formattingStateForSelection(selection, bounds, spans);
 }
 
 List<String> _inlineFormattingMarkers(_ToolbarActionKind action) =>
@@ -1422,13 +1428,15 @@ List<_InlineFormattingSpan> _formattingSpansOutsideCode(
   _ToolbarActionKind action,
   String text,
   List<String> markers,
+  _SelectionBounds bounds,
 ) {
   final spans = [
     for (final marker in markers) ..._inlineFormattingSpans(text, marker),
   ];
-  final codeRanges = _codeContentRanges(action, text);
+  late final codeRanges = _codeContentRanges(action, text);
 
   return spans
+      .where((span) => span.start <= bounds.end && span.end >= bounds.start)
       .where((span) => !_spanIsInsideCodeRange(span, codeRanges))
       .toList();
 }
@@ -1452,10 +1460,9 @@ bool _spanIsInsideCodeRange(
 
 _ToolbarActionState _formattingStateForSelection(
   TextSelection selection,
-  String text,
+  _SelectionBounds bounds,
   List<_InlineFormattingSpan> spans,
 ) {
-  final bounds = _selectionBounds(selection, text);
   if (selection.isCollapsed) {
     return _isCursorInsideFormattingContent(bounds.start, spans)
         ? .active
