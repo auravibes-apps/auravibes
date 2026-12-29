@@ -261,11 +261,7 @@ extension ConversationDaoReadOperations on ConversationDao {
   ) {
     return _orderedConversations(
       (tbl) =>
-          _workspaceAndArchivePredicate(
-            tbl,
-            workspaceId,
-            options.archivedOnly,
-          ) &
+          _workspaceAndArchivePredicate(tbl, workspaceId, options) &
           _conversationSearchPredicate(tbl, options.search),
     );
   }
@@ -273,17 +269,25 @@ extension ConversationDaoReadOperations on ConversationDao {
   Expression<bool> _workspaceAndArchivePredicate(
     $ConversationsTable table,
     String workspaceId,
-    bool archivedOnly,
+    ConversationListQueryOptions options,
   ) {
     final archivedIds = selectOnly(conversationArchiveStates)
       ..addColumns([conversationArchiveStates.conversationId])
       ..where(conversationArchiveStates.workspaceId.equals(workspaceId));
 
-    return table.workspaceId.equals(workspaceId) &
-        table.parentConversationId.isNull() &
-        (archivedOnly
-            ? table.id.isInQuery(archivedIds)
-            : table.id.isNotInQuery(archivedIds));
+    final roots =
+        table.workspaceId.equals(workspaceId) &
+        table.parentConversationId.isNull();
+    if (options.archivedOnly) return roots & table.id.isInQuery(archivedIds);
+    if (options.limit == null || options.search.trim().isNotEmpty) {
+      return roots & table.id.isNotInQuery(archivedIds);
+    }
+
+    // Probe the archive key only until the requested page is full.
+    archivedIds.where(
+      conversationArchiveStates.conversationId.equalsExp(table.id),
+    );
+    return roots & notExistsQuery(archivedIds);
   }
 
   SimpleSelectStatement<$ConversationsTable, ConversationsTable>
