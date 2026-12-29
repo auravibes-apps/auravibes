@@ -53,7 +53,7 @@ final class AgentListNotifierProvider
   }
 }
 
-String _$agentListNotifierHash() => r'ec8c08e0b6b5bfe88391c3aa4d57bd66b26e3c34';
+String _$agentListNotifierHash() => r'ed4eeac787fff26056fec8e62610164cc2ed6c86';
 
 /// Retains the existing query, loaded pages and cursor across list visits.
 
