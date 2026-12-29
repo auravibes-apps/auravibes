@@ -29,7 +29,6 @@ import 'package:auravibes_app/services/tools/tool_resolver_service.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:auravibes_server_client/auravibes_server_client.dart';
 import 'package:collection/collection.dart';
-import 'package:flutter/foundation.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:logging/logging.dart';
 import 'package:riverpod/misc.dart' show FutureProviderFamily;
@@ -85,10 +84,19 @@ extension MessageIdList on ConversationCompactionExecutionStateFamily {
       overrideWith((_, _) => value);
 }
 
-abstract final class CloudConversationMessages {
-  @visibleForTesting
-  static List<MessageEntity> readForTesting(CloudConversationState state) =>
-      _readCloudConversationMessages(state);
+final class CloudConversationMessages {
+  CloudConversationState? _previous;
+  List<MessageEntity> _base = const [];
+
+  List<MessageEntity> call(CloudConversationState state) {
+    if (state.activeAssistantTransientContent.isEmpty ||
+        !_sameMessageInputs(_previous, state)) {
+      _base = _readCloudMessages(state);
+    }
+    _previous = state;
+
+    return _replaceActiveAssistantContent(state, _base.toList());
+  }
 }
 
 typedef _CloudMessageOverlay = ({
@@ -246,7 +254,7 @@ Stream<List<MessageEntity>> _cloudMessages(
     workspaceId: workspaceId,
     conversationId: conversationId,
   )),
-  _readCloudConversationMessages,
+  CloudConversationMessages().call,
 );
 
 @riverpod
@@ -367,9 +375,27 @@ void _addMessageStreamValue<T>(
   }
 }
 
-List<MessageEntity> _readCloudConversationMessages(
+// Text deltas reuse snapshot collections. Refresh on new messages or overlays.
+bool _sameMessageInputs(
+  CloudConversationState? previous,
   CloudConversationState state,
-) => _replaceActiveAssistantContent(state, _readCloudMessages(state));
+) =>
+    previous != null &&
+    previous.sequence == state.sequence &&
+    identical(previous.messages, state.messages) &&
+    identical(previous.activeExecution, state.activeExecution) &&
+    identical(
+      previous.a2uiMessagesByAssistantMessageId,
+      state.a2uiMessagesByAssistantMessageId,
+    ) &&
+    identical(
+      previous.a2uiIssuesByAssistantMessageId,
+      state.a2uiIssuesByAssistantMessageId,
+    ) &&
+    identical(
+      previous.a2uiMessageIssuesByAssistantMessageId,
+      state.a2uiMessageIssuesByAssistantMessageId,
+    );
 
 List<MessageEntity> _readCloudMessages(CloudConversationState state) {
   return state.messages

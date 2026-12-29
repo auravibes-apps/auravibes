@@ -112,9 +112,36 @@ void main() {
       _snapshot(sequence: 4, assistantContent: 'R1'),
     ).apply(_event(sequence: 4, delta: 'R2'))!;
 
-    final messages = CloudConversationMessages.readForTesting(state);
+    final project = CloudConversationMessages();
+    final messages = project(state);
+    final next = state.apply(_event(sequence: 4, delta: 'R3'))!;
+    expect(project(next).single.content, 'R1R2R3');
+    expect(project(next.apply(_event(sequence: 5))!).single.content, 'R1');
 
     expect(messages.single.content, 'R1R2');
+  });
+
+  test('refreshes changed content on same-sequence reconnect', () async {
+    var snapshots = 0;
+    final states = CloudConversationStream.watch(
+      _gateway(
+        snapshots: () => _snapshot(
+          sequence: 4,
+          assistantContent: snapshots++ == 0 ? 'old' : 'fresh',
+        ),
+        events: (_) => Stream.value(
+          _event(sequence: 4, delta: '!', eventId: 'event-$snapshots'),
+        ),
+      ),
+      (workspaceId: 'local', conversationId: 'conversation-1'),
+      delay: (_) => Future<void>.value(),
+    );
+    final project = CloudConversationMessages();
+    final contents = await states
+        .take(4)
+        .map((state) => project(state).single.content)
+        .toList();
+    expect(contents, ['old', 'old!', 'fresh', 'fresh!']);
   });
 
   test(
@@ -468,13 +495,9 @@ void main() {
 
     final applied = state.apply(event)!;
 
-    expect(
-      CloudConversationMessages.readForTesting(applied)
-          .single
-          .metadata
-          ?.a2uiMessages,
-      isEmpty,
-    );
+    final project = CloudConversationMessages();
+    final _ = project(state);
+    expect(project(applied).single.metadata?.a2uiMessages, isEmpty);
   });
 
   test('drops transient A2UI after a newer authoritative snapshot', () {
