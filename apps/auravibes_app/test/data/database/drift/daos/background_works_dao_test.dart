@@ -54,12 +54,12 @@ void main() {
           .insert(
             BackgroundWorksCompanion.insert(
               id: .new('work-$offset'),
+              createdAt: .new(startup.add(.new(seconds: offset))),
               workspaceId: fixture.workspaceId,
               conversationId: fixture.conversationId,
               toolCallId: 'call-$offset',
               toolKind: 'native',
               status: AgentBackgroundWorkStatus.running.name,
-              createdAt: .new(startup.add(Duration(seconds: offset))),
             ),
           );
     }

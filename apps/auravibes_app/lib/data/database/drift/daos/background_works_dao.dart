@@ -61,18 +61,9 @@ extension BackgroundWorksDaoOperations on BackgroundWorksDao {
 
   Future<void> reconcileInterrupted({required DateTime startedAt}) async {
     final _ =
-        await (update(
-          backgroundWorks,
-        )..where((table) => _wasActiveBefore(table, startedAt))).write(
-          BackgroundWorksCompanion(
-            updatedAt: .new(DateTime.now().toUtc()),
-            status: .new(AgentBackgroundWorkStatus.failed.name),
-            statusPreview: const .new('Outcome unknown'),
-            resultContent: const .new(null),
-            resultByteLength: const .new(0),
-            errorCode: const .new('outcome_unknown'),
-          ),
-        );
+        await (update(backgroundWorks)
+              ..where((table) => _wasActiveBefore(table, startedAt)))
+            .write(_interruptedUpdate());
   }
 
   Future<bool> requestStop({
@@ -220,6 +211,15 @@ Expression<bool> _activeWork(
     table.conversationId.equals(completion.conversationId) &
     table.id.equals(completion.workId) &
     table.status.isIn(_activeStatuses);
+
+BackgroundWorksCompanion _interruptedUpdate() => BackgroundWorksCompanion(
+  updatedAt: .new(DateTime.now().toUtc()),
+  status: .new(AgentBackgroundWorkStatus.failed.name),
+  statusPreview: const .new('Outcome unknown'),
+  resultContent: const .new(null),
+  resultByteLength: const .new(0),
+  errorCode: const .new('outcome_unknown'),
+);
 
 BackgroundWorksCompanion _stopRequestUpdate() => BackgroundWorksCompanion(
   updatedAt: .new(DateTime.now().toUtc()),
