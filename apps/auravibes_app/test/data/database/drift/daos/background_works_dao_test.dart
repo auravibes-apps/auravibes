@@ -43,6 +43,36 @@ Future<_BackgroundWorkDaoFixture> _createFixture() async {
 }
 
 void main() {
+  test('recovery leaves work created at or after startup active', () async {
+    final fixture = await _createFixture();
+    final database = fixture.database;
+    addTearDown(database.close);
+    final startup = DateTime.utc(2026);
+    for (final offset in [-1, 0, 1]) {
+      final _ = await database
+          .into(database.backgroundWorks)
+          .insert(
+            BackgroundWorksCompanion.insert(
+              id: .new('work-$offset'),
+              workspaceId: fixture.workspaceId,
+              conversationId: fixture.conversationId,
+              toolCallId: 'call-$offset',
+              toolKind: 'native',
+              status: AgentBackgroundWorkStatus.running.name,
+              createdAt: .new(startup.add(Duration(seconds: offset))),
+            ),
+          );
+    }
+
+    await database.backgroundWorksDao.reconcileInterrupted(startedAt: startup);
+
+    final rows = await database.select(database.backgroundWorks).get();
+    expect(
+      {for (final row in rows) row.id: row.status},
+      {'work--1': 'failed', 'work-0': 'running', 'work-1': 'running'},
+    );
+  });
+
   test('completion is terminal and scoped to the conversation', () async {
     final fixture = await _createFixture();
     addTearDown(fixture.database.close);

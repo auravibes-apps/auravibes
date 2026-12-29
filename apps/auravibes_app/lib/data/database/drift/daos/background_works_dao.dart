@@ -59,8 +59,21 @@ extension BackgroundWorksDaoOperations on BackgroundWorksDao {
     )..where((table) => _provisionalWork(table, conversationId, workId))).go();
   }
 
-  Future<void> reconcileInterrupted({required DateTime startedAt}) =>
-      transaction(() => _reconcileInterrupted(startedAt));
+  Future<void> reconcileInterrupted({required DateTime startedAt}) async {
+    final _ =
+        await (update(
+          backgroundWorks,
+        )..where((table) => _wasActiveBefore(table, startedAt))).write(
+          BackgroundWorksCompanion(
+            updatedAt: .new(DateTime.now().toUtc()),
+            status: .new(AgentBackgroundWorkStatus.failed.name),
+            statusPreview: const .new('Outcome unknown'),
+            resultContent: const .new(null),
+            resultByteLength: const .new(0),
+            errorCode: const .new('outcome_unknown'),
+          ),
+        );
+  }
 
   Future<bool> requestStop({
     required String conversationId,
@@ -78,40 +91,6 @@ extension BackgroundWorksDaoOperations on BackgroundWorksDao {
   Future<AgentBackgroundWork?> finish(
     AgentBackgroundWorkCompletion completion,
   ) => transaction(() => _finish(completion));
-}
-
-extension _BackgroundWorksDaoReconciliationOps on BackgroundWorksDao {
-  Future<void> _reconcileInterrupted(DateTime startedAt) async {
-    final interrupted = await _findInterruptedBefore(startedAt);
-    for (final work in interrupted) {
-      await _markInterrupted(work);
-    }
-  }
-
-  Future<List<BackgroundWorkTable>> _findInterruptedBefore(
-    DateTime startedAt,
-  ) =>
-      (select(backgroundWorks)
-            ..where((table) => _wasActiveBefore(table, startedAt))
-            ..orderBy([
-              (table) => OrderingTerm(expression: table.createdAt),
-              (table) => OrderingTerm(expression: table.id),
-            ]))
-          .get();
-
-  Future<void> _markInterrupted(BackgroundWorkTable work) async {
-    final _ = await _finish(
-      .new(
-        conversationId: work.conversationId,
-        workId: work.id,
-        status: .failed,
-        resultContent: null,
-        resultByteLength: 0,
-        statusPreview: 'Outcome unknown',
-        errorCode: 'outcome_unknown',
-      ),
-    );
-  }
 }
 
 extension _BackgroundWorksDaoQueryOps on BackgroundWorksDao {
