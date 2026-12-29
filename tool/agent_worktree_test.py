@@ -576,6 +576,18 @@ class AgentWorktreeTest(unittest.TestCase):
         self.assertIn("UNVERIFIED WARNING", output.getvalue())
         self.assertIn("UNKNOWN", output.getvalue())
 
+    def test_lease_only_skips_worktree_scan(self):
+        output = io.StringIO()
+        with (
+            patch("agent_worktree._worktree_status") as scan,
+            patch("agent_worktree._validation_lock_path"),
+            patch("agent_worktree.read_active_owner", return_value=None),
+            redirect_stdout(output),
+        ):
+            self.assertEqual(agent_worktree.main(["status", "--lease-only"]), 0)
+        scan.assert_not_called()
+        self.assertEqual(output.getvalue(), "Current worktree validation lease: free\n")
+
     def test_worktree_status_requires_git_status(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)

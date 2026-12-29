@@ -833,7 +833,10 @@ def _print_status(result):
             f"  {item['state']}/{readiness}{locked}: "
             f"{item['branch']} — {item['path']}{changed}"
         )
-    owner = result["validation_lease"]
+    _print_lease(result["validation_lease"])
+
+
+def _print_lease(owner):
     if owner is None:
         print("Current worktree validation lease: free")
     elif owner.get("metadata_unavailable"):
@@ -893,6 +896,9 @@ def _build_parser() -> argparse.ArgumentParser:
         "status", help="summarize linked worktrees and current validation lease"
     )
     status_parser.add_argument("--json", action="store_true", help="print JSON")
+    status_parser.add_argument(
+        "--lease-only", action="store_true", help="skip linked worktree scans"
+    )
     preflight_parser = subparsers.add_parser(
         "preflight", help="check worktree readiness and optional ticket collisions"
     )
@@ -943,6 +949,13 @@ def main(argv=None):
         parser.error("--issue must be a positive number")
 
     try:
+        if args.command == "status" and args.lease_only:
+            owner = read_active_owner(_validation_lock_path())
+            if args.json:
+                print(json.dumps({"validation_lease": owner}, indent=2))
+            else:
+                _print_lease(owner)
+            return 0
         repo_root = _repo_root(Path.cwd())
         if args.command == "status":
             result = _status(repo_root)
