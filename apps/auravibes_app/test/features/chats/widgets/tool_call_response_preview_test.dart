@@ -70,12 +70,20 @@ void main() {
     testWidgets('preserves full RTL text across hard line breaks', (
       tester,
     ) async {
-      const content = '\u0645\u0631\u062d\u0628\u0627\r\n2\n\u{1f308}\n4';
+      final greeting = String.fromCharCodes(const [
+        0x0645,
+        0x0631,
+        0x062d,
+        0x0628,
+        0x0627,
+      ]);
+      final rainbow = String.fromCharCode(0x1f308);
+      final content = '$greeting\r\n2\n$rainbow\n4';
       await pumpAndInit(
         tester,
         buildSubject(
           content: content,
-          subject: const Directionality(
+          subject: Directionality(
             textDirection: .rtl,
             child: SelectionArea(
               child: ToolCallResponsePreview(
