@@ -123,7 +123,8 @@ void main() {
   testWidgets(
     'preview clears old content while current authorization is checked',
     (tester) async {
-      final repository = _Assets();
+      final prefix = String.fromCharCode(0x1F600) * 16384;
+      final repository = _Assets('$prefix$prefix');
       await tester.runAsync(() async {
         await tester.pumpWidget(
           TestableApp(
@@ -145,24 +146,30 @@ void main() {
         );
       });
       final _ = await tester.pumpAndSettle();
-      expect(find.text('Private notes'), findsOneWidget);
+      expect(find.text(prefix), findsOneWidget);
+      expect(
+        find.text('Preview shortened. Save a copy for the full file.'),
+        findsOneWidget,
+      );
       final pending = Completer<WorkspaceAsset>();
       repository.pending = pending;
       await tester.tap(find.text('Reload'));
       final _ = await tester.pump();
-      expect(find.text('Private notes'), findsNothing);
+      expect(find.text(prefix), findsNothing);
       pending.completeError(const WorkspaceAssetException(.denied));
       final _ = await tester.pumpAndSettle();
-      expect(find.text('Private notes'), findsNothing);
+      expect(find.text(prefix), findsNothing);
       expect(tester.takeException(), isNull);
     },
   );
 }
 
 class _Assets implements WorkspaceAssetRepository {
+  _Assets([String text = 'Private notes']) : bytesValue = utf8.encode(text);
+
   Completer<WorkspaceAsset>? pending;
   bool denied = false;
-  final bytesValue = Uint8List.fromList(utf8.encode('Private notes'));
+  final Uint8List bytesValue;
   @override
   Future<WorkspaceAsset> asset(String id) async {
     if (denied) throw const WorkspaceAssetException(.denied);
