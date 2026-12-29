@@ -46,6 +46,11 @@ class A2uiStreamDecoder {
 
   List<A2uiStreamEvent> add(String chunk) {
     final events = <A2uiStreamEvent>[];
+    if (_canEmitText(chunk)) {
+      events.add(A2uiTextEvent(chunk));
+
+      return events;
+    }
     final text = StringBuffer();
     for (final unit in chunk.codeUnits) {
       _read(unit, events, text);
@@ -57,6 +62,13 @@ class A2uiStreamDecoder {
     _flushText(events, text);
     return events;
   }
+
+  bool _canEmitText(String chunk) =>
+      _mode == .text &&
+      _ticks == 0 &&
+      chunk.isNotEmpty &&
+      !chunk.contains('`') &&
+      !chunk.contains('{');
 
   List<A2uiStreamEvent> close() {
     final events = <A2uiStreamEvent>[];

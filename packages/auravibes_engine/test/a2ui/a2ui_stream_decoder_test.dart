@@ -4,6 +4,20 @@ import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('plain chunks respect pending backticks and empty input', () {
+    final decoder = A2uiStreamDecoder();
+    expect(decoder.add(''), isEmpty);
+    expect(
+      decoder.add('plain').whereType<A2uiTextEvent>().single.text,
+      'plain',
+    );
+    expect(decoder.add('``'), isEmpty);
+    expect(decoder.add(''), isEmpty);
+    final text = decoder.add('next').whereType<A2uiTextEvent>().single;
+    expect(text.text, '``next');
+    expect(decoder.close(), isEmpty);
+  });
+
   test('bounds repeated unpaired high surrogates', () {
     for (final prefix in ['```dart\n', '{"createSurface":{"value":"']) {
       final decoder = A2uiStreamDecoder();
