@@ -150,31 +150,38 @@ bool _supportsAttachment(
   mimeType: attachment.mimeType,
 );
 
+int? _remainingAttachmentBytes(int totalBytes, int prefixLength) {
+  final remaining =
+      ChatAttachmentModality.maxChatPromptAttachmentBytes -
+      totalBytes -
+      prefixLength;
+  if (remaining < 0) return null;
+
+  // Each four Base64 characters hold up to three input bytes.
+  return remaining ~/ 4 * 3;
+}
+
 Future<MediaPart?> _toMediaPart(
   MessageAttachmentEntity attachment,
   int totalBytes,
 ) async {
   final prefix = 'data:${attachment.mimeType};base64,';
-  final remaining =
-      ChatAttachmentModality.maxChatPromptAttachmentBytes -
-      totalBytes -
-      prefix.length;
-  if (remaining < 0) return null;
-  // Each four Base64 characters hold up to three input bytes.
-  final maxBytes = remaining ~/ 4 * 3;
+  final maxBytes = _remainingAttachmentBytes(totalBytes, prefix.length);
+  if (maxBytes == null) return null;
   final bytes = await ChatAttachmentBytes.read(
     attachment.localPath,
     maxBytes: maxBytes,
   );
   if (bytes == null || bytes.length > maxBytes) return null;
 
-  final dataUrl = '$prefix${base64Encode(bytes)}';
-
-  return MediaPart(
-    media: .new(contentType: attachment.mimeType, url: dataUrl),
-    metadata: {'filename': _safeFileName(attachment.fileName)},
-  );
+  return _attachmentPart(attachment, '$prefix${base64Encode(bytes)}');
 }
+
+MediaPart _attachmentPart(MessageAttachmentEntity attachment, String url) =>
+    MediaPart(
+      media: .new(contentType: attachment.mimeType, url: url),
+      metadata: {'filename': _safeFileName(attachment.fileName)},
+    );
 
 String _safeFileName(String fileName) => p
     .basename(fileName.replaceAll(String.fromCharCode(0x5C), '/'))
