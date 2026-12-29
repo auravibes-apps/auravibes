@@ -4,7 +4,10 @@ import 'package:auravibes_app/features/workspaces/models/workspace_csv_input.dar
 import 'package:auravibes_app/features/workspaces/models/workspace_table.dart';
 import 'package:auravibes_app/features/workspaces/usecases/workspace_csv_records.dart';
 
-class const WorkspaceCsvValues(final WorkspaceCsvRepository repository) {
+class WorkspaceCsvValues(final WorkspaceCsvRepository repository) {
+  // WorkspaceCsvRows creates one decoder per preview.
+  final _resolved = <({String tableId, String key}), String>{};
+
   Future<Object?> decode(WorkspaceColumn column, String value) async {
     if (column.type == .reference) return await _reference(column, value);
 
@@ -36,9 +39,15 @@ class const WorkspaceCsvValues(final WorkspaceCsvRepository repository) {
   }
 
   Future<String> _resolve(String tableId, String key) async {
+    final reference = (tableId: tableId, key: key);
+    final resolved = _resolved[reference];
+    if (resolved != null) return resolved;
+
     final table = await repository.table(tableId);
     final matches = await _matches(table, key);
     if (matches.length != 1) throw const FormatException();
+
+    _resolved[reference] = matches.single;
 
     return matches.single;
   }
