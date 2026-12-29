@@ -185,7 +185,7 @@ void main() {
     const text = 'intro\n- one\nplain text\n- two\ntail';
     final original = TextEditingValue(
       text: text,
-      selection: TextSelection(
+      selection: .new(
         baseOffset: text.indexOf('two'),
         extentOffset: text.indexOf('one'),
       ),
