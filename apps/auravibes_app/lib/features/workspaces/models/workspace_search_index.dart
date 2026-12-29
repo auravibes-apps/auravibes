@@ -24,6 +24,7 @@ class WorkspaceSearchIndex<T>(
         return nfkd(value).replaceAll(_combiningMarks, '').toLowerCase();
       }
     }
+
     return value.toLowerCase();
   }
 

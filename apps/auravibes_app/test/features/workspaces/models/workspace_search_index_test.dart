@@ -20,7 +20,8 @@ void main() {
     test('folds ASCII case and strips marks after an ASCII prefix', () {
       final ascii = String.fromCharCodes(List.generate(128, (i) => i));
       expect(WorkspaceSearchIndex.normalize(ascii), ascii.toLowerCase());
-      expect(WorkspaceSearchIndex.normalize('CAFE\u0301'), 'cafe');
+      final acute = String.fromCharCode(0x301);
+      expect(WorkspaceSearchIndex.normalize('CAFE$acute'), 'cafe');
     });
 
     test('folds accents and compatibility characters for matching', () {
