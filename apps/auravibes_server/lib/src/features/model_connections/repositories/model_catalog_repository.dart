@@ -27,51 +27,55 @@ class ModelCatalogRepository {
           for (final model in models) (model.providerId, model.modelId): model,
         };
 
-        final providerWrites = _CatalogWrites<ApiModelProvider>();
-        for (final provider in catalog.providers) {
-          final existing = providersById[provider.id];
-          final row = ApiModelProvider(
-            id: existing?.id,
-            providerId: provider.id,
-            name: provider.name,
-            type: provider.type,
-            url: provider.url,
-            documentationUrl: provider.documentationUrl,
-            createdAt: existing?.createdAt ?? now,
-            updatedAt: now,
-          );
-          providerWrites.add(row);
+        for (final batch in _batches(catalog.providers)) {
+          final providerWrites = _CatalogWrites<ApiModelProvider>();
+          for (final provider in batch) {
+            final existing = providersById[provider.id];
+            final row = ApiModelProvider(
+              id: existing?.id,
+              providerId: provider.id,
+              name: provider.name,
+              type: provider.type,
+              url: provider.url,
+              documentationUrl: provider.documentationUrl,
+              createdAt: existing?.createdAt ?? now,
+              updatedAt: now,
+            );
+            providerWrites.add(row);
+          }
+          await providerWrites.write(session, transaction);
         }
-        await providerWrites.write(session, transaction);
 
-        final modelWrites = _CatalogWrites<ApiModel>();
-        for (final model in catalog.models) {
-          final existing = modelsByIdentity[(model.providerId, model.id)];
-          final row = ApiModel(
-            id: existing?.id,
-            providerId: model.providerId,
-            modelId: model.id,
-            name: model.name,
-            limitContext: model.limitContext,
-            limitOutput: model.limitOutput,
-            modalitiesInput: model.modalitiesInput,
-            modalitiesOutput: model.modalitiesOutput,
-            family: model.family,
-            costInput: model.costInput,
-            costCacheRead: model.costCacheRead,
-            costOutput: model.costOutput,
-            openWeights: model.openWeights,
-            supportsReasoning: model.supportsReasoning,
-            reasoningOptionsJson: model.reasoningOptionsJson,
-            isCanonical: true,
-            supportsPriorityMode: model.supportsPriorityMode,
-            supportsToolCalls: model.supportsToolCalls,
-            createdAt: existing?.createdAt ?? now,
-            updatedAt: now,
-          );
-          modelWrites.add(row);
+        for (final batch in _batches(catalog.models)) {
+          final modelWrites = _CatalogWrites<ApiModel>();
+          for (final model in batch) {
+            final existing = modelsByIdentity[(model.providerId, model.id)];
+            final row = ApiModel(
+              id: existing?.id,
+              providerId: model.providerId,
+              modelId: model.id,
+              name: model.name,
+              limitContext: model.limitContext,
+              limitOutput: model.limitOutput,
+              modalitiesInput: model.modalitiesInput,
+              modalitiesOutput: model.modalitiesOutput,
+              family: model.family,
+              costInput: model.costInput,
+              costCacheRead: model.costCacheRead,
+              costOutput: model.costOutput,
+              openWeights: model.openWeights,
+              supportsReasoning: model.supportsReasoning,
+              reasoningOptionsJson: model.reasoningOptionsJson,
+              isCanonical: true,
+              supportsPriorityMode: model.supportsPriorityMode,
+              supportsToolCalls: model.supportsToolCalls,
+              createdAt: existing?.createdAt ?? now,
+              updatedAt: now,
+            );
+            modelWrites.add(row);
+          }
+          await modelWrites.write(session, transaction);
         }
-        await modelWrites.write(session, transaction);
 
         final catalogModelIdentities = {
           for (final model in catalog.models) (model.providerId, model.id),
@@ -158,16 +162,16 @@ class _CatalogWrites<T extends TableRow> {
   }
 
   Future<void> write(Session session, Transaction transaction) async {
-    for (final batch in _batches(_inserts)) {
+    if (_inserts.isNotEmpty) {
       await session.db.insert<T>(
-        batch,
+        _inserts,
         transaction: transaction,
         noReturn: true,
       );
     }
-    for (final batch in _batches(_updates.values.toList())) {
+    if (_updates.isNotEmpty) {
       await session.db.update<T>(
-        batch,
+        _updates.values.toList(),
         transaction: transaction,
         noReturn: true,
       );

@@ -87,12 +87,34 @@ void main() {
         isTrue,
       );
       expect((await repository.listModels(session)).single.name, 'Last');
-      final invalid = _catalog(2, duplicates: true);
+      // Put repeated IDs on opposite sides of the write batch boundary.
+      expect(
+        await repository.replace(
+          session,
+          catalog: _catalog(251),
+          coordinator: lease,
+        ),
+        isTrue,
+      );
+      expect(
+        await repository.replace(
+          session,
+          catalog: _catalog(251, duplicates: true),
+          coordinator: lease,
+        ),
+        isTrue,
+      );
+      expect(
+        (await repository.listModels(session))
+            .every((row) => row.name == 'Last'),
+        isTrue,
+      );
+      final invalid = _catalog(252, duplicates: true);
       await expectLater(
         repository.replace(session, catalog: invalid, coordinator: lease),
         throwsA(isA<Exception>()),
       );
-      expect(await repository.listModels(session), hasLength(1));
+      expect(await repository.listModels(session), hasLength(251));
     });
   });
 }
