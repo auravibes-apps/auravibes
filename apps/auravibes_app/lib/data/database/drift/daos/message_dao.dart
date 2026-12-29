@@ -353,7 +353,11 @@ extension MessageDaoOrderingOperations on MessageDao {
   ];
 
   List<OrderingTerm Function($MessagesTable)> _descendingCreatedAtOrdering() =>
-      [(tbl) => OrderingTerm(expression: tbl.createdAt, mode: .desc)];
+      [
+        (tbl) => OrderingTerm(expression: tbl.createdAt, mode: .desc),
+        // A reverse index scan otherwise reverses messages in the same second.
+        (tbl) => OrderingTerm(expression: tbl.rowId),
+      ];
 
   MessagesTable? _findCompactionSummary(Iterable<MessagesTable> rows) {
     for (final row in rows) {
