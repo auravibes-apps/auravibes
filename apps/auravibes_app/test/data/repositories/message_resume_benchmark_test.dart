@@ -21,6 +21,82 @@ void main() {
   });
   tearDownAll(database.close);
 
+  test('watch catches a transaction during initial hydration', () async {
+    await _seedDatabase(database, 1);
+    final repository = MessageRepository(database);
+    gate.armed = true;
+    addTearDown(gate.release);
+    final rows = StreamIterator(
+      repository.watchMessagesByConversation('resume-1'),
+    );
+    addTearDown(rows.cancel);
+    final initial = rows.moveNext();
+    await gate.started.future;
+    await database.transaction(() async {
+      for (final content in ['pending', 'committed']) {
+        final _ = await database.messageDao.patchMessage(
+          'message-0',
+          .new(content: .new(content)),
+        );
+      }
+    });
+    gate.release();
+    expect(await initial, isTrue);
+    expect(await rows.moveNext(), isTrue);
+    expect(rows.current.single.content, 'committed');
+    expect(gate.fullTableReads, isEmpty);
+  });
+
+  test('an unrelated message cannot leak into the transcript', () async {
+    await _seedDatabase(database, 1);
+    final repository = MessageRepository(database);
+    final rows = StreamIterator(
+      repository.watchTranscriptMessagesByConversation('resume-1'),
+    );
+    addTearDown(rows.cancel);
+    expect(await rows.moveNext(), isTrue);
+    final workspace = (await database.workspaceDao.getAllWorkspaces()).single;
+    await database.transaction(() async {
+      final other = await database.conversationDao.insertConversation(
+        .insert(workspaceId: workspace.id, title: 'other'),
+      );
+      final _ = await database.messageDao.insertMessage(
+        .insert(
+          conversationId: other.id,
+          content: 'outside',
+          messageType: .text,
+          isUser: true,
+          status: .sent,
+        ),
+      );
+    });
+    expect(await rows.moveNext(), isTrue);
+    expect(rows.current.single.id, 'message-0');
+  });
+
+  test('watch refreshes on attachment and conversation writes', () async {
+    await _seedDatabase(database, 1);
+    final repository = MessageRepository(database);
+    final rows = StreamIterator(
+      repository.watchMessagesByConversation('resume-1'),
+    );
+    addTearDown(rows.cancel);
+    expect(await rows.moveNext(), isTrue);
+    expect(rows.current.single.attachments, hasLength(1));
+    final _ = await database.delete(database.messageAttachments).go();
+    expect(await rows.moveNext(), isTrue);
+    expect(rows.current.single.attachments, isEmpty);
+    final changed = await database.conversationDao.patchConversation(
+      'resume-1',
+      const ConversationsCompanion(title: .new('updated')),
+    );
+    expect(changed, isTrue);
+    expect(await rows.moveNext(), isTrue);
+    final _ = await rows.cancel();
+    final next = await repository.watchMessagesByConversation('resume-1').first;
+    expect(next.single.attachments, isEmpty);
+  });
+
   for (final messageCount in [40, 2000]) {
     test('resume baseline: $messageCount messages', () async {
       final conversationId = 'resume-$messageCount';
@@ -152,11 +228,13 @@ class _AttachmentQueryGate extends QueryInterceptor {
   }
 
   bool armed = false;
+  final fullTableReads = <String>[];
   Completer<void> started = Completer<void>();
   Completer<void> completed = Completer<void>();
   Completer<void> _resume = Completer<void>();
 
   void reset() {
+    fullTableReads.clear();
     armed = false;
     started = Completer<void>();
     completed = Completer<void>();
@@ -173,6 +251,10 @@ class _AttachmentQueryGate extends QueryInterceptor {
     String statement,
     List<Object?> args,
   ) async {
+    if (statement.startsWith('SELECT * FROM') &&
+        !statement.contains(' WHERE ')) {
+      fullTableReads.add(statement);
+    }
     if (!armed ||
         started.isCompleted ||
         !statement.contains('message_attachments') ||

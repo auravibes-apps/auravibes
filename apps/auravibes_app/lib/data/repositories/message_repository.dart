@@ -71,7 +71,7 @@ class _MessageWatchController {
   final String _conversationId;
   final bool _includeTranscriptContext;
   final _controller = StreamController<List<MessageEntity>>();
-  final _subscriptions = <StreamSubscription<dynamic>>[];
+  StreamSubscription<Set<TableUpdate>>? _subscription;
   var _pending = false;
   var _running = false;
 
@@ -79,12 +79,15 @@ class _MessageWatchController {
 
   void listen() {
     final database = _repository._database;
-    _subscriptions
-      ..add(database.select(database.messages).watch().listen(_onChange))
-      ..add(database.select(database.conversations).watch().listen(_onChange))
-      ..add(
-        database.select(database.messageAttachments).watch().listen(_onChange),
-      );
+    _subscription = database
+        .tableUpdates(
+          .onAllTables([
+            database.messages,
+            database.conversations,
+            database.messageAttachments,
+          ]),
+        )
+        .listen(_onChange);
     unawaited(emit());
   }
 
@@ -103,10 +106,7 @@ class _MessageWatchController {
   }
 
   Future<void> cancel() async {
-    for (final subscription in _subscriptions) {
-      await subscription.cancel();
-    }
-    _subscriptions.clear();
+    await _subscription?.cancel();
   }
 
   void _onChange(Object _) => unawaited(emit());
