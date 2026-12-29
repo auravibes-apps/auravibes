@@ -7,6 +7,26 @@ import 'package:auravibes_server/src/generated/protocol.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('later rows retain type, unknown column and uniqueness checks', () {
+    final schema = <String, Object?>{
+      'columns': [
+        <String, dynamic>{'id': 'name', 'type': 'text', 'unique': true},
+        <String, dynamic>{'id': 'count', 'type': 'number'},
+      ],
+    };
+    void check(Map<String, Object?> row) {
+      WorkspaceTableConstraints.records(schema, [
+        {'name': 'first', 'count': 1},
+        row,
+      ]);
+    }
+
+    check({'count': 2, 'name': 'second'});
+    expect(() => check({'count': 'two'}), throwsFormatException);
+    expect(() => check({'unknown': null}), throwsFormatException);
+    expect(() => check({'name': 'first'}), throwsFormatException);
+  });
+
   test(
     'legacy required schemas are nullable and new writes normalize flags',
     () {
