@@ -56,7 +56,7 @@ typedef _ForkMaterializationContext = ({
 
 typedef _ForkCopies = ({
   List<ConversationMessage> sourceMessages,
-  List<ConversationMessage> targetMessages,
+  Map<int, ConversationMessage> targetBySourceId,
   Map<int, int> turnIds,
   Map<int, int> messageIds,
   Map<String, String> stableMessageIds,
@@ -5332,7 +5332,7 @@ class ConversationUseCases {
     );
     final copies = (
       sourceMessages: sourceMessages,
-      targetMessages: <ConversationMessage>[],
+      targetBySourceId: <int, ConversationMessage>{},
       turnIds: <int, int>{},
       messageIds: <int, int>{},
       stableMessageIds: <String, String>{},
@@ -5477,7 +5477,7 @@ class ConversationUseCases {
         final copy = byStableId[pending[index].stableId]!;
         copies.messageIds[message.id!] = copy.id!;
         copies.stableMessageIds[message.stableId] = copy.stableId;
-        copies.targetMessages.add(copy);
+        copies.targetBySourceId[message.id!] = copy;
         for (final reference
             in referencesByMessage[message.id] ?? <ObjectReference>[]) {
           references.add(
@@ -5506,30 +5506,21 @@ class ConversationUseCases {
     List<ConversationTurn> sourceTurns,
     _ForkCopies copies,
   ) async {
-    final sourceMessagesByTurnId = <int, List<ConversationMessage>>{};
-    for (final message in copies.sourceMessages) {
-      final turnId = message.turnId;
-      if (turnId != null) {
-        (sourceMessagesByTurnId[turnId] ??= []).add(message);
-      }
-    }
-    final targetIndexesById = <int, int>{
-      for (var index = 0; index < copies.targetMessages.length; index++)
-        copies.targetMessages[index].id!: index,
-    };
-    for (final turn in sourceTurns.where(
-      (turn) => ConversationStatuses.isTerminal(turn.status),
-    )) {
-      final copy = await ConversationTurn.db.insertRow(
-        session,
+    final sourceByRequest = <String, int>{};
+    final pending = <ConversationTurn>[];
+    for (final turn in sourceTurns) {
+      if (!ConversationStatuses.isTerminal(turn.status)) continue;
+      final requestId = const Uuid().v7();
+      sourceByRequest[requestId] = turn.id!;
+      pending.add(
         ConversationTurn(
           workspaceId: context.fork.workspaceId,
           conversationId: context.fork.id!,
-          requestId: const Uuid().v7(),
+          requestId: requestId,
           requestHash: turn.requestHash,
           initiatorUserId: turn.initiatorUserId,
-          userMessageId: null,
-          assistantMessageId: null,
+          userMessageId: copies.messageIds[turn.userMessageId],
+          assistantMessageId: copies.messageIds[turn.assistantMessageId],
           status: turn.status,
           revision: turn.revision,
           acceptedSequence: turn.acceptedSequence,
@@ -5538,31 +5529,16 @@ class ConversationUseCases {
           createdAt: turn.createdAt,
           updatedAt: turn.updatedAt,
         ),
-        transaction: context.transaction,
       );
-      copies.turnIds[turn.id!] = copy.id!;
-      await ConversationTurn.db.updateRow(
+    }
+    for (var start = 0; start < pending.length; start += 200) {
+      final inserted = await ConversationTurn.db.insert(
         session,
-        copy.copyWith(
-          userMessageId: copies.messageIds[turn.userMessageId],
-          assistantMessageId: copies.messageIds[turn.assistantMessageId],
-        ),
+        pending.skip(start).take(200).toList(),
         transaction: context.transaction,
       );
-      for (final sourceMessage in sourceMessagesByTurnId[turn.id] ?? const []) {
-        final targetId = copies.messageIds[sourceMessage.id];
-        final targetIndex = targetId == null
-            ? null
-            : targetIndexesById[targetId];
-        if (targetIndex == null) continue;
-        final message = copies.targetMessages[targetIndex];
-        final updatedMessage = message.copyWith(turnId: copy.id);
-        await ConversationMessage.db.updateRow(
-          session,
-          updatedMessage,
-          transaction: context.transaction,
-        );
-        copies.targetMessages[targetIndex] = updatedMessage;
+      for (final copy in inserted) {
+        copies.turnIds[sourceByRequest[copy.requestId]!] = copy.id!;
       }
     }
   }
@@ -5592,26 +5568,24 @@ class ConversationUseCases {
     _ForkMaterializationContext context,
     _ForkCopies copies,
   ) async {
+    final updates = <ConversationMessage>[];
     for (final message in copies.sourceMessages) {
-      final targetId = copies.messageIds[message.id!];
-      if (targetId == null) continue;
-      final compactedThroughMessageId =
-          message.compactedThroughMessageId == null
-          ? null
-          : copies.messageIds[message.compactedThroughMessageId];
-      if (compactedThroughMessageId == null &&
-          message.compactedThroughMessageId != null) {
-        continue;
-      }
-      final target = copies.targetMessages.firstWhere(
-        (copy) => copy.id == targetId,
-      );
-      await ConversationMessage.db.updateRow(
-        session,
-        target.copyWith(
-          turnId: target.turnId,
-          compactedThroughMessageId: compactedThroughMessageId,
+      final turnId = copies.turnIds[message.turnId];
+      final checkpointId = copies.messageIds[message.compactedThroughMessageId];
+      if (turnId == null && checkpointId == null) continue;
+      updates.add(
+        copies.targetBySourceId[message.id]!.copyWith(
+          turnId: turnId,
+          compactedThroughMessageId: checkpointId,
         ),
+      );
+    }
+    for (var start = 0; start < updates.length; start += 200) {
+      await ConversationMessage.db.update(
+        session,
+        updates.skip(start).take(200).toList(),
+        columns: (row) => [row.turnId, row.compactedThroughMessageId],
+        noReturn: true,
         transaction: context.transaction,
       );
     }
@@ -6040,28 +6014,32 @@ class ConversationUseCases {
           transaction: transaction,
         );
       }
-      final assistantId = turn.assistantMessageId;
-      if (assistantId == null) continue;
-      final assistant = await ConversationMessage.db.findById(
+    }
+    final ids = turns
+        .map((turn) => turn.assistantMessageId)
+        .whereType<int>()
+        .toList();
+    for (var start = 0; start < ids.length; start += 200) {
+      final batch = ids.skip(start).take(200).toSet();
+      final assistants = await ConversationMessage.db.find(
         session,
-        assistantId,
+        where: (row) => row.id.inSet(batch),
         transaction: transaction,
         lockMode: LockMode.forUpdate,
       );
-      if (assistant == null ||
-          ConversationStatuses.isMessageTerminal(assistant.status)) {
-        continue;
+      for (final assistant in assistants) {
+        if (ConversationStatuses.isMessageTerminal(assistant.status)) continue;
+        await ConversationMessage.db.updateRow(
+          session,
+          assistant.copyWith(
+            status: ConversationStatuses.cancelled,
+            metadataJson: _cancelledMessageMetadata,
+            revision: assistant.revision + 1,
+            updatedAt: now,
+          ),
+          transaction: transaction,
+        );
       }
-      await ConversationMessage.db.updateRow(
-        session,
-        assistant.copyWith(
-          status: ConversationStatuses.cancelled,
-          metadataJson: _cancelledMessageMetadata,
-          revision: assistant.revision + 1,
-          updatedAt: now,
-        ),
-        transaction: transaction,
-      );
     }
   }
 

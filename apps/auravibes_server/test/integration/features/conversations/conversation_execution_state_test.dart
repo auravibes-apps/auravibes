@@ -531,6 +531,118 @@ void main() {
       publishConversationJob: (_, _) async {},
     );
 
+    test('deleting source preserves fork links across batches', () async {
+      const count = 402;
+      final fixture = await prepareExecution(continueConversation: false);
+      final db = fixture.database;
+      final now = DateTime.now().toUtc();
+      final turns = await ConversationTurn.db.insert(
+        db,
+        List.generate(
+          count ~/ 2,
+          (i) => ConversationTurn(
+            workspaceId: fixture.workspaceId,
+            conversationId: fixture.conversationDatabaseId,
+            requestId: 'turn-$i',
+            requestHash: '{}',
+            initiatorUserId: fixture.userId,
+            status: ConversationStatuses.completed,
+            revision: 1,
+            acceptedSequence: i + 1,
+            terminalAt: now,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        ),
+      );
+      final saved = await ConversationMessage.db.insert(
+        db,
+        List.generate(
+          count,
+          (i) => ConversationMessage(
+            turnId: turns[i ~/ 2].id,
+            workspaceId: fixture.workspaceId,
+            conversationId: fixture.conversationDatabaseId,
+            stableId: 'msg-$i',
+            role: i.isEven ? 'user' : 'assistant',
+            kind: 'text',
+            status: 'sent',
+            content: 'History $i',
+            revision: 1,
+            createdAt: now.add(Duration(milliseconds: i)),
+            updatedAt: now,
+          ),
+        ),
+      );
+      await ConversationTurn.db.update(
+        db,
+        List.generate(
+          turns.length,
+          (i) => turns[i].copyWith(
+            userMessageId: saved[2 * i].id,
+            assistantMessageId: saved[2 * i + 1].id,
+          ),
+        ),
+      );
+      await ConversationMessage.db.updateRow(
+        db,
+        saved.last.copyWith(compactedThroughMessageId: saved.first.id),
+      );
+      final useCases = decisionUseCases();
+      final fork = await useCases.fork(
+        db,
+        userId: fixture.userId,
+        request: ForkConversationRequest(
+          workspaceId: fixture.workspaceId,
+          requestId: 'fork-request',
+          forkConversationId: 'fork-1',
+          sourceConversationId: fixture.conversationId,
+        ),
+      );
+      final source = (await Conversation.db.findById(
+        db,
+        fixture.conversationDatabaseId,
+      ))!;
+      await useCases.delete(
+        db,
+        userId: fixture.userId,
+        request: DeleteConversationRequest(
+          workspaceId: fixture.workspaceId,
+          requestId: 'delete-source',
+          conversationId: fixture.conversationId,
+          expectedRevision: source.revision,
+        ),
+      );
+      final copy = (await Conversation.db.findFirstRow(
+        db,
+        where: (t) => t.stableId.equals(fork.id),
+      ))!;
+      final messages = await ConversationMessage.db.find(
+        db,
+        where: (row) => row.conversationId.equals(copy.id!),
+      );
+      final copiedTurns = await ConversationTurn.db.find(
+        db,
+        where: (row) => row.conversationId.equals(copy.id!),
+      );
+      final byId = {for (final message in messages) message.id!: message};
+      expect(messages, hasLength(count));
+      expect(copiedTurns, hasLength(count ~/ 2));
+      for (final turn in copiedTurns) {
+        final user = byId[turn.userMessageId]!;
+        final assistant = byId[turn.assistantMessageId]!;
+        expect(user.turnId, turn.id);
+        expect(assistant.turnId, turn.id);
+        expect(user.role, 'user');
+        expect(assistant.role, 'assistant');
+      }
+      final last = messages.singleWhere(
+        (row) => row.compactedThroughMessageId != null,
+      );
+      expect(last.content, 'History 401');
+      expect(byId[last.compactedThroughMessageId]!.content, 'History 0');
+    });
+
     test('workspace removal fences new detached tool work', () async {
       final fixture = await prepareExecution();
       final turn = (await ConversationTurn.db.findFirstRow(
