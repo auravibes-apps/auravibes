@@ -235,6 +235,7 @@ final class _SseTextAccumulator(final Iterable<String> _secrets) {
 final class _SseEventParser(final _SseTextAccumulator _accumulator) {
   String? _eventType;
   final StringBuffer _data = StringBuffer();
+  bool _mayEndJson = false;
 
   void parse(String body) {
     const LineSplitter().convert(body).forEach(_consumeLine);
@@ -258,13 +259,17 @@ final class _SseEventParser(final _SseTextAccumulator _accumulator) {
   }
 
   void _consumeEventBeforeNewField() {
-    if (_data.isNotEmpty && _isJson(_data.toString())) _consumeEvent();
+    if (_mayEndJson && _isJson(_data.toString())) _consumeEvent();
   }
 
   void _consumeDataField(String line) {
     _consumeEventBeforeNewField();
     if (_data.isNotEmpty) _data.write('\n');
-    _data.write(_fieldValue(line));
+    final value = _fieldValue(line);
+    _data.write(value);
+    // Avoid copying and decoding incomplete JSON after every SSE data line.
+    final tail = value.trimRight();
+    _mayEndJson = tail.isNotEmpty && !',:[{'.contains(tail[tail.length - 1]);
   }
 
   void _consumeEvent() {
@@ -275,6 +280,7 @@ final class _SseEventParser(final _SseTextAccumulator _accumulator) {
     }
     _accumulator.consume(_eventType, _data.toString());
     _data.clear();
+    _mayEndJson = false;
     _eventType = null;
   }
 }
