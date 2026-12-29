@@ -18,9 +18,8 @@ class const GetConversationBusyStateUsecase({
     required String conversationId,
     bool isCompacting = false,
   }) async {
-    final messages = await messageRepository.getMessagesByConversation(
-      conversationId,
-    );
+    final messages = await messageRepository
+        .getLatestAssistantMessagesByConversations([conversationId]);
 
     return ConversationBusyState(
       isStreaming: conversationStreamingRuntime.isStreaming(conversationId),

@@ -29,8 +29,10 @@ void main() {
         container: container,
       );
 
-      when(() => messageRepository.getMessagesByConversation(any()))
-          .thenAnswer((_) async => const []);
+      when(
+        () =>
+            messageRepository.getLatestAssistantMessagesByConversations(any()),
+      ).thenAnswer((_) async => const []);
     });
 
     tearDown(() {
@@ -65,7 +67,9 @@ void main() {
       'returns busy when the latest assistant message has pending tools',
       () async {
         when(
-          () => messageRepository.getMessagesByConversation('conversation-1'),
+          () => messageRepository.getLatestAssistantMessagesByConversations([
+            'conversation-1',
+          ]),
         ).thenAnswer(
           (_) async => [
             _message(
@@ -96,7 +100,9 @@ void main() {
       'returns not busy when there is no stream and no pending tools',
       () async {
         when(
-          () => messageRepository.getMessagesByConversation('conversation-1'),
+          () => messageRepository.getLatestAssistantMessagesByConversations([
+            'conversation-1',
+          ]),
         ).thenAnswer(
           (_) async => [
             _message(
@@ -125,25 +131,28 @@ void main() {
     );
 
     test('ignores pending tools inherited by a fork', () async {
-      when(() => messageRepository.getMessagesByConversation('conversation-1'))
-          .thenAnswer(
-            (_) async => [
-              _message(
-                id: 'assistant-1',
-                isUser: false,
-                isForkReference: true,
-                metadata: const MessageMetadataEntity(
-                  toolCalls: [
-                    MessageToolCallEntity(
-                      id: 'tool-1',
-                      name: 'weather.lookup',
-                      argumentsRaw: '{}',
-                    ),
-                  ],
+      when(
+        () => messageRepository.getLatestAssistantMessagesByConversations([
+          'conversation-1',
+        ]),
+      ).thenAnswer(
+        (_) async => [
+          _message(
+            id: 'assistant-1',
+            isUser: false,
+            isForkReference: true,
+            metadata: const MessageMetadataEntity(
+              toolCalls: [
+                MessageToolCallEntity(
+                  id: 'tool-1',
+                  name: 'weather.lookup',
+                  argumentsRaw: '{}',
                 ),
-              ),
-            ],
-          );
+              ],
+            ),
+          ),
+        ],
+      );
 
       final result = await usecase.call(conversationId: 'conversation-1');
 
