@@ -600,7 +600,7 @@ void main() {
       test('returns mapped connections for workspaces', () async {
         when(
           () => mockConnectionsDao.getAllModelConnectionsByWorkspace(
-            workspaceIds: any(named: 'workspaceIds'),
+            workspaceIds: const ['ws-1'],
           ),
         ).thenAnswer((_) async => [connectionRow]);
 

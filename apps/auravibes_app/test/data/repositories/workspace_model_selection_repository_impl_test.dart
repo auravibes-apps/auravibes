@@ -164,7 +164,7 @@ void main() {
     });
 
     group('getWorkspaceModelSelections', () {
-      test('returns mapped entities with connections', () async {
+      test('maps workspace selections on read and on stream updates', () async {
         final withConnection = WorkspaceModelSelectionWithConnection(
           model: .new(
             id: 'sel-1',
@@ -212,7 +212,7 @@ void main() {
 
         when(
           () => mockDao.getAllWorkspaceModelSelectionsByWorkspace(
-            workspaceIds: any(named: 'workspaceIds'),
+            workspaceIds: const ['ws-1'],
           ),
         ).thenAnswer((_) async => [withConnection]);
 
@@ -238,12 +238,30 @@ void main() {
           result.firstOrNull?.modelsProvider.type,
           ModelProvidersType.openai,
         );
+
+        when(
+          () => mockDao.watchAllWorkspaceModelSelectionsByWorkspace(
+            workspaceIds: filter.workspaces,
+          ),
+        ).thenAnswer(
+          (_) =>
+              Stream<List<WorkspaceModelSelectionWithConnection>>.fromIterable([
+                [],
+                [withConnection],
+                [],
+              ]),
+        );
+
+        await expectLater(
+          repository.watchWorkspaceModelSelections(filter),
+          emitsInOrder([isEmpty, equals(result), isEmpty, emitsDone]),
+        );
       });
 
-      test('handles null workspaces filter', () async {
+      test('uses an empty workspace list by default', () async {
         when(
           () => mockDao.getAllWorkspaceModelSelectionsByWorkspace(
-            workspaceIds: any(named: 'workspaceIds'),
+            workspaceIds: const [],
           ),
         ).thenAnswer((_) async => []);
 
