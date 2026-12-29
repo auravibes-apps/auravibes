@@ -5,6 +5,8 @@ import 'package:auravibes_app/features/workspaces/models/workspace_table.dart';
 import 'package:collection/collection.dart';
 
 abstract final class WorkspaceTableConstraints {
+  static const _equality = DeepCollectionEquality.unordered();
+
   static Map<String, Object?> defaults(
     List<WorkspaceColumn> columns,
     Map<String, Object?> values,
@@ -50,10 +52,12 @@ abstract final class WorkspaceTableConstraints {
       if (!column.isUnique) continue;
       _markDuplicates(column, records, invalid);
     }
+
     return records.where(invalid.contains).toList();
   }
 
-  static const _equality = DeepCollectionEquality.unordered();
+  static Set<Object?> _valueSet() =>
+      HashSet<Object?>(equals: _equality.equals, hashCode: _equality.hash);
 
   static void _remember(
     Iterable<WorkspaceColumn> columns,
@@ -63,28 +67,23 @@ abstract final class WorkspaceTableConstraints {
     for (final column in columns) {
       final value = record[column.id];
       if (value == null) continue;
-      final values = seen.putIfAbsent(
-        column.id,
-        () => HashSet<Object?>(
-          equals: _equality.equals,
-          hashCode: _equality.hash,
-        ),
-      );
+      final values = seen.putIfAbsent(column.id, _valueSet);
       if (!values.add(_comparison(column, value))) {
         throw const WorkspaceTableException();
       }
     }
   }
 
-  static void _markDuplicates(
+  static Map<Object?, String?> _ownerMap() => HashMap<Object?, String?>(
+    equals: _equality.equals,
+    hashCode: _equality.hash,
+  );
+
+  static Map<Object?, String?> _owners(
     WorkspaceColumn column,
     List<WorkspaceRecord> records,
-    Set<WorkspaceRecord> invalid,
   ) {
-    final owners = HashMap<Object?, String?>(
-      equals: _equality.equals,
-      hashCode: _equality.hash,
-    );
+    final owners = _ownerMap();
     for (final record in records) {
       final value = record.values[column.id];
       if (value == null) continue;
@@ -94,10 +93,20 @@ abstract final class WorkspaceTableConstraints {
         owners[key] = null;
       }
     }
+
+    return owners;
+  }
+
+  static void _markDuplicates(
+    WorkspaceColumn column,
+    List<WorkspaceRecord> records,
+    Set<WorkspaceRecord> invalid,
+  ) {
+    final owners = _owners(column, records);
     for (final record in records) {
       final value = record.values[column.id];
       if (value != null && owners[_comparison(column, value)] == null) {
-        invalid.add(record);
+        final _ = invalid.add(record);
       }
     }
   }
