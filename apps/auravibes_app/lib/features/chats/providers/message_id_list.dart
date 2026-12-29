@@ -610,10 +610,24 @@ MessageEntity? messageConversationById(Ref ref, _MessageLookupRequest request) {
   return _withStreamingMessage(ref, request.messageId, messageEntity);
 }
 
-MessageEntity? _messageById(Ref ref, _MessageLookupRequest request) => ref
-    .watch(chatMessagesProvider(request.workspaceId, request.conversationId))
-    .value
-    ?.firstWhereOrNull((message) => message.id == request.messageId);
+final _messagesByIdProvider = Provider.autoDispose
+    .family<Map<String, MessageEntity>, (String, String)>((ref, key) {
+      final messages = ref.watch(chatMessagesProvider(key.$1, key.$2)).value;
+      if (messages == null) return const {};
+
+      final index = <String, MessageEntity>{};
+      for (final message in messages) {
+        index[message.id] ??= message;
+      }
+
+      return index;
+    });
+
+MessageEntity? _messageById(Ref ref, _MessageLookupRequest request) =>
+    ref.watch(
+      _messagesByIdProvider((request.workspaceId, request.conversationId))
+          .select((messages) => messages[request.messageId]),
+    );
 
 MessageEntity _withStreamingMessage(
   Ref ref,
