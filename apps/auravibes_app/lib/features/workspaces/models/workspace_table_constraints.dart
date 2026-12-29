@@ -112,7 +112,7 @@ abstract final class WorkspaceTableConstraints {
   }
 }
 
-Object? _comparison(WorkspaceColumn column, Object? value) {
+Object? _comparison(WorkspaceColumn column, Object value) {
   if (column.type == .timestamp && value is String) {
     return DateTime.tryParse(value)?.toUtc().microsecondsSinceEpoch;
   }
@@ -120,7 +120,7 @@ Object? _comparison(WorkspaceColumn column, Object? value) {
   return _canonical(value);
 }
 
-Object? _canonical(Object? value) {
+Object _canonical(Object value) {
   if (value is Map &&
       value['amount'] is String &&
       value['currency'] is String) {
