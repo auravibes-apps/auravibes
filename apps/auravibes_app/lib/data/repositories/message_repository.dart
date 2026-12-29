@@ -264,7 +264,7 @@ String _messageBookmarkExcerpt(String content) {
   final trimmed = content.trim();
   final runes = trimmed.runes;
   // A rune spans at most two UTF-16 code units.
-  if (trimmed.length <= 2 * _messageBookmarkExcerptLength &&
+  if (trimmed.length <= _messageBookmarkExcerptLength * 2 &&
       runes.length <= _messageBookmarkExcerptLength) {
     return trimmed;
   }

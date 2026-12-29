@@ -85,7 +85,11 @@ void main() {
     });
 
     final rocket = String.fromCharCode(0x1f680);
-    for (final (rune, size) in [('x', 161), (rocket, 160), (rocket, 161)]) {
+    for (final (:rune, :size) in [
+      (rune: 'x', size: 161),
+      (rune: rocket, size: 160),
+      (rune: rocket, size: 161),
+    ]) {
       test('preserves $size bookmark runes of width ${rune.length}', () async {
         final content = '  ${rune * size}  ';
         final message = await messages.createMessage(
