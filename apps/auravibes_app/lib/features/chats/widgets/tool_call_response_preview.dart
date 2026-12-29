@@ -71,6 +71,8 @@ bool _toolCallResponsePreviewHasOverflow(
   BoxConstraints constraints,
   String content,
 ) {
+  if (_hasMoreThanPreviewLines(content)) return true;
+
   final textPainter = _toolCallResponsePreviewTextPainter(
     context,
     constraints,
@@ -80,6 +82,18 @@ bool _toolCallResponsePreviewHasOverflow(
   textPainter.dispose();
 
   return hasOverflow;
+}
+
+// Hard line breaks can prove overflow without measuring wrapped text.
+bool _hasMoreThanPreviewLines(String content) {
+  var start = 0;
+  for (var line = 0; line < ToolCallResponsePreview.maxPreviewLines; line++) {
+    final end = content.indexOf('\n', start);
+    if (end == -1) return false;
+    start = end + 1;
+  }
+
+  return start < content.length;
 }
 
 TextPainter _toolCallResponsePreviewTextPainter(

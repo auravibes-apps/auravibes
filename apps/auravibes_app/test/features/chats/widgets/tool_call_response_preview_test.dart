@@ -67,6 +67,40 @@ void main() {
   }
 
   group('ToolCallResponsePreview', () {
+    testWidgets('preserves full RTL text across hard line breaks', (
+      tester,
+    ) async {
+      final greeting = String.fromCharCodes(const [
+        0x0645,
+        0x0631,
+        0x062d,
+        0x0628,
+        0x0627,
+      ]);
+      final rainbow = String.fromCharCode(0x1f308);
+      final content = '$greeting\r\n2\n$rainbow\n4';
+      await pumpAndInit(
+        tester,
+        buildSubject(
+          content: content,
+          subject: Directionality(
+            textDirection: .rtl,
+            child: SelectionArea(
+              child: ToolCallResponsePreview(
+                content: content,
+                onShowMore: _noop,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final preview = tester.widget<Text>(find.text(content));
+      expect(preview.maxLines, ToolCallResponsePreview.maxPreviewLines);
+      expect(preview.overflow, TextOverflow.ellipsis);
+      expect(find.text('Show more'), findsOneWidget);
+    });
+
     testWidgets('shows a hook block and its redacted policy reason', (
       tester,
     ) async {
