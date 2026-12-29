@@ -199,6 +199,21 @@ void main() {
     },
   );
 
+  test('feedback preserves fitting multiline output and tool text', () {
+    final text = 'abc\n' * 1500;
+    final result = ScopedVerificationResult(
+      outcome: .fail,
+      reason: 'nonzero_exit',
+      output: text,
+      repairAttemptsRemaining: 1,
+    );
+    final feedback = ScopedVerificationFeedback.build(text, result);
+    expect(feedback['toolResult'], text);
+    expect(feedback['toolResultTruncated'], isFalse);
+    expect(_verification(feedback)['output'], text);
+    expect(_verification(feedback)['outputTruncated'], isFalse);
+  });
+
   test(
     'feedback stays inside the agent context limit even with JSON escapes',
     () {
