@@ -293,6 +293,21 @@ void main() {
         expect(gemini.isConnected, isTrue);
         expect(gemini.connectionCount, 1);
         expect(gemini.modelProviderIds, ['google']);
+        final shared = await usecase
+            .watchConnectorCatalog(
+              fixture.workspace.id,
+              offerings: const [
+                ConnectorCatalogOffering(
+                  id: 'openai',
+                  name: 'Shared',
+                  offersModels: true,
+                  serviceIds: ['openai', 'google', 'google'],
+                ),
+              ],
+            )
+            .first;
+        expect(shared.single.connectionCount, 2);
+        expect(shared.single.isConnected, isTrue);
         expect(tools.map((connector) => connector.id), [
           'exa',
           'gemini',
