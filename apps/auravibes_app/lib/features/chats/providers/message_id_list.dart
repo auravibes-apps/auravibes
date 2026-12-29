@@ -32,7 +32,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:logging/logging.dart';
-import 'package:riverpod/misc.dart' show FutureProviderFamily;
+import 'package:riverpod/misc.dart' show FutureProviderFamily, ProviderFamily;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 export 'conversation_selection_provider.dart';
@@ -610,9 +610,14 @@ MessageEntity? messageConversationById(Ref ref, _MessageLookupRequest request) {
   return _withStreamingMessage(ref, request.messageId, messageEntity);
 }
 
-final _messagesByIdProvider = Provider.autoDispose
-    .family<Map<String, MessageEntity>, (String, String)>((ref, key) {
-      final messages = ref.watch(chatMessagesProvider(key.$1, key.$2)).value;
+typedef _ConversationKey = ({String workspaceId, String conversationId});
+
+final ProviderFamily<Map<String, MessageEntity>, _ConversationKey>
+_messagesByIdProvider = Provider.autoDispose
+    .family<Map<String, MessageEntity>, _ConversationKey>((ref, key) {
+      final messages = ref
+          .watch(chatMessagesProvider(key.workspaceId, key.conversationId))
+          .value;
       if (messages == null) return const {};
 
       final index = <String, MessageEntity>{};
@@ -625,8 +630,10 @@ final _messagesByIdProvider = Provider.autoDispose
 
 MessageEntity? _messageById(Ref ref, _MessageLookupRequest request) =>
     ref.watch(
-      _messagesByIdProvider((request.workspaceId, request.conversationId))
-          .select((messages) => messages[request.messageId]),
+      _messagesByIdProvider((
+        workspaceId: request.workspaceId,
+        conversationId: request.conversationId,
+      )).select((messages) => messages[request.messageId]),
     );
 
 MessageEntity _withStreamingMessage(
