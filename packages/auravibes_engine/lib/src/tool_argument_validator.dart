@@ -129,7 +129,8 @@ void _validateSchemaValue(
       throw FormatException('Value at $path is above maximum');
     }
   }
-  if (value is String) {
+  if (value is String &&
+      (keywords['minLength'] is int || keywords['maxLength'] is int)) {
     final length = value.runes.length;
     final minimum = keywords['minLength'];
     if (minimum is int && length < minimum) {

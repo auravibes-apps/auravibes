@@ -116,6 +116,20 @@ void main() {
     );
   });
 
+  test('checks string constants even without length bounds', () {
+    const fixed = <String, Object?>{
+      'type': 'object',
+      'properties': {
+        'mode': {'type': 'string', 'const': 'read'},
+      },
+    };
+
+    expect(
+      () => validateToolArguments(fixed, {'mode': 'write'}),
+      throwsFormatException,
+    );
+  });
+
   test('measures string bounds in Unicode code points', () {
     const maximumLengthSchema = <String, Object?>{
       'type': 'object',
