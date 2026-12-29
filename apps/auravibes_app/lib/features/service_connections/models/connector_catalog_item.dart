@@ -1,5 +1,6 @@
 import 'package:auravibes_app/features/service_connections/models/connector_capability_filter.dart';
 import 'package:auravibes_app/features/service_connections/models/service_connection_list_item.dart';
+import 'package:collection/collection.dart';
 
 class const ConnectorCatalogItem({
   required final String id,
@@ -15,10 +16,11 @@ class const ConnectorCatalogItem({
     required List<ServiceConnectionListItem> connections,
     ConnectorCapabilityFilter filter = .all,
   }) {
+    final byService = _connectionsByService(connections);
     final items = [
       for (final offering in _mergeOfferings(offerings))
         if (_matchesFilter(offering, filter))
-          _catalogItem(offering, _connectionsFor(offering, connections)),
+          _catalogItem(offering, _connectionsFor(offering, byService)),
     ];
 
     return items..sort((a, b) => a.name.compareTo(b.name));
@@ -63,17 +65,16 @@ ConnectorCatalogOffering _mergeOffering(
   }.toList(),
 );
 
+Map<String?, List<ServiceConnectionListItem>> _connectionsByService(
+  List<ServiceConnectionListItem> connections,
+) => connections
+    .where(_isConnectorConnection)
+    .groupListsBy((connection) => connection.serviceName);
+
 List<ServiceConnectionListItem> _connectionsFor(
   ConnectorCatalogOffering offering,
-  List<ServiceConnectionListItem> connections,
-) {
-  final serviceIds = _serviceIds(offering);
-
-  return connections
-      .where(_isConnectorConnection)
-      .where((connection) => serviceIds.contains(connection.serviceName))
-      .toList();
-}
+  Map<String?, List<ServiceConnectionListItem>> byService,
+) => [for (final id in _serviceIds(offering)) ...?byService[id]];
 
 ConnectorCatalogItem _catalogItem(
   ConnectorCatalogOffering offering,
