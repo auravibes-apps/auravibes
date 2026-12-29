@@ -18,6 +18,7 @@ import 'package:auravibes_app/utils/json_codec.dart';
 import 'package:characters/characters.dart';
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 const _messageContentCannotBeEmpty = 'Message content cannot be empty';
 const _messageBookmarkExcerptLength = 160;
@@ -792,6 +793,17 @@ extension on MessageRepository {
 }
 
 extension MessageRepositoryQueryOperations on MessageRepository {
+  @visibleForTesting
+  static CharacterRange rangeAtLowercaseOffset(String content, int offset) {
+    final range = CharacterRange(content);
+    var remaining = offset;
+    while (remaining > 0 && range.moveNext()) {
+      remaining -= range.current.toLowerCase().length;
+    }
+
+    return range;
+  }
+
   Stream<MessageEntity?> watchLatestAssistantMessageByConversation(
     String conversationId,
   ) => watchMessagesByConversation(
@@ -2005,12 +2017,15 @@ class MessageNotFoundException extends MessageException {
 }
 
 String _searchExcerpt(String content, String query) {
-  final contentCharacters = content.characters;
-  final start = _searchExcerptStart(contentCharacters, content, query);
-  final excerptLength = _searchExcerptLength(query);
-  final end = _searchExcerptEnd(contentCharacters, start, excerptLength);
+  final range = _searchMatchRange(content, query)
+    ..collapseToEnd()
+    ..expandBack(_conversationMessageSearchContextBefore)
+    ..collapseToStart()
+    ..expandNext(_searchExcerptLength(query));
+  final prefix = range.stringBeforeLength > 0 ? '...' : '';
+  final suffix = range.stringAfterLength > 0 ? '...' : '';
 
-  return _composeSearchExcerpt(contentCharacters, start, end);
+  return '$prefix${range.current}$suffix';
 }
 
 int _searchExcerptLength(String query) =>
@@ -2019,41 +2034,17 @@ int _searchExcerptLength(String query) =>
       _maxConversationMessageSearchExcerptLength,
     );
 
-int _searchExcerptEnd(
-  Characters contentCharacters,
-  int start,
-  int excerptLength,
-) {
-  final end = start + excerptLength;
+CharacterRange _searchMatchRange(String content, String query) {
+  final lower = content.toLowerCase();
+  final offset = lower.indexOf(query.toLowerCase());
+  if (offset <= 0) return CharacterRange(content);
+  if (lower.length == content.length) return CharacterRange.at(content, offset);
 
-  return end < contentCharacters.length ? end : contentCharacters.length;
-}
-
-String _composeSearchExcerpt(Characters contentCharacters, int start, int end) {
-  final excerpt = contentCharacters.skip(start).take(end - start);
-  final prefix = start > 0 ? '...' : '';
-  final suffix = end < contentCharacters.length ? '...' : '';
-
-  return '$prefix$excerpt$suffix';
-}
-
-int _searchExcerptStart(
-  Characters contentCharacters,
-  String content,
-  String query,
-) {
-  final matchOffset = content.toLowerCase().indexOf(query.toLowerCase());
-  var lowerOffset = 0;
-  var matchCharacterIndex = 0;
-  for (final character in contentCharacters) {
-    if (lowerOffset >= matchOffset) break;
-    lowerOffset += character.toLowerCase().length;
-    matchCharacterIndex++;
-  }
-
-  return matchCharacterIndex > _conversationMessageSearchContextBefore
-      ? matchCharacterIndex - _conversationMessageSearchContextBefore
-      : 0;
+  // Lowercasing can expand a character, changing its UTF-16 offsets.
+  return MessageRepositoryQueryOperations.rangeAtLowercaseOffset(
+    content,
+    offset,
+  );
 }
 
 String? _sanitizeMetadataJson(String? raw) {
