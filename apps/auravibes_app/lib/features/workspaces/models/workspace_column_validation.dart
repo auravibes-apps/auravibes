@@ -47,34 +47,15 @@ abstract final class WorkspaceColumnValidation {
   static void Function(Map<String, Object?>) batchValidator(
     List<WorkspaceColumn> columns,
   ) {
-    if (columns.length <= _linearScanLimit)
+    if (columns.length <= _linearScanLimit) {
       return (row) => values(columns, row);
+    }
 
     // Match the first column selected by single-row validation.
     final byId = {for (final column in columns.reversed) column.id: column};
 
-    return (values) {
-      for (final entry in values.entries) {
-        final column = byId[entry.key];
-        _require(_validValue(column, entry.value));
-      }
-    };
+    return (row) => _validateRow(byId, row);
   }
-
-  static bool _entryValid(
-    List<WorkspaceColumn> columns,
-    MapEntry<String, Object?> entry,
-  ) {
-    final column = columns
-        .where((column) => column.id == entry.key)
-        .firstOrNull;
-
-    return _validValue(column, entry.value);
-  }
-
-  static bool _validValue(WorkspaceColumn? column, Object? value) =>
-      column != null &&
-      (value == null || _ValueValidation.valid(column, value));
 
   static bool _uniqueIds(List<WorkspaceColumn> columns) =>
       columns.map((column) => column.id).toSet().length == columns.length;
@@ -106,6 +87,26 @@ abstract final class WorkspaceColumnValidation {
     }
   }
 }
+
+bool _entryValid(
+  List<WorkspaceColumn> columns,
+  MapEntry<String, Object?> entry,
+) {
+  final column = columns.where((column) => column.id == entry.key).firstOrNull;
+
+  return _validValue(column, entry.value);
+}
+
+void _validateRow(Map<String, WorkspaceColumn> byId, Map<String, Object?> row) {
+  for (final entry in row.entries) {
+    WorkspaceColumnValidation._require(
+      _validValue(byId[entry.key], entry.value),
+    );
+  }
+}
+
+bool _validValue(WorkspaceColumn? column, Object? value) =>
+    column != null && (value == null || _ValueValidation.valid(column, value));
 
 abstract final class _ColumnConfiguration {
   static String id(WorkspaceColumn column) =>
