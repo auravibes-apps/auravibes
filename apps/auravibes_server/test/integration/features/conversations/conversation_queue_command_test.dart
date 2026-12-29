@@ -350,6 +350,58 @@ void main() {
       );
     });
 
+    test('reorders a pending queue across write batches', () async {
+      const count = 500;
+      final userId = const Uuid().v4().toString();
+      final session = sessionBuilder.copyWith(
+        authentication: AuthenticationOverride.authenticationInfo(
+          userId,
+          const {},
+        ),
+      );
+      final database = session.build();
+      await _insertUser(database, userId);
+      final workspace = await _workspace(database, userId);
+      final conversation = await _conversation(database, workspace.id!);
+      final now = DateTime.now().toUtc();
+      await ConversationMessage.db.insert(
+        database,
+        List.generate(
+          count,
+          (i) => ConversationMessage(
+            workspaceId: workspace.id!,
+            conversationId: conversation.id!,
+            stableId: 'msg-$i',
+            role: 'user',
+            kind: 'text',
+            status: 'queued',
+            content: 'text $i',
+            revision: 1,
+            createdAt: now,
+            updatedAt: now,
+            pendingOrder: i + 1,
+            pendingAt: now,
+          ),
+        ),
+      );
+      final result = await endpoints.conversation
+          .reorderPendingConversationMessage(
+            session,
+            ReorderPendingConversationMessageRequest(
+              workspaceId: workspace.id!,
+              requestId: 'move',
+              conversationId: conversation.stableId,
+              expectedProjectionRevision: 1,
+              messageId: 'msg-${count - 1}',
+              beforeMessageId: 'msg-0',
+            ),
+          );
+      expect(result.pendingMessages.map((row) => row.id), [
+        'msg-${count - 1}',
+        for (var i = 0; i < count - 1; i++) 'msg-$i',
+      ]);
+    });
+
     test('reorders and removes only unclaimed pending messages', () async {
       final userId = const Uuid().v4().toString();
       final session = sessionBuilder.copyWith(

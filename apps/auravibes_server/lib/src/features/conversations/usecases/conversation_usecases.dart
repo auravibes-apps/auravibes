@@ -2634,16 +2634,19 @@ class ConversationUseCases {
         } else {
           pendingMessages.add(message);
         }
-        for (var index = 0; index < pendingMessages.length; index++) {
-          final pending = pendingMessages[index];
-          final pendingOrder = index + 1;
-          if (pending.pendingOrder != pendingOrder) {
-            await ConversationMessage.db.updateRow(
-              session,
-              pending.copyWith(pendingOrder: pendingOrder, updatedAt: now),
-              transaction: transaction,
-            );
-          }
+        final changes = [
+          for (final (index, pending) in pendingMessages.indexed)
+            if (pending.pendingOrder != index + 1)
+              pending.copyWith(pendingOrder: index + 1, updatedAt: now),
+        ];
+        for (var start = 0; start < changes.length; start += 200) {
+          await ConversationMessage.db.update(
+            session,
+            changes.skip(start).take(200).toList(),
+            columns: (row) => [row.pendingOrder, row.updatedAt],
+            transaction: transaction,
+            noReturn: true,
+          );
         }
       },
       updateProjection: (conversation) => conversation,
