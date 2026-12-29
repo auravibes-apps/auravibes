@@ -67,6 +67,32 @@ void main() {
   }
 
   group('ToolCallResponsePreview', () {
+    testWidgets('preserves full RTL text across hard line breaks', (
+      tester,
+    ) async {
+      const content = '\u0645\u0631\u062d\u0628\u0627\r\n2\n\u{1f308}\n4';
+      await pumpAndInit(
+        tester,
+        buildSubject(
+          content: content,
+          subject: const Directionality(
+            textDirection: .rtl,
+            child: SelectionArea(
+              child: ToolCallResponsePreview(
+                content: content,
+                onShowMore: _noop,
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final preview = tester.widget<Text>(find.text(content));
+      expect(preview.maxLines, ToolCallResponsePreview.maxPreviewLines);
+      expect(preview.overflow, TextOverflow.ellipsis);
+      expect(find.text('Show more'), findsOneWidget);
+    });
+
     testWidgets('shows a hook block and its redacted policy reason', (
       tester,
     ) async {
