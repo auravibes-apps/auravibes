@@ -340,7 +340,7 @@ void main() {
         '${root.path}/packages/core/test/rename_me_test.dart',
       );
       final _ = await renameSource.writeAsString(
-        '// caf\u00e9 \u2615\nvoid main() {}',
+        '// ${String.fromCharCode(0x2615)}\nvoid main() {}',
       );
       final _ = await File('${root.path}/packages/core/test/empty.dart')
           .create();
