@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:auravibes_engine/src/json_string_prefix.dart';
 import 'package:auravibes_engine/src/tool_argument_validator.dart';
 import 'package:auravibes_engine/src/tool_spec.dart';
 
@@ -151,16 +152,7 @@ Map<String, Object?> workspaceFileToolResult({
   };
   final remaining = limit - utf8.encode(jsonEncode(result)).length;
   if (remaining < 0) throw ArgumentError('Invalid file metadata');
-  var budget = remaining;
-  final prefix = StringBuffer();
-  for (final rune in content.runes) {
-    final character = String.fromCharCode(rune);
-    final size = utf8.encode(jsonEncode(character)).length - 2;
-    if (size > budget) break;
-    prefix.write(character);
-    budget -= size;
-  }
-  final value = prefix.toString();
+  final value = jsonStringPrefix(content, remaining);
   result['content'] = value;
   result['truncated'] = value.length != content.length;
 

@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:auravibes_engine/src/json_string_prefix.dart';
+
 const int defaultToolOutputBytes = 16 * 1024;
 const int maxPersistedToolOutputBytes = 256 * 1024;
 const _projectionFormat = 'auravibes.tool-output-projection.v1';
@@ -132,19 +134,12 @@ String _projectToolOutputText(String source, int originalBytes, int? maxBytes) {
     'limitBytes': maxBytes,
   };
   final wrapper = <String, Object>{'_toolOutput': metadata, 'content': ''};
-  var remaining = maxBytes - utf8.encode(jsonEncode(wrapper)).length;
+  final remaining = maxBytes - utf8.encode(jsonEncode(wrapper)).length;
   if (remaining < 0) {
     throw ArgumentError.value(maxBytes, 'maxBytes', 'Too small for metadata.');
   }
-  final prefix = StringBuffer();
-  for (final rune in source.runes) {
-    final character = String.fromCharCode(rune);
-    final encodedBytes = utf8.encode(jsonEncode(character)).length - 2;
-    if (encodedBytes > remaining) break;
-    prefix.write(character);
-    remaining -= encodedBytes;
-  }
-  wrapper['content'] = prefix.toString();
+  wrapper['content'] = jsonStringPrefix(source, remaining);
+
   return jsonEncode(wrapper);
 }
 
