@@ -337,11 +337,12 @@ Future<WorkspaceEntity?> _existingBookmarkWorkspace(
   WorkspaceRepository repository,
   MessageBookmarkEntity bookmark,
 ) async {
-  final workspaces = await repository.getAllWorkspaces();
+  final id = bookmark.workspace.workspaceId;
+  if (id == null) return null;
+  final workspace = await repository.getWorkspaceById(id);
+  if (workspace == null) return null;
 
-  return workspaces.firstWhereOrNull(
-    (workspace) => _matchesBookmarkWorkspace(workspace, bookmark),
-  );
+  return _matchesBookmarkWorkspace(workspace, bookmark) ? workspace : null;
 }
 
 ({CloudAccountKey account, int workspaceId}) _cloudBookmarkWorkspace(
