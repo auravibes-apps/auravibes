@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
@@ -886,7 +887,7 @@ Future<SelectionResult> selectRepository({
     final basePaths = await _git(rootPath, [
       'ls-tree',
       '-r',
-      '--name-only',
+      '-z',
       base,
       '--',
       for (final package in packages) ...[
@@ -894,15 +895,7 @@ Future<SelectionResult> selectRepository({
         '${package.relativeRoot}/test',
       ],
     ]);
-    final baseSources = <String, String>{};
-    for (final path
-        in basePaths.split('\n').where((path) => path.endsWith('.dart'))) {
-      final normalized = _normalizePath(path);
-      baseSources[normalized] = await _git(rootPath, [
-        'show',
-        '$base:$normalized',
-      ]);
-    }
+    final baseSources = await _readBaseSources(rootPath, basePaths);
 
     return selectChangedTests(
       changes: changes,
@@ -1467,6 +1460,56 @@ String? _filePathFromUri(String value) {
   }
 
   return null;
+}
+
+Future<Map<String, String>> _readBaseSources(
+  String rootPath,
+  String tree,
+) async {
+  final blobs = <String, String>{};
+  for (final entry in tree.split('\u0000')) {
+    if (!entry.endsWith('.dart')) continue;
+    final tab = entry.indexOf('\t');
+    final id = entry._slice(0, tab).split(' ').last;
+    blobs[_normalizePath(entry._slice(tab + 1))] = id;
+  }
+  if (blobs.isEmpty) return {};
+
+  const arguments = ['cat-file', '--batch'];
+  final process = await Process.start(
+    'git',
+    arguments,
+    workingDirectory: rootPath,
+  );
+  final buffer = BytesBuilder(copy: false);
+  final output = process.stdout.forEach(buffer.add);
+  final errors = process.stderr.transform(systemEncoding.decoder).join();
+  blobs.values.forEach(process.stdin.writeln);
+  final _ = await process.stdin.close();
+  await output;
+  final message = await errors;
+  if (await process.exitCode != 0) throw FormatException(message);
+  final bytes = buffer.takeBytes();
+
+  // Git frames each blob with a header and a byte count, not a character count.
+  final sources = <String, String>{};
+  var offset = 0;
+  for (final entry in blobs.entries) {
+    final end = bytes.indexOf(10, offset);
+    final header = ascii.decoder.convert(bytes, offset, end).split(' ');
+    if (header.length != 3 ||
+        header.firstOrNull != entry.value ||
+        header[1] != 'blob') {
+      throw const FormatException('Unexpected Git batch header');
+    }
+    offset = end + 1;
+    final next = offset + int.parse(header.last);
+    if (bytes[next] != 10) throw const FormatException('Invalid blob boundary');
+    sources[entry.key] = utf8.decoder.convert(bytes, offset, next);
+    offset = next + 1;
+  }
+
+  return sources;
 }
 
 Future<String> _git(String rootPath, List<String> arguments) async {

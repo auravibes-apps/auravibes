@@ -339,7 +339,11 @@ void main() {
       final renameSource = File(
         '${root.path}/packages/core/test/rename_me_test.dart',
       );
-      final _ = await renameSource.writeAsString('void main() {}\n');
+      final _ = await renameSource.writeAsString(
+        '// ${String.fromCharCode(0x2615)}\nvoid main() {}',
+      );
+      final _ = await File('${root.path}/packages/core/test/empty.dart')
+          .create();
       final _ = await _git(root, ['init', '--quiet']);
       final _ = await _git(root, ['add', '.']);
       final _ = await _git(root, [
