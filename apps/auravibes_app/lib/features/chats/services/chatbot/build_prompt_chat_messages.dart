@@ -131,29 +131,15 @@ Future<List<MediaPart>> _attachmentMediaParts(
   final mediaParts = <MediaPart>[];
   var totalBytes = 0;
   for (final attachment in attachments) {
-    final part = await _supportedMediaPart(attachment, modalitiesInput);
-    if (part == null || _exceedsAttachmentLimit(part, totalBytes)) continue;
+    if (!_supportsAttachment(attachment, modalitiesInput)) continue;
+    final part = await _toMediaPart(attachment, totalBytes);
+    if (part == null) continue;
     totalBytes += part.media.url.length;
     mediaParts.add(part);
   }
 
   return mediaParts;
 }
-
-Future<MediaPart?> _supportedMediaPart(
-  MessageAttachmentEntity attachment,
-  List<String> modalitiesInput,
-) {
-  if (!_supportsAttachment(attachment, modalitiesInput)) {
-    return Future<MediaPart?>.value();
-  }
-
-  return _toMediaPart(attachment);
-}
-
-bool _exceedsAttachmentLimit(MediaPart part, int totalBytes) =>
-    totalBytes + part.media.url.length >
-    ChatAttachmentModality.maxChatPromptAttachmentBytes;
 
 bool _supportsAttachment(
   MessageAttachmentEntity attachment,
@@ -164,11 +150,25 @@ bool _supportsAttachment(
   mimeType: attachment.mimeType,
 );
 
-Future<MediaPart?> _toMediaPart(MessageAttachmentEntity attachment) async {
-  final bytes = await ChatAttachmentBytes.read(attachment.localPath);
-  if (bytes == null) return null;
+Future<MediaPart?> _toMediaPart(
+  MessageAttachmentEntity attachment,
+  int totalBytes,
+) async {
+  final prefix = 'data:${attachment.mimeType};base64,';
+  final remaining =
+      ChatAttachmentModality.maxChatPromptAttachmentBytes -
+      totalBytes -
+      prefix.length;
+  if (remaining < 0) return null;
+  // Each four Base64 characters hold up to three input bytes.
+  final maxBytes = remaining ~/ 4 * 3;
+  final bytes = await ChatAttachmentBytes.read(
+    attachment.localPath,
+    maxBytes: maxBytes,
+  );
+  if (bytes == null || bytes.length > maxBytes) return null;
 
-  final dataUrl = 'data:${attachment.mimeType};base64,${base64Encode(bytes)}';
+  final dataUrl = '$prefix${base64Encode(bytes)}';
 
   return MediaPart(
     media: .new(contentType: attachment.mimeType, url: dataUrl),

@@ -3,10 +3,12 @@ import 'dart:io';
 import 'package:auravibes_app/features/chats/services/chat_attachment_modality.dart';
 
 abstract final class ChatAttachmentBytesIo {
-  static Future<List<int>?> read(String localPath) async {
+  static Future<List<int>?> read(String localPath, {int? maxBytes}) async {
     final file = File(localPath);
     if (!file.existsSync()) return null;
-    if (await file.length() > ChatAttachmentModality.maxChatAttachmentBytes) {
+    final size = await file.length();
+    if (size > ChatAttachmentModality.maxChatAttachmentBytes ||
+        (maxBytes != null && size > maxBytes)) {
       return null;
     }
 

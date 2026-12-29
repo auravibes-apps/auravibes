@@ -103,6 +103,15 @@ void main() {
         final directory = await Directory.systemTemp.createTemp();
         addTearDown(() => directory.delete(recursive: true));
         final smallFile = File('${directory.path}/small.png');
+        final largeFile = File('${directory.path}/large.png');
+        final handle = await largeFile.open(mode: FileMode.write);
+        try {
+          final _ = await handle.truncate(
+            ChatAttachmentModality.maxChatAttachmentBytes,
+          );
+        } finally {
+          await handle.close();
+        }
         final _ = await smallFile.writeAsBytes([1, 2, 3]);
 
         const usecase = BuildPromptChatMessages(modalitiesInput: ['image']);
@@ -118,15 +127,27 @@ void main() {
             updatedAt: DateTime(2025),
             attachments: [
               MessageAttachmentEntity(
-                id: 'attachment-1',
+                id: 'missing',
                 messageId: 'user-1',
                 localPath: '${directory.path}/missing.png',
-                fileName: 'large.png',
-                displayName: 'large.png',
+                fileName: 'missing.png',
+                displayName: 'missing.png',
                 mimeType: 'image/png',
                 modality: MessageAttachmentModality.image,
                 sizeBytes:
                     ChatAttachmentModality.maxChatPromptAttachmentBytes + 1,
+                createdAt: DateTime(2025),
+                updatedAt: DateTime(2025),
+              ),
+              MessageAttachmentEntity(
+                id: 'attachment-1',
+                messageId: 'user-1',
+                localPath: largeFile.path,
+                fileName: 'large.png',
+                displayName: 'large.png',
+                mimeType: 'image/png',
+                modality: MessageAttachmentModality.image,
+                sizeBytes: 1,
                 createdAt: DateTime(2025),
                 updatedAt: DateTime(2025),
               ),
@@ -138,7 +159,7 @@ void main() {
                 displayName: 'small.png',
                 mimeType: 'image/png',
                 modality: MessageAttachmentModality.image,
-                sizeBytes: 3,
+                sizeBytes: ChatAttachmentModality.maxChatPromptAttachmentBytes,
                 createdAt: DateTime(2025),
                 updatedAt: DateTime(2025),
               ),

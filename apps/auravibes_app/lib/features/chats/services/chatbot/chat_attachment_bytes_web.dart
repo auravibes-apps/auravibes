@@ -7,8 +7,14 @@ abstract final class ChatAttachmentBytesWeb {
     _draftFiles[localPath] = bytes;
   }
 
-  static Future<List<int>?> read(String localPath) async =>
-      _draftFiles[localPath];
+  static Future<List<int>?> read(String localPath, {int? maxBytes}) async {
+    final bytes = _draftFiles[localPath];
+    if (bytes == null || (maxBytes != null && bytes.length > maxBytes)) {
+      return null;
+    }
+
+    return bytes;
+  }
 
   static void deleteDraftFile(String localPath) {
     final _ = _draftFiles.remove(localPath);
