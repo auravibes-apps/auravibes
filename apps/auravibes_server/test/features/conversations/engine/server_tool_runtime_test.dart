@@ -9,6 +9,24 @@ import 'package:auravibes_server/src/generated/protocol.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('background followup stops at the last complete UTF-8 character', () {
+    final emoji = String.fromCharCode(0x1F600);
+    for (final length in [1020, 1021, 1023, 1024]) {
+      final prefix = 'a' * length;
+      final content = '$prefix$emoji${'z' * 20000}';
+      final prompt = backgroundWorkFollowupPrompt(
+        workId: 'work',
+        status: 'completed',
+        preview: content,
+        originalByteLength: utf8.encode(content).length,
+        errorCode: null,
+      );
+      final expected = length == 1020 ? '$prefix$emoji' : prefix;
+      expect(prompt, contains('\n$expected\n\n'));
+      expect(prompt, contains('The full result has'));
+    }
+  });
+
   test('protocol serializes both named modes and nullable updates', () {
     final now = DateTime.utc(2026);
     for (final mode in ['default', 'allow_all']) {
