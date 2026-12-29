@@ -37,6 +37,7 @@ final class _DatabaseFixture(final QueryExecutor Function() createConnection) {
 
 void main() {
   group('AppDatabase', () {
+    const expectedVersion = 53;
     final fixture = _DatabaseFixture(createTestConnection);
 
     setUp(fixture.reset);
@@ -44,7 +45,45 @@ void main() {
     tearDownAll(fixture.close);
 
     test('has correct schema version', () {
-      expect(fixture.database.schemaVersion, 52);
+      expect(fixture.database.schemaVersion, expectedVersion);
+    });
+
+    test('new databases index attachments by message', () async {
+      await _expectAttachmentIndex(fixture.database);
+    });
+
+    test('schema52 migration preserves attachment order and cascade', () async {
+      final sqliteDb = sqlite.sqlite3.openInMemory()
+        ..userVersion = 52
+        ..execute('PRAGMA foreign_keys = ON')
+        ..execute('CREATE TABLE messages (id TEXT PRIMARY KEY)')
+        ..execute('INSERT INTO messages VALUES (?)', ['parent']);
+      _createHistorySources(sqliteDb);
+      sqliteDb
+        ..execute(
+          'ALTER TABLE message_attachments ADD COLUMN message_id TEXT '
+          'REFERENCES messages(id) ON DELETE CASCADE',
+        )
+        ..execute('INSERT INTO message_attachments VALUES (?, ?), (?, ?)', [
+          'z',
+          'parent',
+          'a',
+          'parent',
+        ]);
+      final database = _MigrationAppDatabase<_MigrationCaseAttachmentIndex>(
+        connection: NativeDatabase.opened(sqliteDb),
+      );
+      addTearDown(database.close);
+      await _expectAttachmentIndex(database);
+      final rows = await database
+          .customSelect(
+            'SELECT id FROM message_attachments WHERE message_id = ?',
+            variables: [const Variable<String>('parent')],
+          )
+          .get();
+      expect(rows.map((row) => row.read<String>('id')), ['z', 'a']);
+      sqliteDb.execute('DELETE FROM messages WHERE id = ?', ['parent']);
+      expect(sqliteDb.select('SELECT * FROM message_attachments'), isEmpty);
     });
 
     test('new databases index chronological conversation reads', () async {
@@ -112,7 +151,7 @@ void main() {
             .getSingle();
         expect(settings.read<int>('count'), 0);
         expect(runs.read<int>('count'), 0);
-        expect(sqliteDb.userVersion, 52);
+        expect(sqliteDb.userVersion, expectedVersion);
       },
     );
 
@@ -145,7 +184,7 @@ void main() {
           )
           .getSingle();
       expect(conversation.read<String>('title'), 'Existing conversation');
-      expect(sqliteDb.userVersion, 52);
+      expect(sqliteDb.userVersion, expectedVersion);
     });
 
     test(
@@ -207,7 +246,7 @@ void main() {
               .map((row) => row.read<String>('title')),
           ['Existing conversation'],
         );
-        expect(sqliteDb.userVersion, 52);
+        expect(sqliteDb.userVersion, expectedVersion);
       },
     );
 
@@ -251,7 +290,7 @@ void main() {
             .getByWorkspaceId('existing');
         expect(row?.enabled, isFalse);
         expect(row?.trustedDigest, isNull);
-        expect(database.schemaVersion, 52);
+        expect(database.schemaVersion, expectedVersion);
       },
     );
 
@@ -367,7 +406,7 @@ void main() {
           .getSingle();
       expect(retained.read<String>('name'), 'Retained');
       expect(retained.read<String>('asset_id'), 'asset');
-      expect(sqliteDb.userVersion, 52);
+      expect(sqliteDb.userVersion, expectedVersion);
       expect(
         await database.select(database.workspaceAgentHookSettings).get(),
         isEmpty,
@@ -1740,6 +1779,21 @@ AND name IN ('skill_template_tools', 'skill_credential_definitions')
   });
 }
 
+Future<void> _expectAttachmentIndex(AppDatabase database) async {
+  final plan = await database
+      .customSelect(
+        'EXPLAIN QUERY PLAN SELECT * FROM message_attachments '
+        'WHERE message_id IN (?, ?)',
+        variables: [
+          const Variable<String>('parent'),
+          const Variable<String>('other'),
+        ],
+      )
+      .get();
+  final details = plan.map((row) => row.read<String>('detail')).join(' ');
+  expect(details, contains('message_attachments_message_idx'));
+}
+
 Future<void> _expectMessageIndex(AppDatabase database) async {
   final plan = await database
       .customSelect(
@@ -1790,6 +1844,8 @@ final class _MigrationCase15;
 final class _MigrationCase16;
 
 final class _MigrationCaseMessageIndex;
+
+final class _MigrationCaseAttachmentIndex;
 
 final class _RecreatedDatabase extends AppDatabase {
   new(QueryExecutor connection) : super(connection: connection);

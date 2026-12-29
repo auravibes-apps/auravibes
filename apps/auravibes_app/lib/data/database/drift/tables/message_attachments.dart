@@ -8,6 +8,10 @@ import 'package:auravibes_app/data/database/drift/tables/workspace_assets.dart';
 import 'package:drift/drift.dart';
 
 @DataClassName('MessageAttachmentsTable')
+@TableIndex.sql('''
+CREATE INDEX IF NOT EXISTS message_attachments_message_idx
+ON message_attachments (message_id)
+''')
 class MessageAttachments extends Table with TableMixin {
   TextColumn get messageId =>
       text().references(Messages, #id, onDelete: .cascade)();
