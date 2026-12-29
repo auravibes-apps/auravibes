@@ -1508,11 +1508,11 @@ bool _matchesSearchToken(String queryToken, String value) {
   final normalizedValue = value.toLowerCase();
   if (normalizedValue.contains(queryToken)) return true;
 
-  return _searchTokens(value).any(
-    (valueToken) =>
-        _editDistance(queryToken, valueToken) <=
-        _maxSearchEditDistance(queryToken.length),
-  );
+  final limit = _maxSearchEditDistance(queryToken.length);
+  if (limit == _searchNoEditDistance) return false;
+
+  return _searchTokens(value)
+      .any((valueToken) => _editDistance(queryToken, valueToken) <= limit);
 }
 
 List<String> _searchTokens(String value) => value
