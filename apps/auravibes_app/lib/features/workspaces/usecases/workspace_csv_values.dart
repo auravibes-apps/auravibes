@@ -48,6 +48,7 @@ class WorkspaceCsvValues(final WorkspaceCsvRepository repository) {
     if (matches.length != 1) throw const FormatException();
 
     _resolved[reference] = matches.single;
+
     return matches.single;
   }
 

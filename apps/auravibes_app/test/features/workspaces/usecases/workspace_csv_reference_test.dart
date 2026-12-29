@@ -61,9 +61,11 @@ class _References implements WorkspaceCsvRepository {
     if (failSecondPage && query.offset == 100) {
       throw const WorkspaceTableException();
     }
+
     return WorkspaceRecordPage(
-      records: List.generate(100, (i) {
+      records: .generate(100, (i) {
         final index = query.offset + i;
+
         return WorkspaceRecord(
           id: 'city$index',
           tableId: tableId,
