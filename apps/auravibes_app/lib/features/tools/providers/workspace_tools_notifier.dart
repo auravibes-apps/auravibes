@@ -9,7 +9,6 @@ import 'package:auravibes_app/features/workspaces/providers/workspace_session_pr
 import 'package:auravibes_app/providers/app_providers.dart';
 import 'package:auravibes_app/services/tools/tool_service.dart';
 import 'package:auravibes_app/services/tools/user_tool_type.dart';
-import 'package:collection/collection.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 part 'workspace_tools_notifier.g.dart';
@@ -151,12 +150,14 @@ Future<List<UserToolType>> availableToolsToAdd(
 List<WorkspaceToolEntity> _mergeWorkspaceTools(
   List<WorkspaceToolEntity> currentTools,
   List<WorkspaceToolEntity> replacements,
-) => currentTools.map((tool) {
-  return replacements.firstWhereOrNull(
-        (replacement) => replacement.id == tool.id,
-      ) ??
-      tool;
-}).toList();
+) {
+  final byId = <String, WorkspaceToolEntity>{};
+  for (final replacement in replacements) {
+    byId[replacement.id] ??= replacement;
+  }
+
+  return currentTools.map((tool) => byId[tool.id] ?? tool).toList();
+}
 
 List<UserToolType> _availableTools(List<WorkspaceToolEntity> workspaceTools) {
   final addedBuiltInToolIds = _addedBuiltInToolIds(workspaceTools);
