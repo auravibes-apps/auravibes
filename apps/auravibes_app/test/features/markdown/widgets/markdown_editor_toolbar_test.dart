@@ -1660,8 +1660,9 @@ void main() {
     testWidgets('task action converts bullets and keeps backward selection', (
       tester,
     ) async {
+      final cafe = 'caf${String.fromCharCode(0xe9)}';
       final controller = TextEditingController(
-        text: '- item\n- [x] done\n  café\n- last',
+        text: '- item\n- [x] done\n  $cafe\n- last',
       );
       final focusNode = FocusNode();
       addTearDown(controller.dispose);
@@ -1680,7 +1681,7 @@ void main() {
 
       expect(
         controller.text,
-        '- [ ] item\n- [x] done\n  - [ ] café\n- [ ] last',
+        '- [ ] item\n- [x] done\n  - [ ] $cafe\n- [ ] last',
       );
       expect(controller.selection.baseOffset, controller.text.length);
       expect(controller.selection.extentOffset, 6);
