@@ -33,6 +33,29 @@ void main() {
     },
   );
 
+  test('Enter renumbers across digit widths and preserves the suffix', () {
+    const first = '1. item 0';
+    final items = [
+      first,
+      for (var index = 1; index < 999; index++) '${index + 1}. item $index',
+    ];
+    final result = edit(
+      [...items, 'tail'].join('\n'),
+      selection: const .collapsed(offset: first.length),
+      replacement: '\n',
+    );
+
+    final expected = [
+      first,
+      '2. ',
+      for (var index = 1; index < items.length; index++)
+        '${index + 2}. item $index',
+      'tail',
+    ];
+    expect(result.text, expected.join('\n'));
+    expect(result.selection.baseOffset, first.length + '\n2. '.length);
+  });
+
   test('Enter splits a list item without deleting trailing content', () {
     final result = edit(
       '- first half',
