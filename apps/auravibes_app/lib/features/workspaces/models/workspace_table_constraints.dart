@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:auravibes_app/features/workspaces/models/workspace_column_validation.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_table.dart';
 import 'package:collection/collection.dart';
@@ -28,7 +30,7 @@ abstract final class WorkspaceTableConstraints {
     List<WorkspaceColumn> columns,
     Iterable<WorkspaceRecord> records,
   ) {
-    final seen = <String, List<Object?>>{};
+    final seen = <String, Set<Object?>>{};
     final unique = columns.where((column) => column.isUnique);
     for (final record in records) {
       WorkspaceColumnValidation.values(columns, record.values);
@@ -39,57 +41,65 @@ abstract final class WorkspaceTableConstraints {
   static List<WorkspaceRecord> violations(
     List<WorkspaceColumn> columns,
     List<WorkspaceRecord> records,
-  ) => records.where((record) => _violates(columns, records, record)).toList();
+  ) {
+    final invalid = <WorkspaceRecord>{
+      for (final record in records)
+        if (!WorkspaceColumnValidation.accepts(columns, record.values)) record,
+    };
+    for (final column in columns) {
+      if (!column.isUnique) continue;
+      _markDuplicates(column, records, invalid);
+    }
+    return records.where(invalid.contains).toList();
+  }
 
-  static bool _same(WorkspaceColumn column, Object? left, Object? right) =>
-      const DeepCollectionEquality.unordered().equals(
-        _comparison(column, left),
-        _comparison(column, right),
-      );
+  static const _equality = DeepCollectionEquality.unordered();
+
   static void _remember(
     Iterable<WorkspaceColumn> columns,
     Map<String, Object?> record,
-    Map<String, List<Object?>> seen,
+    Map<String, Set<Object?>> seen,
   ) {
     for (final column in columns) {
-      if (record[column.id] == null) continue;
-      final values = seen.putIfAbsent(column.id, () => []);
       final value = record[column.id];
-      if (values.any((existing) => _same(column, existing, value))) {
+      if (value == null) continue;
+      final values = seen.putIfAbsent(
+        column.id,
+        () => HashSet<Object?>(
+          equals: _equality.equals,
+          hashCode: _equality.hash,
+        ),
+      );
+      if (!values.add(_comparison(column, value))) {
         throw const WorkspaceTableException();
       }
-      values.add(value);
     }
   }
 
-  static bool _violates(
-    List<WorkspaceColumn> columns,
+  static void _markDuplicates(
+    WorkspaceColumn column,
     List<WorkspaceRecord> records,
-    WorkspaceRecord record,
+    Set<WorkspaceRecord> invalid,
   ) {
-    if (!WorkspaceColumnValidation.accepts(columns, record.values)) return true;
-    for (final column in columns) {
-      if (column.isUnique && _duplicate(column, record, records)) {
-        return true;
+    final owners = HashMap<Object?, String?>(
+      equals: _equality.equals,
+      hashCode: _equality.hash,
+    );
+    for (final record in records) {
+      final value = record.values[column.id];
+      if (value == null) continue;
+      final key = _comparison(column, value);
+      // Null marks a value shared by distinct record IDs.
+      if (owners.putIfAbsent(key, () => record.id) != record.id) {
+        owners[key] = null;
       }
     }
-
-    return false;
-  }
-
-  static bool _duplicate(
-    WorkspaceColumn column,
-    WorkspaceRecord record,
-    List<WorkspaceRecord> records,
-  ) {
-    final id = column.id;
-    if (record.values[id] == null) return false;
-
-    return records.any(
-      (other) =>
-          other.id != record.id &&
-          _same(column, record.values[id], other.values[id]),
-    );
+    for (final record in records) {
+      final value = record.values[column.id];
+      if (value != null && owners[_comparison(column, value)] == null) {
+        invalid.add(record);
+      }
+    }
   }
 }
 
