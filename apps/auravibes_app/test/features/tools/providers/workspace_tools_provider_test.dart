@@ -234,6 +234,25 @@ void main() {
 
     tearDown(fixture.dispose);
 
+    test('reset keeps current order and the first update per ID', () async {
+      final container = fixture.container;
+      final unchanged = _tool(id: 'a', isEnabled: false);
+      fixture.repository.tools = [unchanged, _tool(id: 'b', isEnabled: false)];
+      final provider = workspaceToolsProvider('ws1');
+      final _ = container.listen(provider, _ignoreWorkspaceTools);
+      final _ = await container.read(provider.future);
+      fixture.repository.tools = [
+        _tool(id: 'new'),
+        _tool(id: 'b', config: 'first'),
+        _tool(id: 'b', config: 'second'),
+      ];
+
+      await container.read(provider.notifier).resetToolPermissions();
+
+      final rows = await container.read(provider.future);
+      expect(rows, [unchanged, _tool(id: 'b', config: 'first')]);
+    });
+
     test('build loads workspace tools from repository', () async {
       final repository = fixture.repository;
       final container = fixture.container;

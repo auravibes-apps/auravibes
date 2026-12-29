@@ -139,6 +139,35 @@ void main() {
     expect((await lookup(['source'])).single.id, 'visible');
   });
 
+  test(
+    'error lookup preserves ties and respects a sent fork boundary',
+    () async {
+      await insertSource();
+      for (final id in ['b', 'a', 'c']) {
+        final _ = await insertMessage(
+          id: id,
+          createdAt: .utc(2026),
+          isUser: id == 'a',
+          status: id == 'c' ? .sent : .error,
+        );
+      }
+      final fork = await repository.forkConversation('source');
+      final _ = await insertMessage(
+        id: 'later',
+        createdAt: .utc(2027),
+        isUser: false,
+        status: .error,
+      );
+      final messages = MessageRepository(database);
+      final source = await messages.getMessagesByStatus('source', .error);
+      final inherited = await messages.getMessagesByStatus(fork.id, .error);
+
+      expect(source.map((message) => message.id), ['a', 'b', 'later']);
+      expect(inherited.map((message) => message.id), ['a', 'b']);
+      expect(inherited.every((message) => message.isForkReference), isTrue);
+    },
+  );
+
   test('briefs persist and fork independently of transcript edits', () async {
     await insertSource(taskBrief: 'Keep the user objective in view.');
     final _ = await insertMessage(

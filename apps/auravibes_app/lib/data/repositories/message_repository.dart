@@ -340,35 +340,46 @@ extension on MessageRepository {
     String conversationId,
     String messageId,
   ) async {
-    if (!await _isVisibleBookmarkableMessage(
-      workspaceId,
-      conversationId,
-      messageId,
-    )) {
-      return false;
-    }
-
-    final sourceMessage = await _database.messageDao.getMessageById(messageId);
-    if (sourceMessage == null) return false;
-
-    return await _sourceConversationBelongsToWorkspace(
-      workspaceId,
-      sourceMessage.conversationId,
-    );
-  }
-
-  Future<bool> _isVisibleBookmarkableMessage(
-    String workspaceId,
-    String conversationId,
-    String messageId,
-  ) async {
     final conversation = await _database.conversationDao.getConversationById(
       conversationId,
     );
     if (conversation?.workspaceId != workspaceId) return false;
 
+    final sourceMessage = await _database.messageDao.getMessageById(messageId);
+    if (sourceMessage == null) return false;
+    if (sourceMessage.conversationId == conversationId) {
+      return _isOwnMessageBookmarkable(sourceMessage);
+    }
+
+    return await _isInheritedBookmarkableMessage(
+      workspaceId,
+      conversationId,
+      sourceMessage,
+    );
+  }
+
+  bool _isOwnMessageBookmarkable(MessagesTable message) => _mapMessageCore((
+    table: message,
+    attachments: const [],
+    conversationIdOverride: null,
+    isForkReference: false,
+    metadataOverride: null,
+  )).isBookmarkEligible;
+
+  Future<bool> _isInheritedBookmarkableMessage(
+    String workspaceId,
+    String conversationId,
+    MessagesTable message,
+  ) async {
+    if (!await _sourceConversationBelongsToWorkspace(
+      workspaceId,
+      message.conversationId,
+    )) {
+      return false;
+    }
+
     final visibleMessage = (await _getEffectiveMessages(conversationId))
-        .firstWhereOrNull((message) => message.id == messageId);
+        .firstWhereOrNull((row) => row.id == message.id);
 
     return visibleMessage != null && visibleMessage.isBookmarkEligible;
   }
@@ -607,12 +618,16 @@ extension on MessageRepository {
   }
 
   Future<List<({MessagesTable table, bool isForkReference})>>
-  _effectiveMessageRows(String conversationId) async {
+  _effectiveMessageRows(
+    String conversationId, {
+    MessageTableStatus? status,
+  }) async {
     final conversation = await _database.conversationDao.getConversationById(
       conversationId,
     );
     final own = await _database.messageDao.getMessagesByConversation(
       conversationId,
+      status: status,
     );
 
     return _sortEffectiveRows(await _inheritedMessageRows(conversation), own);
@@ -1693,8 +1708,18 @@ extension MessageRepositoryStateOperations on MessageRepository {
     String conversationId,
     MessageStatus status,
   ) async {
-    return (await _getEffectiveMessages(conversationId))
-        .where((message) => message.status == status)
+    final rows = await _effectiveMessageRows(
+      conversationId,
+      status: _messageStatusToTableStatus(status),
+    );
+    final messages = await _mapEffectiveRows(rows, conversationId);
+
+    return messages
+        .where(
+          (message) =>
+              message.status == status &&
+              !message.isAgentTranscriptContextUpdate,
+        )
         .toList();
   }
 

@@ -378,8 +378,7 @@ void main() {
     expect(dataProvider.allowedToolRuns, hasLength(2));
   });
 
-  test('does not retry rate limits inferred from message text', () async {
-    final error = Exception('RateLimitException: retry after 2 seconds');
+  Future<void> expectNoRetry(Object error) async {
     final dataProvider = _FakeAgentConversationDataProvider(
       continueErrors: [error],
     );
@@ -394,6 +393,10 @@ void main() {
     );
 
     expect(dataProvider.continuationContexts, hasLength(1));
+  }
+
+  test('does not retry rate limits inferred from message text', () async {
+    await expectNoRetry(Exception('RateLimitException: retry after 2 seconds'));
   });
 
   test('retries rate limits using known delay', () async {
@@ -445,20 +448,7 @@ void main() {
       'RESOURCE_EXHAUSTED: try again in 1 minute',
       status: .resourceExhausted,
     );
-    final dataProvider = _FakeAgentConversationDataProvider(
-      continueErrors: [error],
-    );
-    final usecase = _buildAgentService(dataProvider);
-
-    await expectLater(
-      () => usecase(
-        conversationId: 'conversation-1',
-        context: const AgentIterationContext(origin: .userMessage),
-      ),
-      throwsA(same(error)),
-    );
-
-    expect(dataProvider.continuationContexts, hasLength(1));
+    await expectNoRetry(error);
   });
 
   test(
@@ -559,21 +549,7 @@ void main() {
   });
 
   test('does not retry a bare HTTP 429 message', () async {
-    final error = Exception('HTTP 429');
-    final dataProvider = _FakeAgentConversationDataProvider(
-      continueErrors: [error],
-    );
-    final usecase = _buildAgentService(dataProvider);
-
-    await expectLater(
-      () => usecase(
-        conversationId: 'conversation-1',
-        context: const AgentIterationContext(origin: .userMessage),
-      ),
-      throwsA(same(error)),
-    );
-
-    expect(dataProvider.continuationContexts, hasLength(1));
+    await expectNoRetry(Exception('HTTP 429'));
   });
 
   test(
@@ -673,17 +649,18 @@ void main() {
 
   test('stops after one consecutive rate-limit retry', () async {
     var currentTime = DateTime(2026);
-    final dataProvider = _FakeAgentConversationDataProvider(
-      continueErrors: [
-        for (var attempt = 0; attempt < 2; attempt++)
-          AgentRateLimitRetryException(
-            providerException: GenkitException(
-              'Provider rate limit.',
-              status: .resourceExhausted,
-            ),
-            retryAfter: const Duration(seconds: 1),
+    final errors = [
+      for (var attempt = 0; attempt < 2; attempt++)
+        AgentRateLimitRetryException(
+          providerException: GenkitException(
+            'Provider rate limit.',
+            status: .resourceExhausted,
           ),
-      ],
+          retryAfter: const Duration(seconds: 1),
+        ),
+    ];
+    final dataProvider = _FakeAgentConversationDataProvider(
+      continueErrors: errors,
     );
     final usecase = _buildAgentService(
       dataProvider,
@@ -701,7 +678,7 @@ void main() {
         conversationId: 'conversation-1',
         context: const AgentIterationContext(origin: .userMessage),
       ),
-      throwsA(isA<Exception>()),
+      throwsA(same(errors.last)),
     );
     expect(dataProvider.continuationContexts, hasLength(2));
   });

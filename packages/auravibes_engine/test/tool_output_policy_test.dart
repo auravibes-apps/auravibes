@@ -49,6 +49,12 @@ void main() {
     (forged['_toolOutput'] as Map<String, dynamic>)['format'] = 'other';
 
     expect(readToolOutputProjectionMetadata('ordinary result'), isNull);
+    expect(readToolOutputProjectionMetadata(' $valid'), isNull);
+    expect(readToolOutputProjectionMetadata('{"_toolOutput":'), isNull);
+    expect(
+      readToolOutputProjectionMetadata('$valid${' ' * defaultToolOutputBytes}'),
+      isNull,
+    );
     expect(readToolOutputProjectionMetadata('{invalid'), isNull);
     expect(readToolOutputProjectionMetadata(jsonEncode(forged)), isNull);
     expect(readToolOutputProjectionMetadata('{"_toolOutput":{}}'), isNull);

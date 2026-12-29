@@ -104,6 +104,36 @@ void main() {
   }
 
   group('MarkdownEditorToolbar', () {
+    testWidgets('checks formatting at cursor boundaries around inline code', (
+      tester,
+    ) async {
+      const text = '**first** `**code**` **last**';
+      final controller = TextEditingController(text: text);
+      final focusNode = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focusNode.dispose);
+      await pumpAndInit(
+        tester,
+        buildSubject(controller: controller, focusNode: focusNode),
+      );
+
+      final bold = toolbarButton(Icons.format_bold);
+      for (final offset in [text.indexOf('last'), text.indexOf('last') + 4]) {
+        controller.selection = .collapsed(offset: offset);
+        await tester.pump();
+        expect(
+          tester.widget<AuraIconButton>(bold).variant,
+          AuraIconButtonVariant.filled,
+        );
+      }
+      controller.selection = .collapsed(offset: text.indexOf('code'));
+      await tester.pump();
+      expect(
+        tester.widget<AuraIconButton>(bold).variant,
+        AuraIconButtonVariant.outlined,
+      );
+    });
+
     testWidgets('wraps overflowing actions in only one horizontal scroll', (
       tester,
     ) async {

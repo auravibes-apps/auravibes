@@ -26,24 +26,29 @@ abstract final class WorkspaceTableValidation {
   static void schema(Map<String, Object?> data) =>
       _SchemaValidation.validate(data);
 
-  static void values(Map<String, Object?> schema, Map<String, Object?> values) {
-    final columns = (schema['columns'] as List<dynamic>)
-        .cast<Map<String, dynamic>>();
-    for (final entry in values.entries) {
-      if (!_entryValid(columns, entry)) throw const FormatException();
-    }
-  }
+  static void values(
+    Map<String, Object?> schema,
+    Map<String, Object?> values,
+  ) => validator(schema)(values);
 
-  static bool _entryValid(
-    List<Map<String, dynamic>> columns,
-    MapEntry<String, Object?> entry,
+  static void Function(Map<String, Object?>) validator(
+    Map<String, Object?> schema,
   ) {
-    final column = columns
-        .where((column) => column['id'] == entry.key)
-        .firstOrNull;
+    final byId = <String, Map<String, dynamic>>{};
+    for (final column
+        in (schema['columns'] as List).cast<Map<String, dynamic>>()) {
+      byId[column['id'] as String] ??= column;
+    }
 
-    return column != null &&
-        (entry.value == null || _valid(column, entry.value));
+    return (values) {
+      for (final entry in values.entries) {
+        final column = byId[entry.key];
+        if (column == null ||
+            (entry.value != null && !_valid(column, entry.value))) {
+          throw const FormatException();
+        }
+      }
+    };
   }
 
   static bool _valid(Map<String, Object?> column, Object? value) =>

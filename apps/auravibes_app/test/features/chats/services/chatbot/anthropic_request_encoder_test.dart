@@ -387,6 +387,26 @@ void main() {
     );
   });
 
+  test('unpositioned updates cannot attach to anonymous messages', () {
+    final missing = AgentTranscriptContextEntry(
+      afterMessageId: null,
+      update: .new(toolsRemoved: ['lookup']),
+    );
+    final history = [
+      ...prefix,
+      Message(
+        role: .model,
+        content: [TextPart(text: 'Reply')],
+      ),
+    ];
+    expect(
+      () =>
+          encoder([initial, missing])
+              .encode('claude-opus-5', .new(messages: history)),
+      throwsA(isA<AnthropicRequestException>()),
+    );
+  });
+
   test('required tool choice requests any tool', () {
     final result = encoder([initial]).encode(
       'claude-opus-5',

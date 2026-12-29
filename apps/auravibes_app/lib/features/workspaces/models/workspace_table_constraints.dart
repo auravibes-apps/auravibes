@@ -1,8 +1,12 @@
+import 'dart:collection';
+
 import 'package:auravibes_app/features/workspaces/models/workspace_column_validation.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_table.dart';
 import 'package:collection/collection.dart';
 
 abstract final class WorkspaceTableConstraints {
+  static const _equality = DeepCollectionEquality.unordered();
+
   static Map<String, Object?> defaults(
     List<WorkspaceColumn> columns,
     Map<String, Object?> values,
@@ -28,10 +32,11 @@ abstract final class WorkspaceTableConstraints {
     List<WorkspaceColumn> columns,
     Iterable<WorkspaceRecord> records,
   ) {
-    final seen = <String, List<Object?>>{};
+    final seen = <String, Set<Object?>>{};
     final unique = columns.where((column) => column.isUnique);
+    final validate = WorkspaceColumnValidation.batchValidator(columns);
     for (final record in records) {
-      WorkspaceColumnValidation.values(columns, record.values);
+      validate(record.values);
       _remember(unique, record.values, seen);
     }
   }
@@ -39,61 +44,76 @@ abstract final class WorkspaceTableConstraints {
   static List<WorkspaceRecord> violations(
     List<WorkspaceColumn> columns,
     List<WorkspaceRecord> records,
-  ) => records.where((record) => _violates(columns, records, record)).toList();
+  ) {
+    final invalid = <WorkspaceRecord>{
+      for (final record in records)
+        if (!WorkspaceColumnValidation.accepts(columns, record.values)) record,
+    };
+    for (final column in columns) {
+      if (!column.isUnique) continue;
+      _markDuplicates(column, records, invalid);
+    }
 
-  static bool _same(WorkspaceColumn column, Object? left, Object? right) =>
-      const DeepCollectionEquality.unordered().equals(
-        _comparison(column, left),
-        _comparison(column, right),
-      );
+    return records.where(invalid.contains).toList();
+  }
+
+  static Set<Object?> _valueSet() =>
+      HashSet<Object?>(equals: _equality.equals, hashCode: _equality.hash);
+
   static void _remember(
     Iterable<WorkspaceColumn> columns,
     Map<String, Object?> record,
-    Map<String, List<Object?>> seen,
+    Map<String, Set<Object?>> seen,
   ) {
     for (final column in columns) {
-      if (record[column.id] == null) continue;
-      final values = seen.putIfAbsent(column.id, () => []);
       final value = record[column.id];
-      if (values.any((existing) => _same(column, existing, value))) {
+      if (value == null) continue;
+      final values = seen.putIfAbsent(column.id, _valueSet);
+      if (!values.add(_comparison(column, value))) {
         throw const WorkspaceTableException();
       }
-      values.add(value);
     }
   }
 
-  static bool _violates(
-    List<WorkspaceColumn> columns,
+  static Map<Object?, String?> _ownerMap() => HashMap<Object?, String?>(
+    equals: _equality.equals,
+    hashCode: _equality.hash,
+  );
+
+  static Map<Object?, String?> _owners(
+    WorkspaceColumn column,
     List<WorkspaceRecord> records,
-    WorkspaceRecord record,
   ) {
-    if (!WorkspaceColumnValidation.accepts(columns, record.values)) return true;
-    for (final column in columns) {
-      if (column.isUnique && _duplicate(column, record, records)) {
-        return true;
+    final owners = _ownerMap();
+    for (final record in records) {
+      final value = record.values[column.id];
+      if (value == null) continue;
+      final key = _comparison(column, value);
+      // Null marks a value shared by distinct record IDs.
+      if (owners.putIfAbsent(key, () => record.id) != record.id) {
+        owners[key] = null;
       }
     }
 
-    return false;
+    return owners;
   }
 
-  static bool _duplicate(
+  static void _markDuplicates(
     WorkspaceColumn column,
-    WorkspaceRecord record,
     List<WorkspaceRecord> records,
+    Set<WorkspaceRecord> invalid,
   ) {
-    final id = column.id;
-    if (record.values[id] == null) return false;
-
-    return records.any(
-      (other) =>
-          other.id != record.id &&
-          _same(column, record.values[id], other.values[id]),
-    );
+    final owners = _owners(column, records);
+    for (final record in records) {
+      final value = record.values[column.id];
+      if (value != null && owners[_comparison(column, value)] == null) {
+        final _ = invalid.add(record);
+      }
+    }
   }
 }
 
-Object? _comparison(WorkspaceColumn column, Object? value) {
+Object? _comparison(WorkspaceColumn column, Object value) {
   if (column.type == .timestamp && value is String) {
     return DateTime.tryParse(value)?.toUtc().microsecondsSinceEpoch;
   }
@@ -101,7 +121,7 @@ Object? _comparison(WorkspaceColumn column, Object? value) {
   return _canonical(value);
 }
 
-Object? _canonical(Object? value) {
+Object _canonical(Object value) {
   if (value is Map &&
       value['amount'] is String &&
       value['currency'] is String) {

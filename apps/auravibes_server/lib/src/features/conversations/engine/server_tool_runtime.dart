@@ -1424,7 +1424,7 @@ class ServerToolRuntime({
           session,
           conversation: conversation,
           clientMessageId: 'background_work:${work.stableId}',
-          content: _backgroundWorkFollowupPrompt(
+          content: backgroundWorkFollowupPrompt(
             workId: work.stableId,
             status: workStatus,
             preview: projection?.persistedText,
@@ -2325,7 +2325,7 @@ class ServerToolRuntime({
   String _boundedRawJson(String value) => value;
 }
 
-String _backgroundWorkFollowupPrompt({
+String backgroundWorkFollowupPrompt({
   required String workId,
   required String status,
   required String? preview,
@@ -2360,7 +2360,10 @@ String _backgroundWorkFollowupPrompt({
 }
 
 String _truncateUtf8(String value, int maxBytes) {
-  final bytes = utf8.encode(value);
+  // Each UTF-16 code unit needs at least one byte. Include one extra
+  // unit to detect overflow and complete any pair crossing the cutoff.
+  final limit = value.length > maxBytes ? maxBytes + 1 : value.length;
+  final bytes = utf8.encoder.convert(value, 0, limit);
   if (bytes.length <= maxBytes) return value;
   var end = maxBytes;
   while (end > 0 && (bytes[end] & 0xc0) == 0x80) {

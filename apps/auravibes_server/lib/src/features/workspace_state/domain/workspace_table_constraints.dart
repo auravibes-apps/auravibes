@@ -18,11 +18,13 @@ abstract final class WorkspaceTableConstraints {
     Iterable<Map<String, Object?>> records,
   ) {
     final seen = <String, Set<String>>{};
-    final columns = (schema['columns'] as List).cast<Map>().where(
-      (column) => column['unique'] == true,
-    );
+    final validate = WorkspaceTableValidation.validator(schema);
+    final columns = (schema['columns'] as List)
+        .cast<Map>()
+        .where((column) => column['unique'] == true)
+        .toList();
     for (final values in records) {
-      WorkspaceTableValidation.values(schema, values);
+      validate(values);
       _remember(columns, values, seen);
     }
   }

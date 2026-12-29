@@ -10,6 +10,37 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('unique preview respects record IDs and preserves input order', () {
+    const columns = [WorkspaceColumn(id: 'x', name: 'X', isUnique: true)];
+    WorkspaceRecord row(String id, String value) => WorkspaceRecord(
+      id: id,
+      tableId: 't',
+      values: {'x': value},
+      revision: 1,
+    );
+
+    final first = row('a', 'same');
+    final copy = row('a', 'same');
+    final other = row('b', 'same');
+    expect(
+      WorkspaceTableConstraints.violations(columns, [first, copy]),
+      isEmpty,
+    );
+    expect(
+      WorkspaceTableConstraints.violations(columns, [
+        first,
+        row('c', 'different'),
+        copy,
+        other,
+      ]),
+      [first, copy, other],
+    );
+    expect(
+      () => WorkspaceTableConstraints.records(columns, [first, copy]),
+      throwsA(isA<WorkspaceTableException>()),
+    );
+  });
+
   test(
     'legacy required columns allow empty and multiple null unique values',
     () {
@@ -258,4 +289,21 @@ void main() {
       expect(await tables.records(table.id), hasLength(4));
     },
   );
+
+  test('wide batches reject unknown keys and invalid later rows', () {
+    final columns = List.generate(
+      100,
+      (index) => WorkspaceColumn(id: 'c$index', name: 'Column $index'),
+    );
+    final validate = WorkspaceColumnValidation.batchValidator(columns);
+    validate(const {'c99': 'valid', 'c0': null});
+    expect(
+      () => validate(const {'c100': null}),
+      throwsA(isA<WorkspaceTableException>()),
+    );
+    expect(
+      () => validate(const {'c99': 42}),
+      throwsA(isA<WorkspaceTableException>()),
+    );
+  });
 }

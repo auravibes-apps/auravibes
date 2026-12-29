@@ -2,6 +2,7 @@ import 'package:anthropic_sdk_dart/anthropic_sdk_dart.dart' as sdk;
 import 'package:auravibes_app/features/chats/services/chatbot/anthropic_message_codec.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/anthropic_request_exception.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
+import 'package:collection/collection.dart';
 import 'package:genkit/genkit.dart';
 
 export 'anthropic_request_exception.dart';
@@ -20,8 +21,7 @@ typedef _WireMessages = ({
   List<String> leading,
 });
 typedef _UpdatesAfterMessageRequest = ({
-  List<Message> history,
-  int index,
+  Map<String?, List<AgentTranscriptContextEntry>> updates,
   List<Message> messages,
   Map<String, ToolSpec> seen,
   Set<AgentTranscriptContextEntry> applied,
@@ -231,22 +231,32 @@ extension _AnthropicTranscriptHistory on AnthropicRequestEncoder {
     List<Message> messages,
     Map<String, ToolSpec> seen,
   ) {
-    final applied = <AgentTranscriptContextEntry>{};
+    final request = (
+      updates: _updatesByPosition(),
+      messages: messages,
+      seen: seen,
+      applied: <AgentTranscriptContextEntry>{},
+    );
     for (var index = 0; index < history.length; index++) {
       messages.add(history[index]);
-      _appendUpdatesAfterMessage((
-        history: history,
-        index: index,
-        messages: messages,
-        seen: seen,
-        applied: applied,
-      ));
+      _appendUpdatesAfterMessage(request, _position(history, index));
     }
-    _checkPositionCount(applied.length);
+    _checkPositionCount(request.applied.length);
   }
 
-  void _appendUpdatesAfterMessage(_UpdatesAfterMessageRequest request) {
-    for (final entry in _entriesAfterMessage(request.history, request.index)) {
+  Map<String?, List<AgentTranscriptContextEntry>> _updatesByPosition() =>
+      entries
+          .skip(1)
+          .where((entry) => entry.afterMessageId != null)
+          .groupListsBy((entry) => entry.afterMessageId);
+
+  void _appendUpdatesAfterMessage(
+    _UpdatesAfterMessageRequest request,
+    String? id,
+  ) {
+    final updates = request.updates[id];
+    if (updates == null) return;
+    for (final entry in updates) {
       _AnthropicUpdateProjection(this)
           ._appendEntryUpdates(entry, request.messages, request.seen);
       final _ = request.applied.add(entry);
@@ -259,18 +269,15 @@ extension _AnthropicTranscriptHistory on AnthropicRequestEncoder {
     }
   }
 
-  Iterable<AgentTranscriptContextEntry> _entriesAfterMessage(
-    List<Message> history,
-    int index,
-  ) {
+  String? _position(List<Message> history, int index) {
     final id = history[index].metadata?['transcriptMessageId'];
-    if (id == null) return const [];
+    if (id is! String) return null;
     if (index + 1 < history.length &&
         history[index + 1].metadata?['transcriptMessageId'] == id) {
-      return const [];
+      return null;
     }
 
-    return entries.skip(1).where((entry) => entry.afterMessageId == id);
+    return id;
   }
 }
 

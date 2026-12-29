@@ -1401,13 +1401,11 @@ _ToolbarActionState _inlineFormattingState(
   _ToolbarActionKind action,
   TextEditingValue value,
 ) {
-  final markers = _inlineFormattingMarkers(action);
-  if (markers.isEmpty) return .inactive;
-
   final selection = _validFormattingSelection(value);
-  final spans = _formattingSpansOutsideCode(action, value.text, markers);
+  final bounds = _selectionBounds(selection, value.text);
+  final spans = _formattingSpansOutsideCode(action, value.text, bounds);
 
-  return _formattingStateForSelection(selection, value.text, spans);
+  return _formattingStateForSelection(selection, bounds, spans);
 }
 
 List<String> _inlineFormattingMarkers(_ToolbarActionKind action) =>
@@ -1426,17 +1424,26 @@ TextSelection _validFormattingSelection(TextEditingValue value) =>
 List<_InlineFormattingSpan> _formattingSpansOutsideCode(
   _ToolbarActionKind action,
   String text,
-  List<String> markers,
+  _SelectionBounds bounds,
 ) {
-  final spans = [
-    for (final marker in markers) ..._inlineFormattingSpans(text, marker),
-  ];
+  final spans = _selectedSpans(text, _inlineFormattingMarkers(action), bounds);
+  if (spans.isEmpty) return const [];
   final codeRanges = _codeContentRanges(action, text);
 
   return spans
       .where((span) => !_spanIsInsideCodeRange(span, codeRanges))
       .toList();
 }
+
+List<_InlineFormattingSpan> _selectedSpans(
+  String text,
+  List<String> markers,
+  _SelectionBounds bounds,
+) => [
+  for (final marker in markers)
+    for (final span in _inlineFormattingSpans(text, marker))
+      if (span.start <= bounds.end && span.end >= bounds.start) span,
+];
 
 List<_CodeContentRange> _codeContentRanges(
   _ToolbarActionKind action,
@@ -1457,10 +1464,9 @@ bool _spanIsInsideCodeRange(
 
 _ToolbarActionState _formattingStateForSelection(
   TextSelection selection,
-  String text,
+  _SelectionBounds bounds,
   List<_InlineFormattingSpan> spans,
 ) {
-  final bounds = _selectionBounds(selection, text);
   if (selection.isCollapsed) {
     return _isCursorInsideFormattingContent(bounds.start, spans)
         ? .active

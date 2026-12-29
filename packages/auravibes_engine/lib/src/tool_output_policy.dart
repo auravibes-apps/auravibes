@@ -145,6 +145,11 @@ String _projectToolOutputText(String source, int originalBytes, int? maxBytes) {
 
 ({AgentToolOutputProjection projection, String content, int limitBytes})?
 _readExistingProjection(String source) {
+  // Accepted projections must match the canonical JSON encoding below.
+  if (source.length > defaultToolOutputBytes ||
+      !source.startsWith('{"_toolOutput":')) {
+    return null;
+  }
   Object? decoded;
   try {
     decoded = jsonDecode(source);
