@@ -36,7 +36,7 @@ void main() {
       for (final content in ['pending', 'committed']) {
         final _ = await database.messageDao.patchMessage(
           'message-0',
-          MessagesCompanion(content: Value(content)),
+          .new(content: .new(content)),
         );
       }
     });
@@ -88,11 +88,11 @@ void main() {
     expect(rows.current.single.attachments, isEmpty);
     final changed = await database.conversationDao.patchConversation(
       'resume-1',
-      const ConversationsCompanion(title: Value('updated')),
+      const ConversationsCompanion(title: .new('updated')),
     );
     expect(changed, isTrue);
     expect(await rows.moveNext(), isTrue);
-    await rows.cancel();
+    final _ = await rows.cancel();
     final next = await repository.watchMessagesByConversation('resume-1').first;
     expect(next.single.attachments, isEmpty);
   });
