@@ -430,6 +430,16 @@ void main() {
     expect(find.text('Native Helper'), findsOneWidget);
     expect(find.text('Write Summary'), findsNothing);
 
+    await tester.enterText(search, 'um');
+    final _ = await tester.pump();
+    expect(find.text('Write Summary'), findsOneWidget);
+    expect(find.text('Native Helper'), findsNothing);
+
+    await tester.enterText(search, 'summr');
+    final _ = await tester.pump();
+    expect(find.text('Write Summary'), findsOneWidget);
+    expect(find.text('Native Helper'), findsNothing);
+
     await tester.enterText(search, 'summry');
     final _ = await tester.pump();
     expect(find.text('Write Summary'), findsOneWidget);
