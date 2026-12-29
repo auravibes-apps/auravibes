@@ -261,29 +261,36 @@ extension ConversationDaoReadOperations on ConversationDao {
   ) {
     return _orderedConversations(
       (tbl) =>
-          _workspaceAndArchivePredicate(
-            tbl,
-            workspaceId,
-            options.archivedOnly,
-          ) &
+          tbl.workspaceId.equals(workspaceId) &
+          tbl.parentConversationId.isNull() &
+          _archivePredicate(tbl.id, workspaceId, options) &
           _conversationSearchPredicate(tbl, options.search),
     );
   }
 
-  Expression<bool> _workspaceAndArchivePredicate(
-    $ConversationsTable table,
+  bool _isFirstUnfilteredPage(ConversationListQueryOptions options) =>
+      options.limit != null &&
+      options.offset == 0 &&
+      options.search.trim().isEmpty;
+
+  Expression<bool> _archivePredicate(
+    Expression<String> id,
     String workspaceId,
-    bool archivedOnly,
+    ConversationListQueryOptions options,
   ) {
     final archivedIds = selectOnly(conversationArchiveStates)
       ..addColumns([conversationArchiveStates.conversationId])
       ..where(conversationArchiveStates.workspaceId.equals(workspaceId));
 
-    return table.workspaceId.equals(workspaceId) &
-        table.parentConversationId.isNull() &
-        (archivedOnly
-            ? table.id.isInQuery(archivedIds)
-            : table.id.isNotInQuery(archivedIds));
+    if (options.archivedOnly) return id.isInQuery(archivedIds);
+    if (!_isFirstUnfilteredPage(options)) {
+      return id.isNotInQuery(archivedIds);
+    }
+
+    // Probe the archive key only until the requested page is full.
+    archivedIds.where(conversationArchiveStates.conversationId.equalsExp(id));
+
+    return notExistsQuery(archivedIds);
   }
 
   SimpleSelectStatement<$ConversationsTable, ConversationsTable>

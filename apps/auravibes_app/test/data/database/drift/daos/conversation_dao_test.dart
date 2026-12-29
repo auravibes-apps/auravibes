@@ -488,6 +488,18 @@ void main() {
           );
         }
 
+        await fixture.database.conversationArchiveStateDao.setArchived(
+          workspaceId: otherWorkspace.id,
+          conversationId: active.id,
+          isArchived: true,
+        );
+        final activePage = await fixture.database.conversationDao
+            .watchConversationsByWorkspace(
+              workspace.id,
+              options: (search: '', archivedOnly: false, limit: 1, offset: 0),
+            )
+            .first;
+        expect(activePage.single.id, active.id);
         final activeConversations = await fixture.database.conversationDao
             .watchConversationsByWorkspace(workspace.id)
             .first;
