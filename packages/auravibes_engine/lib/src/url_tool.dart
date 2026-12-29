@@ -155,17 +155,38 @@ bool _sensitiveHeader(String name) {
 }
 
 String _truncate(String text, {required int maxBytes, required int maxLines}) {
-  final bytes = utf8.encode(text);
-  final lines = const LineSplitter().convert(text).length;
-  if (bytes.length <= maxBytes && lines <= maxLines) return text;
-  final lineText = text
-      .split('\n')
-      .take(maxLines > 0 ? maxLines - 1 : 0)
-      .join('\n');
+  final byteLength = _byteLength(text);
+  if (byteLength <= maxBytes &&
+      const LineSplitter().convert(text).length <= maxLines) {
+    return text;
+  }
+
+  final lineText = _linePrefix(text, maxLines - 1);
   final capped = _utf8Prefix(lineText, (maxBytes - 55).clamp(0, maxBytes));
-  final omitted = bytes.length - utf8.encode(capped).length;
+  final omitted = byteLength - utf8.encode(capped).length;
   final result = '$capped\n... [truncated: $omitted bytes omitted]';
   return _utf8Prefix(result, maxBytes);
+}
+
+int _byteLength(String text) {
+  for (var i = 0; i < text.length; i++) {
+    if (text.codeUnitAt(i) > 0x7f) return utf8.encode(text).length;
+  }
+
+  return text.length;
+}
+
+String _linePrefix(String text, int lines) {
+  if (lines <= 0) return '';
+
+  var start = 0;
+  for (var line = 0; line < lines; line++) {
+    final end = text.indexOf('\n', start);
+    if (end == -1) return text;
+    start = end + 1;
+  }
+
+  return text.substring(0, start - 1);
 }
 
 String _utf8Prefix(String value, int maxBytes) {

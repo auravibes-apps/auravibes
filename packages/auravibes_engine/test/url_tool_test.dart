@@ -4,6 +4,29 @@ import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('counts omitted UTF-8 bytes after the last retained URL line', () {
+    const retainedLines = 1992;
+    final prefix = List.filled(retainedLines, '猫\r').join('\n');
+    final tail = '\n${'123456789\n' * 6000}🌟';
+    final output = formatUrlToolResponse(
+      .new(
+        statusCode: 200,
+        body: '$prefix$tail',
+        headers: const {
+          'Content-Type': ['text/plain'],
+        },
+        elapsed: Duration.zero,
+      ),
+      requestedFormat: .text,
+    );
+
+    final omitted = utf8.encode(tail).length;
+    expect(
+      output,
+      endsWith('$prefix\n... [truncated: $omitted bytes omitted]'),
+    );
+  });
+
   test('parses only safe URL tool requests', () {
     final request = parseUrlToolInput(
       '{"url":"https://example.com","method":"HEAD","headers":{"X-Test":"1"}}',
