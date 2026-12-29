@@ -14,6 +14,7 @@ import 'package:auravibes_app/domain/entities/model_connection_entity.dart';
 import 'package:auravibes_app/domain/entities/model_providers_type.dart';
 import 'package:auravibes_app/domain/entities/tool_permission_mode.dart';
 import 'package:auravibes_app/domain/entities/workspace_model_selection_entity.dart';
+import 'package:auravibes_app/features/agents/providers/agent_list_notifier.dart';
 import 'package:auravibes_app/features/agents/screens/agent_detail_screen.dart';
 import 'package:auravibes_app/features/agents/screens/agents_screen.dart';
 import 'package:auravibes_app/features/chats/models/chat_draft.dart';
@@ -57,6 +58,7 @@ import 'package:auravibes_app/features/service_connections/models/cloud_service_
 import 'package:auravibes_app/features/service_connections/models/connector_connection_candidate.dart';
 import 'package:auravibes_app/features/service_connections/models/mcp_connection_test_status.dart';
 import 'package:auravibes_app/features/service_connections/models/service_connection_list_item.dart';
+import 'package:auravibes_app/features/service_connections/notifiers/connections_list_view_notifier.dart';
 import 'package:auravibes_app/features/service_connections/providers/service_connection_operations_provider.dart';
 import 'package:auravibes_app/features/service_connections/providers/service_connections_provider.dart';
 import 'package:auravibes_app/features/service_connections/screens/service_connection_create_screen.dart';
@@ -66,6 +68,7 @@ import 'package:auravibes_app/features/service_connections/usecases/test_mcp_con
 import 'package:auravibes_app/features/settings/screens/settings_screen.dart';
 import 'package:auravibes_app/features/settings/screens/workspace_settings_screen.dart';
 import 'package:auravibes_app/features/skills/models/skill_detail.dart';
+import 'package:auravibes_app/features/skills/notifiers/skills_list_view_notifier.dart';
 import 'package:auravibes_app/features/skills/providers/skill_detail_provider.dart';
 import 'package:auravibes_app/features/skills/providers/skill_resources_provider.dart';
 import 'package:auravibes_app/features/skills/providers/workspace_skills_provider.dart';
@@ -74,6 +77,7 @@ import 'package:auravibes_app/features/skills/screens/skill_resource_edit_screen
 import 'package:auravibes_app/features/skills/screens/skills_screen.dart';
 import 'package:auravibes_app/features/tools/models/tools_group_with_tools.dart';
 import 'package:auravibes_app/features/tools/notifiers/grouped_tools_notifier.dart';
+import 'package:auravibes_app/features/tools/notifiers/tools_list_view_notifier.dart';
 import 'package:auravibes_app/features/tools/providers/workspace_tools_notifier.dart';
 import 'package:auravibes_app/features/tools/screens/tools_screen.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_ref.dart';
@@ -93,6 +97,7 @@ import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
 import 'package:auravibes_app/services/openai_siwc_service.dart';
 import 'package:auravibes_app/widgets/app_screen.dart';
 import 'package:auravibes_app/widgets/app_with_responsive_drawer.dart';
+import 'package:auravibes_app/widgets/responsive_shell_layout.dart';
 import 'package:auravibes_app/widgets/responsive_sliding_drawer_controller.dart';
 import 'package:auravibes_app/widgets/route_recovery_view.dart';
 import 'package:auravibes_app/widgets/setup_page_frame.dart';
@@ -120,6 +125,105 @@ void main() {
   _registerIntroJourneyCaptures();
   tearDownAll(UxValidationFixture.closeDatabase);
   setUpAll(loadUxCaptureFonts);
+
+  for (final entry in const {
+    'ToolsRoute': 'sort=enabled',
+    'SkillsRoute': 'source=app&enabled=false&sort=enabled',
+    'AgentsRoute': 'agentType=chatSelector&status=enabled',
+    'ServiceConnectionsRoute': 'health=failed&kind=mcpServers&oauth=true',
+  }.entries) {
+    testWidgets('restore list choices ${entry.key}', (tester) async {
+      final fixture = await UxValidationFixture.create();
+      final id = fixture.workspaceId;
+      final scenario = _scenario(entry.key, fixture);
+      final router = await fixture.pump(
+        tester,
+        '${scenario.location}?${entry.value}',
+        size: const Size(1280, 800),
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(scenario.screen)),
+        listen: false,
+      );
+      switch (entry.key) {
+        case 'SkillsRoute':
+          final provider = skillsListViewProvider(id);
+          final state = container.read(provider);
+          expect(state.sourceFilter?.name, 'app');
+          expect(state.enabledFilter, isFalse);
+          expect(state.sort.name, 'enabled');
+          container.read(provider.notifier)
+            ..setSearchQuery('private')
+            ..clearFilters();
+        case 'ToolsRoute':
+          final provider = toolsListViewProvider(id);
+          expect(container.read(provider).sort.name, 'enabled');
+          container.read(provider.notifier).setSort(.name);
+        case 'AgentsRoute':
+          final provider = agentListProvider(id);
+          final state = container.read(provider).requireValue;
+          expect(state.type?.name, 'chatSelector');
+          expect(state.status?.name, 'enabled');
+          container.read(provider.notifier).setFilters(null, null);
+        case 'ServiceConnectionsRoute':
+          final provider = connectionsListViewProvider(id, .overview);
+          final state = container.read(provider);
+          expect(state.filter.name, 'failed');
+          expect(state.kind.name, 'mcpServers');
+          expect(state.oauthOnly, isTrue);
+          container.read(provider.notifier).clearFilters();
+      }
+      await fixture.settle(tester);
+      expect(router.state.uri.queryParameters, isEmpty);
+      expect(router.state.uri.path, Uri.parse(scenario.location).path);
+      if (entry.key == 'SkillsRoute') {
+        container.read(skillsListViewProvider(id).notifier).setSort(.enabled);
+        await fixture.settle(tester);
+        expect(router.routeInformationProvider.value.uri.queryParameters, {
+          'sort': 'enabled',
+        });
+      }
+      expect(tester.takeException(), isNull);
+      await fixture.close(tester);
+    });
+  }
+  testWidgets('Tools sort survives a visit to Skills without leaking', (
+    tester,
+  ) async {
+    final fixture = await UxValidationFixture.create();
+    final tools = _scenario('ToolsRoute', fixture);
+    final skills = _scenario('SkillsRoute', fixture);
+    final router = await fixture.pump(
+      tester,
+      tools.location,
+      size: const Size(1280, 800),
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(tools.screen)),
+      listen: false,
+    );
+    final provider = toolsListViewProvider(fixture.workspaceId);
+    container.read(provider.notifier).setSort(.enabled);
+    await fixture.settle(tester);
+    final sorted = router.routeInformationProvider.value.uri;
+    expect(sorted.queryParameters, {'sort': 'enabled'});
+
+    router.go(skills.location);
+    await fixture.settle(tester);
+    expect(find.byType(skills.screen), findsOneWidget);
+    expect(
+      router.routeInformationProvider.value.uri,
+      Uri.parse(skills.location),
+    );
+
+    router.go(tools.location);
+    await fixture.settle(tester);
+    expect(find.byType(tools.screen), findsOneWidget);
+    expect(container.read(provider).sort.name, 'enabled');
+    expect(router.routeInformationProvider.value.uri, sorted);
+    await fixture.close(tester);
+  });
+
   testWidgets('capture sidecars record and clear view insets', (tester) async {
     final directory = await tester.runAsync(
       () => Directory.systemTemp.createTemp('ux-capture-metrics-'),
@@ -1809,6 +1913,13 @@ void main() {
   );
 
   for (final viewport in const [
+    if (String.fromEnvironment('UX_CAPTURE_DIR') != '') ...[
+      (name: 'audit390', size: Size(390, 844)),
+      (name: 'audit768', size: Size(768, 800)),
+      (name: 'audit1024', size: Size(1024, 800)),
+      (name: 'audit1280', size: Size(1280, 800)),
+      (name: 'audit1440', size: Size(1440, 800)),
+    ],
     (name: 'duo_closed', size: Size(466, 678)),
     (name: 'duo_open_content', size: Size(671, 669)),
     (name: 'duo_open', size: Size(951, 669)),
@@ -1873,25 +1984,31 @@ void main() {
           );
           expect(find.byType(scenario.screen), findsOneWidget);
           expect(tester.takeException(), isNull);
+          if (name == 'CloudTools' || name == 'LocalEmptyTools') {
+            expect(
+              find.byKey(const ValueKey('tools-select-all')),
+              findsNothing,
+            );
+          }
           if (name == 'CloudTools') {
-            if (viewport.name != 'duo_open') {
+            if (!ResponsiveShellLayout.isCompactDesktop(viewport.size.width)) {
               expect(find.text('Design studio / Cloud'), findsOneWidget);
             }
-            expect(find.textContaining('Tap the + button'), findsNothing);
+            expect(find.text('Select + to add a tool.'), findsNothing);
             expect(find.byIcon(Icons.add), findsNothing);
             expect(
               find.textContaining(
-                'Built-in tools can only be added in local workspaces.',
+                'Built-in tools are only available in local workspaces.',
               ),
               findsOneWidget,
             );
             expect(
-              find.textContaining('connect a service to add its tools.'),
+              find.textContaining('Connect a service to add its tools.'),
               findsOneWidget,
             );
           }
           if (name == 'LocalEmptyTools') {
-            expect(find.textContaining('Tap the + button'), findsOneWidget);
+            expect(find.text('Select + to add a tool.'), findsOneWidget);
             expect(find.byIcon(Icons.add), findsOneWidget);
           }
           if (name == 'AgentsRoute' || name == 'DarkAgents') {

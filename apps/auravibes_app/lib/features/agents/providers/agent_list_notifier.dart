@@ -42,33 +42,19 @@ class AgentListNotifier extends _$AgentListNotifier {
     _searchTimer = .new(_searchDelay, () => unawaited(_replaceAgents(this)));
   }
 
-  void setType(AgentListType? type) {
-    final current = _current;
-    if (current == null || current.type == type) return;
-    _searchTimer?.cancel();
-    _generation++;
-    state = AsyncData(current.copyWith(type: type, refreshFailed: false));
-    unawaited(_replaceAgents(this));
-  }
+  void setType(AgentListType? type) => setFilters(type, _current?.status);
 
-  void setStatus(AgentListStatus? status) {
-    final current = _current;
-    if (current == null || current.status == status) return;
-    _searchTimer?.cancel();
-    _generation++;
-    state = AsyncData(current.copyWith(status: status, refreshFailed: false));
-    unawaited(_replaceAgents(this));
-  }
+  void setStatus(AgentListStatus? status) => setFilters(_current?.type, status);
 
-  void clearFilters() {
+  void setFilters(AgentListType? type, AgentListStatus? status) {
     final current = _current;
-    if (current == null || (current.type == null && current.status == null)) {
+    if (current == null || (current.type == type && current.status == status)) {
       return;
     }
     _searchTimer?.cancel();
     _generation++;
     state = AsyncData(
-      current.copyWith(type: null, status: null, refreshFailed: false),
+      current.copyWith(type: type, status: status, refreshFailed: false),
     );
     unawaited(_replaceAgents(this));
   }

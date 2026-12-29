@@ -288,6 +288,11 @@ class const _ServiceConnectionsView({
   String get _selectedLocation =>
       FeatureDestinations.connectionLocation(workspaceId, view);
 
+  bool get _hasVisibleConnections =>
+      _connectionsValue(connectionsAsync)
+          ?.any((connection) => _matchesView(connection, view)) ??
+      false;
+
   @override
   Widget build(BuildContext context) {
     return AppScreen(
@@ -302,7 +307,7 @@ class const _ServiceConnectionsView({
         ),
       ),
       appBar: _ServiceConnectionsAppBar(
-        onAddConnection: onAddConnection,
+        onAddConnection: _hasVisibleConnections ? onAddConnection : null,
         workspaceId: workspaceId,
         view: view,
         destinations: _destinations,
@@ -555,7 +560,8 @@ class const _ConnectionsAppBarActions({
       _SyncModelCatalogButton(workspaceId: workspaceId),
       if (AppEnvConfig.cloudEnabled && view != .services)
         _BrowseMcpCatalogButton(workspaceId: workspaceId),
-      _ConnectionsAddButton(onPressed: onAddConnection, isCompact: isCompact),
+      if (onAddConnection case final add?)
+        _ConnectionsAddButton(onPressed: add, isCompact: isCompact),
     ],
     spacing: .none,
     mainAxisSize: .min,
@@ -621,7 +627,7 @@ class const _ModelCatalogSyncIconButton({
 }
 
 class const _ConnectionsAddButton({
-  required final VoidCallback? onPressed,
+  required final VoidCallback onPressed,
   required final bool isCompact,
 }) extends StatelessWidget {
   @override
@@ -631,25 +637,17 @@ class const _ConnectionsAddButton({
       return AuraIconButton(
         icon: Icons.add,
         onPressed: onPressed,
-        disabled: onPressed == null,
         identifier: 'service_connections_add',
         tooltip: label,
       );
     }
 
     return AuraButton(
-      onPressed: _handlePressed,
+      onPressed: onPressed,
       child: const TextLocale(LocaleKeys.service_connections_add),
-      disabled: onPressed == null,
       identifier: 'service_connections_add',
       semanticLabel: label,
     );
-  }
-
-  void _handlePressed() {
-    final callback = onPressed;
-    if (callback == null) return;
-    callback();
   }
 }
 

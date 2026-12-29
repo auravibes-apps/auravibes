@@ -34,7 +34,6 @@ import 'package:material_ui/material_ui.dart';
 
 const _skillScreenIconSize = 48.0;
 const _skillScreenListPadding = 8.0;
-const _skillScreenRunSpacing = 4.0;
 const _skillScreenSpacing = 8.0;
 const _skillDescriptionMaxLines = 2;
 const _searchEmptyTokenLength = 0;
@@ -1252,18 +1251,19 @@ class const _SkillsSortSelector({
 
 class const _SkillsSelectAllButton({required final _SkillsViewState state})
     extends StatelessWidget {
+  String get _labelKey => state.data.selection.allVisibleSelected
+      ? LocaleKeys.common_deselect_all
+      : LocaleKeys.common_select_all;
+
   @override
   Widget build(BuildContext context) {
     final selection = state.data.selection;
 
     return AuraButton(
       onPressed: state.actions.bulk.onSelectAll,
-      child: TextLocale(
-        selection.allVisibleSelected
-            ? LocaleKeys.common_deselect_all
-            : LocaleKeys.common_select_all,
-      ),
+      child: TextLocale(_labelKey),
       key: const ValueKey('skills-select-all'),
+      variant: .outlined,
       size: .small,
       disabled: selection.selectableCount == 0 || selection.isDeleting,
     );
@@ -1766,7 +1766,6 @@ class const _SkillTileRow({
         isDeleting: isDeleting,
         onChanged: onSelectionChanged,
       ),
-      AuraIcon(_skillIcon(skill)),
       Expanded(
         child: _SkillTileInfo(workspaceId: workspaceId, skill: skill),
       ),
@@ -1812,11 +1811,6 @@ String _skillSelectionLabel(
             : LocaleKeys.skills_screen_select_skill)
         .tr(args: [_localizedSkillTitle(context, skill)]);
 
-IconData _skillIcon(WorkspaceSkill skill) => switch (skill.source) {
-  .user => Icons.psychology_alt_outlined,
-  .app => Icons.auto_awesome_outlined,
-};
-
 class const _SkillTileInfo({
   required final String workspaceId,
   required final WorkspaceSkill skill,
@@ -1828,12 +1822,7 @@ class const _SkillTileInfo({
         _SkillTileTitle(skill: skill),
         if (_description(context) case final description?)
           _SkillTileDescription(description: description),
-        _SkillTileTags(skill: skill),
-        TextLocale(
-          skill.isEnabled
-              ? LocaleKeys.authoring_enabled
-              : LocaleKeys.authoring_disabled,
-        ),
+        _SkillTileMetadata(skill: skill),
         SkillAccessStatusView(workspaceId: workspaceId, skillId: skill.id),
       ],
       spacing: .xs,
@@ -1883,17 +1872,25 @@ class const _SkillTileDescription({required final String description})
   }
 }
 
-class const _SkillTileTags({required final WorkspaceSkill skill})
+class const _SkillTileMetadata({required final WorkspaceSkill skill})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: _skillScreenSpacing,
-      runSpacing: _skillScreenRunSpacing,
+    return AuraWrap(
       children: [
-        _SkillChip(label: _skillSourceLabel(context, skill.source)),
-        _SkillChip(label: _skillKindLabel(context, skill.kind)),
-        _SkillChip(label: skill.slug),
+        AuraText(
+          child: Text(_skillSourceLabel(context, skill.source)),
+          style: .bodySmall,
+        ),
+        AuraText(
+          child: Text(_skillKindLabel(context, skill.kind)),
+          style: .bodySmall,
+        ),
+        if (!skill.isEnabled)
+          const AuraText(
+            child: TextLocale(LocaleKeys.authoring_disabled),
+            style: .bodySmall,
+          ),
       ],
     );
   }
@@ -1964,17 +1961,6 @@ class const _SkillTileMenu({
       variant: .error,
     ),
   ];
-}
-
-class const _SkillChip({required final String label}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return AuraBadge(
-      child: AuraText(child: Text(label), style: .caption),
-      variant: .outlined,
-      size: .small,
-    );
-  }
 }
 
 class _DeleteSkillDialog extends StatelessWidget {

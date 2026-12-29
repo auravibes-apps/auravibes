@@ -454,13 +454,17 @@ void main() {
   });
 
   testWidgets('aligns disabled select-all with the sort field', (tester) async {
-    final groups = <ToolsGroupWithTools>[];
+    final groups = [
+      _defaultGroup([_tool()]),
+    ];
 
     await _pumpListApp(tester, [
       groupedToolsProvider(_workspaceId)
           .overrideWith(() => _DataNotifier(groups)),
     ]);
 
+    await tester.enterText(find.byType(AuraInput), 'no matching tool');
+    final _ = await tester.pumpAndSettle();
     final selectAll = find.byKey(const ValueKey('tools-select-all'));
     expect(tester.widget<AuraButton>(selectAll).disabled, isTrue);
     expect(

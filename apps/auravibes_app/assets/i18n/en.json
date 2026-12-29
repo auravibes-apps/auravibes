@@ -576,7 +576,6 @@
       "archive_export": "Export backup",
       "archive_exported": "Conversation backup saved.",
       "archive_export_review_title": "Review your conversation backup",
-      "archive_export_review_description": "Before creating the backup, review what it contains and where you can save it.",
       "archive_export_review_contents": "Includes conversation titles, visible messages and dates, attached files, agent context, and tool preferences.",
       "archive_export_review_contents_without_attachments": "Includes conversation titles, visible messages and dates, agent context, and tool preferences. Attachment names, types, sizes, and files are omitted.",
       "archive_export_review_included_no_attachments": "Includes conversation titles, visible messages and dates, agent context, and tool preferences. No attachments are present.",
@@ -875,10 +874,10 @@
     },
     "configured": "Configured",
     "add_tool_title": "Add Tool",
-    "add_tool_tooltip": "Add a new tool",
+    "add_tool_tooltip": "Add tool",
     "search_tools": "Search tools...",
     "no_tools_added": "No tools added",
-    "add_tools_hint": "Tap the + button to add tools to this workspace",
+    "add_tools_hint": "Select + to add a tool.",
     "all_tools_added": "All available tools have been added",
     "no_tools_found": "No tools match your search",
     "remove_tool_title": "Remove Tool",
@@ -1480,8 +1479,7 @@
   "settings_screen": {
     "title": "App settings",
     "app_settings": {
-      "title": "Appearance",
-      "subtitle": "Choose how AuraVibes looks on this device."
+      "title": "Appearance on this device"
     },
     "language": {
       "title": "Language",
@@ -2222,7 +2220,7 @@
     "provider_load_error": "Could not load provider setup. Retry to continue with your draft.",
     "browser_restriction": "Browser sign-in requires the macOS, Windows, or Linux desktop app. Use device sign-in when available.",
     "device_restriction": "Device sign-in is unavailable in cloud workspaces. On desktop, use browser sign-in.",
-    "native_tools_restriction": "Built-in tools can only be added in local workspaces. In this cloud workspace, connect a service to add its tools.",
+    "native_tools_restriction": "Connect a service to add its tools. Built-in tools are only available in local workspaces.",
     "tool_permissions": "Saving a connection does not grant tool permission. Workspace defaults and agent or conversation permissions still apply.",
     "tools_load_error": "Could not load tools. Try again.",
     "return_types": "Return to credential types",

@@ -278,9 +278,9 @@ bool _matchesDestination(
   FeatureNavigationDestination destination,
 ) {
   final destinationUri = Uri.parse(destination.location);
-  if (location.path == destinationUri.path &&
-      location.toString() == destination.location) {
-    return true;
+  if (location.path == destinationUri.path) {
+    return location.queryParameters['view'] ==
+        destinationUri.queryParameters['view'];
   }
   if (!location.path.startsWith('${destinationUri.path}/')) return false;
 

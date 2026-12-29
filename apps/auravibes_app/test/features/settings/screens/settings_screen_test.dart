@@ -170,7 +170,7 @@ void main() {
       final _ = await tester.pumpAndSettle();
 
       expect(find.text('Idioma'), findsOneWidget);
-      expect(find.text('Apariencia'), findsOneWidget);
+      expect(find.text('Apariencia en este dispositivo'), findsOneWidget);
       preferences = await SharedPreferences.getInstance();
       expect(
         preferences.getString(AppLanguagePreference.preferenceKey),

@@ -576,7 +576,6 @@
       "archive_export": "Exportar copia de seguridad",
       "archive_exported": "Copia de seguridad de la conversación guardada.",
       "archive_export_review_title": "Revisa la copia de seguridad de tu conversación",
-      "archive_export_review_description": "Antes de crear la copia de seguridad, revisa qué contiene y dónde puedes guardarla.",
       "archive_export_review_contents": "Incluye los títulos de las conversaciones, los mensajes visibles y sus fechas, los archivos adjuntos, el contexto del agente y las preferencias de herramientas.",
       "archive_export_review_contents_without_attachments": "Incluye los títulos de las conversaciones, los mensajes visibles y sus fechas, el contexto del agente y las preferencias de herramientas. Se omiten los nombres, tipos, tamaños y archivos adjuntos.",
       "archive_export_review_included_no_attachments": "Incluye los títulos de las conversaciones, los mensajes visibles y sus fechas, el contexto del agente y las preferencias de herramientas. No hay archivos adjuntos.",
@@ -875,10 +874,10 @@
     },
     "configured": "Configurado",
     "add_tool_title": "Agregar Herramienta",
-    "add_tool_tooltip": "Agregar una nueva herramienta",
+    "add_tool_tooltip": "Agregar herramienta",
     "search_tools": "Buscar herramientas...",
     "no_tools_added": "No hay herramientas agregadas",
-    "add_tools_hint": "Toca el botón + para agregar herramientas a este espacio de trabajo",
+    "add_tools_hint": "Selecciona + para agregar una herramienta.",
     "all_tools_added": "Todas las herramientas disponibles han sido agregadas",
     "no_tools_found": "Ninguna herramienta coincide con tu búsqueda",
     "remove_tool_title": "Eliminar Herramienta",
@@ -1480,8 +1479,7 @@
   "settings_screen": {
     "title": "Ajustes de la aplicación",
     "app_settings": {
-      "title": "Apariencia",
-      "subtitle": "Elige cómo se ve AuraVibes en este dispositivo."
+      "title": "Apariencia en este dispositivo"
     },
     "language": {
       "title": "Idioma",
@@ -2222,7 +2220,7 @@
     "provider_load_error": "No se pudo cargar la configuración del proveedor. Reintenta para continuar con tu borrador.",
     "browser_restriction": "El inicio de sesión en el navegador requiere la aplicación de escritorio para macOS, Windows o Linux. Usa el código de dispositivo cuando esté disponible.",
     "device_restriction": "El inicio de sesión con código de dispositivo no está disponible en espacios en la nube. En el escritorio, usa el navegador.",
-    "native_tools_restriction": "Las herramientas integradas solo se pueden añadir en espacios locales. En este espacio en la nube, conecta un servicio para añadir sus herramientas.",
+    "native_tools_restriction": "Conecta un servicio para agregar sus herramientas. Las herramientas integradas solo están disponibles en espacios locales.",
     "tool_permissions": "Guardar una conexión no concede permiso para usar herramientas. Se siguen aplicando los permisos del espacio, del agente o de la conversación.",
     "tools_load_error": "No se pudieron cargar las herramientas. Inténtalo de nuevo.",
     "return_types": "Volver a tipos de credencial",

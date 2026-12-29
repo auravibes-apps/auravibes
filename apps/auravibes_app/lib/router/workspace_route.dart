@@ -42,6 +42,7 @@ import 'package:auravibes_app/features/workspaces/widgets/workspace_sign_in_reco
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/router/draft_exit_guard.dart';
 import 'package:auravibes_app/router/draft_exit_registry_provider.dart';
+import 'package:auravibes_app/router/list_route_filters.dart';
 import 'package:auravibes_app/router/workspace_navigation.dart';
 import 'package:auravibes_app/widgets/aura_sidebar_wrapper.dart';
 import 'package:auravibes_app/widgets/feature_destination_shell.dart';
@@ -720,7 +721,10 @@ class ToolsRoute({required final String workspaceId})
     with $ToolsRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    return ToolsScreen(workspaceId: workspaceId);
+    return ListRouteFilters(
+      workspaceId: workspaceId,
+      child: ToolsScreen(workspaceId: workspaceId),
+    );
   }
 }
 
@@ -741,7 +745,10 @@ class SkillsRoute({required final String workspaceId})
     with $SkillsRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    return SkillsScreen(workspaceId: workspaceId);
+    return ListRouteFilters(
+      workspaceId: workspaceId,
+      child: SkillsScreen(workspaceId: workspaceId),
+    );
   }
 }
 
@@ -766,7 +773,10 @@ class AgentsRoute({required final String workspaceId})
     with $AgentsRoute {
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    return AgentsScreen(workspaceId: workspaceId);
+    return ListRouteFilters(
+      workspaceId: workspaceId,
+      child: AgentsScreen(workspaceId: workspaceId),
+    );
   }
 }
 
@@ -872,9 +882,12 @@ class ServiceConnectionsRoute({
       WorkspaceNavigation.connectionView(view);
   @override
   Widget build(BuildContext context, GoRouterState state) {
-    return ServiceConnectionsScreen(
+    return ListRouteFilters(
       workspaceId: workspaceId,
-      view: destination,
+      child: ServiceConnectionsScreen(
+        workspaceId: workspaceId,
+        view: destination,
+      ),
     );
   }
 }

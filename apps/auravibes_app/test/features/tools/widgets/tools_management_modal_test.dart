@@ -175,6 +175,8 @@ void main() {
       final _ = await tester.pumpAndSettle();
       expect(find.byType(ToolsManagementModal), findsOneWidget);
       expect(find.byType(Dialog), findsOneWidget);
+      expect(find.text('No tools added'), findsOneWidget);
+      expect(find.text('Select + to add a tool.'), findsNothing);
     });
 
     testWidgets('filters conversation tools by name or description', (

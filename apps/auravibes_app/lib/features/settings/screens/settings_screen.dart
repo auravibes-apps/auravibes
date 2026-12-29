@@ -25,19 +25,9 @@ import 'package:material_ui/material_ui.dart';
 const _settingsAppBar = AuraAppBarWithDrawer(
   title: TextLocale(LocaleKeys.settings_screen_title),
 );
-const _appearanceHeader = AuraColumn(
-  children: [
-    AuraText(
-      child: TextLocale(LocaleKeys.settings_screen_app_settings_title),
-      style: .heading6,
-    ),
-    AuraText(
-      child: TextLocale(LocaleKeys.settings_screen_app_settings_subtitle),
-      style: .bodySmall,
-    ),
-  ],
-  spacing: .none,
-  crossAxisAlignment: .start,
+const _appearanceHeader = AuraText(
+  child: TextLocale(LocaleKeys.settings_screen_app_settings_title),
+  style: .heading6,
 );
 const _themeOptions = <AuraChoiceOption<AppTheme>>[
   AuraChoiceOption(
