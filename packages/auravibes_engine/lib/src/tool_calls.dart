@@ -8,6 +8,24 @@ enum AgentToolCallLifecycle {
 
 const maxToolCallUserFacingDescriptionCharacters = 240;
 
+final _descriptionWhitespace = RegExp(r'\s+');
+
+String _normalizeDescriptionPrefix(String text) {
+  const prefixLength = maxToolCallUserFacingDescriptionCharacters * 2;
+  if (text.length > prefixLength) {
+    final prefix = text
+        .substring(0, prefixLength)
+        .replaceAll(_descriptionWhitespace, ' ')
+        .trim();
+    // Only stop once the prefix alone proves that an ellipsis is required.
+    if (prefix.length > maxToolCallUserFacingDescriptionCharacters) {
+      return prefix;
+    }
+  }
+
+  return text.replaceAll(_descriptionWhitespace, ' ').trim();
+}
+
 String? normalizeToolCallUserFacingDescription(Object? content) {
   final text = switch (content) {
     final String value => value,
@@ -17,7 +35,7 @@ String? normalizeToolCallUserFacingDescription(Object? content) {
   };
   if (text == null) return null;
 
-  final normalized = text.replaceAll(RegExp(r'\s+'), ' ').trim();
+  final normalized = _normalizeDescriptionPrefix(text);
   if (normalized.isEmpty) return null;
   if (normalized.length <= maxToolCallUserFacingDescriptionCharacters) {
     return normalized;
