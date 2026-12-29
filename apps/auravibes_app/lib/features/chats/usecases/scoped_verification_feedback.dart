@@ -89,10 +89,17 @@ void _writeOriginalFeedback(
 }
 
 String _jsonPrefix(String source, int budget) {
+  // A probe ending inside a surrogate pair may cost six escaped bytes
+  // instead of four UTF-8 bytes. Keep the existing search at that boundary.
+  const surrogateMargin = 2;
+  if (source.length <= budget &&
+      _encodedPrefixFits(source, source.length, budget - surrogateMargin)) {
+    return source;
+  }
   final high = _maximumEncodedPrefixLength(source, budget);
   final safe = _avoidSplitSurrogate(source, high);
 
-  return String.fromCharCodes(source.codeUnits.take(safe));
+  return source.substring(0, safe);
 }
 
 int _maximumEncodedPrefixLength(String source, int budget) {
@@ -111,7 +118,7 @@ int _maximumEncodedPrefixLength(String source, int budget) {
 }
 
 bool _encodedPrefixFits(String source, int length, int budget) {
-  final prefix = String.fromCharCodes(source.codeUnits.take(length));
+  final prefix = source.substring(0, length);
 
   return utf8.encode(jsonEncode(prefix)).length <= budget;
 }
