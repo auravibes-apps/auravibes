@@ -181,6 +181,33 @@ void main() {
     expect(formatter.formatEditUpdate(oldValue, newValue), newValue);
   });
 
+  test('indent skips plain lines and preserves a reversed selection', () {
+    const text = 'intro\n- one\nplain text\n- two\ntail';
+    final original = TextEditingValue(
+      text: text,
+      selection: .new(
+        baseOffset: text.indexOf('two'),
+        extentOffset: text.indexOf('one'),
+      ),
+    );
+    final indented = MarkdownListInputFormatter.adjustIndentation(
+      original,
+      outdent: false,
+    );
+    if (indented == null) fail('Expected list item indent');
+
+    expect(indented.text, 'intro\n  - one\nplain text\n  - two\ntail');
+    expect(indented.selection.baseOffset, original.selection.baseOffset + 4);
+    expect(
+      indented.selection.extentOffset,
+      original.selection.extentOffset + 2,
+    );
+    expect(
+      MarkdownListInputFormatter.adjustIndentation(indented, outdent: true),
+      original,
+    );
+  });
+
   test('indent and outdent bullet task and numbered list subtrees', () {
     for (final marker in ['- ', '- [x] ', '1. ']) {
       final nextMarker = marker == '1. ' ? '2. ' : marker;
