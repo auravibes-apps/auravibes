@@ -29,16 +29,16 @@ extension StringExtensions on String {
 
   /// Truncates to [maxLength] user-perceived characters, including [suffix].
   String truncateCharacters(int maxLength, {String suffix = '...'}) {
-    final stringCharacters = characters;
-    if (stringCharacters.length <= maxLength) return this;
+    if (length <= maxLength) return this;
+    final prefix = characters.take(maxLength);
+    if (prefix.string.length == length) return this;
 
     final suffixLength = suffix.characters.length;
-    final contentLength = maxLength - suffixLength;
-    if (contentLength <= 0) {
+    if (suffixLength >= maxLength) {
       return suffix.characters.take(maxLength).toString();
     }
 
-    return '${stringCharacters.take(contentLength)}$suffix';
+    return '${prefix.skipLast(suffixLength)}$suffix';
   }
 
   /// Removes one user-perceived character from both ends.

@@ -2,6 +2,21 @@ import 'package:auravibes_app/utils/string_extensions.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('truncation counts whole graphemes including the suffix', () {
+    final emoji = String.fromCharCodes([0x1f469, 0x200d, 0x1f680]);
+    final accent = String.fromCharCode(0x301);
+    final text = '${emoji}e${accent}abc';
+
+    expect(text.truncateCharacters(5), text);
+    expect(
+      text.truncateCharacters(4, suffix: emoji),
+      '${emoji}e${accent}a$emoji',
+    );
+    expect(text.truncateCharacters(3, suffix: ''), '${emoji}e${accent}a');
+    expect(text.truncateCharacters(2), '..');
+    expect(text.truncateCharacters(0), '');
+  });
+
   group('orPlaceholder', () {
     test('replaces missing and unusable values', () {
       const String? missing = null;
