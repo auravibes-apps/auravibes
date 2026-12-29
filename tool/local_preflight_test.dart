@@ -63,6 +63,7 @@ name: other
     expect(output, contains('fvm dart analyze --fatal-infos --fatal-warnings'));
     expect(output, contains('packages/core/lib/changed.dart'));
     expect(output, contains('packages/core/test/changed_test.dart'));
+    expect(output, contains('Selected tests: 1'));
     expect(
       RegExp('fvm dart analyze --fatal-infos --fatal-warnings')
           .allMatches(output),

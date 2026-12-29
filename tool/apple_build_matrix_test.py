@@ -8,6 +8,20 @@ import unittest
 
 
 class AppleBuildMatrixTest(unittest.TestCase):
+    def test_macos_failure_does_not_skip_ios_and_still_fails_job(self):
+        workflow = (Path(__file__).resolve().parent.parent / '.github/workflows/build-matrix.yml').read_text()
+        configure = workflow.split('      - name: 🏗️ Configure macOS Build\n', 1)[1].split('\n      - name:', 1)[0]
+        build = workflow.split('      - name: 🏗️ Build macOS (No Codesign)\n', 1)[1].split('\n      - name:', 1)[0]
+        ios = workflow.split('      - name: 🏗️ Build iOS (No Codesign)\n', 1)[1].split('\n      - name:', 1)[0]
+        result = workflow.split('      - name: Check macOS build result\n', 1)[1].split('\n      - name:', 1)[0]
+        self.assertIn('continue-on-error: true', configure)
+        self.assertIn('continue-on-error: true', build)
+        self.assertIn("steps.macos_configure.outcome == 'success'", build)
+        self.assertIn("matrix.platform == 'apple'", ios)
+        self.assertIn("steps.macos_configure.outcome == 'failure'", result)
+        self.assertIn("steps.macos_build.outcome == 'failure'", result)
+        self.assertIn('run: exit 1', result)
+
     def test_platform_selection(self):
         workflow = (Path(__file__).resolve().parent.parent / '.github/workflows/build-matrix.yml').read_text()
         script = workflow.split('        run: |\n', 1)[1].split('\n\n  build:', 1)[0]

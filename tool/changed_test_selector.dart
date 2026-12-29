@@ -1288,15 +1288,14 @@ Future<int> _launchProcess({
   required List<String> arguments,
   required String workingDirectory,
 }) async {
-  final result = await Process.run(
+  final process = await Process.start(
     executable,
     arguments,
     workingDirectory: workingDirectory,
+    mode: .inheritStdio,
   );
-  if (result.stdout.toString().isNotEmpty) stdout.write(result.stdout);
-  if (result.stderr.toString().isNotEmpty) stderr.write(result.stderr);
 
-  return result.exitCode;
+  return await process.exitCode;
 }
 
 /// Merges JSON reporter streams into package-relative test timings.
