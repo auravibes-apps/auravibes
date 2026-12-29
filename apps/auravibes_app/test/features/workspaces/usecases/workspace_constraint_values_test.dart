@@ -258,4 +258,21 @@ void main() {
       expect(await tables.records(table.id), hasLength(4));
     },
   );
+
+  test('wide batches reject unknown keys and invalid later rows', () {
+    final columns = List.generate(
+      100,
+      (index) => WorkspaceColumn(id: 'c$index', name: 'Column $index'),
+    );
+    final validate = WorkspaceColumnValidation.batchValidator(columns);
+    validate(const {'c99': 'valid', 'c0': null});
+    expect(
+      () => validate(const {'c100': null}),
+      throwsA(isA<WorkspaceTableException>()),
+    );
+    expect(
+      () => validate(const {'c99': 42}),
+      throwsA(isA<WorkspaceTableException>()),
+    );
+  });
 }

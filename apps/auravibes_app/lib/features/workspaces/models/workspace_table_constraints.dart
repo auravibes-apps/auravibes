@@ -30,8 +30,9 @@ abstract final class WorkspaceTableConstraints {
   ) {
     final seen = <String, List<Object?>>{};
     final unique = columns.where((column) => column.isUnique);
+    final validate = WorkspaceColumnValidation.batchValidator(columns);
     for (final record in records) {
-      WorkspaceColumnValidation.values(columns, record.values);
+      validate(record.values);
       _remember(unique, record.values, seen);
     }
   }
