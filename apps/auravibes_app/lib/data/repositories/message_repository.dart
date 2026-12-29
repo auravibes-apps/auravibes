@@ -263,7 +263,11 @@ MessageBookmarkWorkspace _messageBookmarkWorkspaceFromRow(QueryRow row) =>
 String _messageBookmarkExcerpt(String content) {
   final trimmed = content.trim();
   final runes = trimmed.runes;
-  if (runes.length <= _messageBookmarkExcerptLength) return trimmed;
+  // A rune spans at most two UTF-16 code units.
+  if (trimmed.length <= 2 * _messageBookmarkExcerptLength &&
+      runes.length <= _messageBookmarkExcerptLength) {
+    return trimmed;
+  }
 
   final excerpt = String.fromCharCodes(
     runes.take(_messageBookmarkExcerptLength),
