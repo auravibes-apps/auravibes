@@ -84,34 +84,40 @@ void main() {
       expect(bookmarks.single.details.isUser, isFalse);
     });
 
-    test('truncates long excerpts with ellipsis', () async {
-      final content = List.filled(161, 'x').join();
-      final message = await messages.createMessage(
-        .new(
-          conversationId: 'source',
-          content: content,
-          messageType: .text,
-          isUser: true,
-          status: .sent,
-        ),
-      );
+    final rocket = String.fromCharCode(0x1f680);
+    for (final (:rune, :size) in [
+      (rune: 'x', size: 161),
+      (rune: rocket, size: 160),
+      (rune: rocket, size: 161),
+    ]) {
+      test('preserves $size bookmark runes of width ${rune.length}', () async {
+        final content = '  ${rune * size}  ';
+        final message = await messages.createMessage(
+          .new(
+            conversationId: 'source',
+            content: content,
+            messageType: .text,
+            isUser: true,
+            status: .sent,
+          ),
+        );
 
-      expect(
-        await messages.bookmarkMessage(
-          workspaceId: 'ws-1',
-          conversationId: 'source',
-          messageId: message.id,
-        ),
-        isTrue,
-      );
+        expect(
+          await messages.bookmarkMessage(
+            workspaceId: 'ws-1',
+            conversationId: 'source',
+            messageId: message.id,
+          ),
+          isTrue,
+        );
 
-      final bookmarks = await messages.watchBookmarkedMessages('ws-1').first;
-      expect(
-        bookmarks.single.details.excerpt,
-        '${List.filled(160, 'x').join()}...',
-      );
-    });
-
+        final bookmarks = await messages.watchBookmarkedMessages('ws-1').first;
+        expect(
+          bookmarks.single.details.excerpt,
+          size == 160 ? rune * 160 : '${rune * 160}...',
+        );
+      });
+    }
     test(
       'lists bookmarks across local workspaces with workspace context',
       () async {
