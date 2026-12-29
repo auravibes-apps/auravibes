@@ -142,6 +142,33 @@ void main() {
       expect(_messageIds(container), ['message-1', 'message-2']);
     });
 
+    test('tracks first matching message through updates and removal', () async {
+      final changes = <String?>[];
+      final subscription = container.listen(
+        messageConversationByIdProvider((
+          workspaceId: 'workspace-1',
+          conversationId: 'conversation-1',
+          messageId: 'message-1',
+        )),
+        (_, next) => changes.add(next?.content),
+      );
+      final first = _message(id: 'message-1', content: 'a', isUser: false);
+      final second = first.copyWith(content: 'b');
+      repository.emit([first, second]);
+      await Future<void>.delayed(.zero);
+      expect(subscription.read()?.content, 'a');
+      repository.emit([first.copyWith(), second.copyWith(id: 'message-2')]);
+      await Future<void>.delayed(.zero);
+      expect(subscription.read()?.content, 'a');
+      repository.emit([second]);
+      await Future<void>.delayed(.zero);
+      expect(subscription.read()?.content, 'b');
+      repository.emit([]);
+      await Future<void>.delayed(.zero);
+      expect(subscription.read(), isNull);
+      expect(changes, ['a', 'b', null]);
+    });
+
     test('applies streaming overlay only in message provider', () async {
       container
         ..listen(

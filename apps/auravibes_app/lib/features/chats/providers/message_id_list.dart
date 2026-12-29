@@ -31,7 +31,7 @@ import 'package:auravibes_server_client/auravibes_server_client.dart';
 import 'package:collection/collection.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:logging/logging.dart';
-import 'package:riverpod/misc.dart' show FutureProviderFamily;
+import 'package:riverpod/misc.dart' show FutureProviderFamily, ProviderFamily;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
 export 'conversation_selection_provider.dart';
@@ -636,10 +636,31 @@ MessageEntity? messageConversationById(Ref ref, _MessageLookupRequest request) {
   return _withStreamingMessage(ref, request.messageId, messageEntity);
 }
 
-MessageEntity? _messageById(Ref ref, _MessageLookupRequest request) => ref
-    .watch(chatMessagesProvider(request.workspaceId, request.conversationId))
-    .value
-    ?.firstWhereOrNull((message) => message.id == request.messageId);
+typedef _ConversationKey = ({String workspaceId, String conversationId});
+
+final ProviderFamily<Map<String, MessageEntity>, _ConversationKey>
+_messagesByIdProvider = Provider.autoDispose
+    .family<Map<String, MessageEntity>, _ConversationKey>((ref, key) {
+      final messages = ref
+          .watch(chatMessagesProvider(key.workspaceId, key.conversationId))
+          .value;
+      if (messages == null) return const {};
+
+      final index = <String, MessageEntity>{};
+      for (final message in messages) {
+        index[message.id] ??= message;
+      }
+
+      return index;
+    });
+
+MessageEntity? _messageById(Ref ref, _MessageLookupRequest request) =>
+    ref.watch(
+      _messagesByIdProvider((
+        workspaceId: request.workspaceId,
+        conversationId: request.conversationId,
+      )).select((messages) => messages[request.messageId]),
+    );
 
 MessageEntity _withStreamingMessage(
   Ref ref,
