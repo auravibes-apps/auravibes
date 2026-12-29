@@ -198,18 +198,26 @@ extension MessageDaoRawQueryOperations on MessageDao {
 
   String _latestAssistantMessagesSql(int conversationCount) =>
       '''
-    SELECT * FROM (
-      SELECT *,
-        ROW_NUMBER() OVER (
-          PARTITION BY conversation_id
-          ORDER BY created_at DESC, id DESC
-        ) AS row_number
-      FROM messages
-      WHERE is_user = 0 AND conversation_id IN (
-        ${List.filled(conversationCount, '?').join(', ')}
-      )
+    WITH requested(chat_id) AS (
+      VALUES ${List.filled(conversationCount, '(?)').join(', ')}
     )
-    WHERE row_number = 1
+    SELECT * FROM messages
+    WHERE id IN (
+      SELECT COALESCE(
+        (SELECT id FROM (
+          SELECT id, created_at, is_user FROM messages
+          WHERE conversation_id = requested.chat_id
+          ORDER BY created_at DESC, id DESC
+          LIMIT 16
+        ) WHERE is_user = 0 ORDER BY created_at DESC, id DESC LIMIT 1),
+        -- Unary + avoids a long backward scan when recent rows are all user messages.
+        (SELECT id FROM messages
+         WHERE conversation_id = requested.chat_id AND is_user = 0
+         ORDER BY +created_at DESC, id DESC LIMIT 1)
+      )
+      FROM requested
+    )
+    ORDER BY conversation_id
     ''';
 
   List<Variable> _latestAssistantMessagesVariables(
@@ -244,6 +252,7 @@ extension MessageDaoMappingOperations on MessageDao {
       _readRequired<String>(row, 'message_type'),
     ).name,
     'isUser': _readRequired<bool>(row, 'is_user'),
+    'isBookmarked': _readRequired<bool>(row, 'is_bookmarked'),
     'status': MessageTableStatus.fromString(
       _readRequired<String>(row, 'status'),
     ).name,

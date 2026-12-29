@@ -72,6 +72,43 @@ void main() {
       expect(msg.isUser, isTrue);
     });
 
+    test(
+      'latest assistant lookup skips missing chats and breaks ties by ID',
+      () async {
+        final dao = fixture.database.messageDao;
+        final lookup = dao.getLatestAssistantMessagesByConversations;
+        expect(await lookup([]), isEmpty);
+        for (final id in ['z', 'a', 'user']) {
+          final _ = await dao.insertMessage(
+            .insert(
+              id: Value(id),
+              conversationId: conversationId,
+              createdAt: Value(DateTime.utc(2026, 1, id == 'user' ? 2 : 1)),
+              content: id,
+              messageType: MessagesTableType.text,
+              isUser: id == 'user',
+              status: MessageTableStatus.sent,
+            ),
+          );
+        }
+        final rows = await lookup(['missing', conversationId, conversationId]);
+        expect(rows.map((row) => row.id), ['z']);
+        for (var i = 0; i < 20; i++) {
+          final _ = await dao.insertMessage(
+            .insert(
+              conversationId: conversationId,
+              createdAt: Value(DateTime.utc(2026, 1, 3)),
+              content: 'follow-up',
+              messageType: MessagesTableType.text,
+              isUser: true,
+              status: MessageTableStatus.sent,
+            ),
+          );
+        }
+        expect((await lookup([conversationId])).single.id, 'z');
+      },
+    );
+
     test('getMessageById returns message', () async {
       final created = await fixture.database.messageDao.insertMessage(
         .insert(
