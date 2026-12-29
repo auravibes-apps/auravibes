@@ -1,4 +1,5 @@
 import 'package:auravibes_app/data/database/drift/app_database.dart';
+import 'package:auravibes_app/data/database/drift/enums/messages_table_type.dart';
 import 'package:auravibes_app/data/repositories/conversation_repository.dart';
 import 'package:auravibes_app/data/repositories/message_repository.dart';
 import 'package:auravibes_app/domain/entities/message_tool_call_entity.dart';
@@ -44,6 +45,66 @@ void main() {
     });
 
     tearDownAll(database.close);
+
+    test('rejects messages outside the visible conversation', () async {
+      final first = await _createMessage(messages, 'source');
+      final fork = await conversations.forkConversation('source');
+      final other = await _createMessage(messages, 'other');
+      final foreign = await _createMessage(messages, 'other-workspace');
+      final later = await database.messageDao.insertMessage(
+        .insert(
+          conversationId: 'source',
+          createdAt: .new(first.createdAt.add(const Duration(days: 1))),
+          content: 'After the fork',
+          messageType: .text,
+          isUser: true,
+          status: .sent,
+        ),
+      );
+      for (final (:chat, :id) in [
+        (chat: 'source', id: other.id),
+        (chat: 'source', id: foreign.id),
+        (chat: 'other-workspace', id: foreign.id),
+        (chat: 'source', id: 'missing'),
+        (chat: fork.id, id: later.id),
+      ]) {
+        expect(
+          await messages.bookmarkMessage(
+            workspaceId: 'ws-1',
+            conversationId: chat,
+            messageId: id,
+          ),
+          isFalse,
+        );
+      }
+      expect(await messages.watchBookmarkedMessages().first, isEmpty);
+    });
+
+    test('only sent text and images can be bookmarked directly', () async {
+      for (final type in MessagesTableType.values) {
+        for (final status in MessageTableStatus.values) {
+          final message = await database.messageDao.insertMessage(
+            .insert(
+              conversationId: 'source',
+              content: 'Example',
+              messageType: type,
+              isUser: false,
+              status: status,
+            ),
+          );
+          expect(
+            await messages.bookmarkMessage(
+              workspaceId: 'ws-1',
+              conversationId: 'source',
+              messageId: message.id,
+            ),
+            status == MessageTableStatus.sent &&
+                (type == MessagesTableType.text ||
+                    type == MessagesTableType.image),
+          );
+        }
+      }
+    });
 
     test('lists bookmarked messages with source context', () async {
       final message = await _createMessage(messages, 'source');
