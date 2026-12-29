@@ -161,6 +161,24 @@ void main() {
     expect(results.single.excerpt, contains(query));
   });
 
+  test('counts graphemes on both sides of a late search hit', () async {
+    final fixture = await _createFixture();
+    addTearDown(fixture.database.close);
+    final cluster = 'e\u0301';
+    final _ = await _insertMessage(
+      database: fixture.database,
+      conversationId: fixture.firstConversationId,
+      content: '\u0130${cluster * 5000}HIT${cluster * 100}',
+      createdAt: .utc(2026),
+    );
+    final results = await fixture.repository.searchMessages(
+      query: 'hit',
+      workspaceIds: {fixture.workspaceId},
+      limit: 1,
+    );
+    expect(results.single.excerpt, '...${cluster * 50}HIT${cluster * 67}...');
+  });
+
   test('keeps emoji intact when excerpt starts near a match', () async {
     final fixture = await _createFixture();
     addTearDown(fixture.database.close);
