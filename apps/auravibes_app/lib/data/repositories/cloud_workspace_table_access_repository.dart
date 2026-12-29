@@ -39,14 +39,9 @@ class const CloudWorkspaceTableAccessRepository(
     String? cursor;
     do {
       final page = await _page(cursor);
-      final resource = page.resources
-          .where((row) => row.resourceId == id)
-          .firstOrNull;
+      final resource = _resource(page, id);
       if (resource != null) return resource;
-      cursor = page.nextResourceId;
-      if (cursor != null && !seen.add(cursor)) {
-        throw const WorkspaceTableException();
-      }
+      cursor = _nextCursor(page, seen);
     } while (cursor != null);
     throw const WorkspaceTableException(denied: true);
   }
@@ -77,6 +72,18 @@ class const CloudWorkspaceTableAccessRepository(
       () => client.cloudWorkspace.listMembers(.new(workspaceId: workspaceId)),
     );
   }
+}
+
+WorkspaceResource? _resource(WorkspaceResourcePage page, String id) =>
+    page.resources.where((row) => row.resourceId == id).firstOrNull;
+
+String? _nextCursor(WorkspaceResourcePage page, Set<String> seen) {
+  final cursor = page.nextResourceId;
+  if (cursor != null && !seen.add(cursor)) {
+    throw const WorkspaceTableException();
+  }
+
+  return cursor;
 }
 
 Map<String, dynamic> _ownerData(WorkspaceResource resource) {
