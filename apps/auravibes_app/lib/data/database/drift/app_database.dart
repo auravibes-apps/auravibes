@@ -264,7 +264,9 @@ class AppDatabase extends _$AppDatabase {
       _conversationArchiveStateSchemaVersion + 1;
   static const int _messageIndexSchemaVersion =
       _conversationLabelsSchemaVersion + 1;
-  static const int _currentSchemaVersion = _messageIndexSchemaVersion;
+  static const int _attachmentIndexSchemaVersion =
+      _messageIndexSchemaVersion + 1;
+  static const int _currentSchemaVersion = _attachmentIndexSchemaVersion;
 
   /// Creates a new [AppDatabase] instance.
   ///
@@ -309,6 +311,15 @@ extension on AppDatabase {
     await _runWorkspaceUpgrades(m, from);
     await _upgradeConversationArchiveStateSchema(m, from);
     await _upgradeMessageIndex(m, from);
+    await _upgradeAttachmentIndex(m, from);
+  }
+
+  Future<void> _upgradeAttachmentIndex(Migrator m, int from) async {
+    if (from >= AppDatabase._attachmentIndexSchemaVersion ||
+        !await _columnExists('message_attachments', 'message_id')) {
+      return;
+    }
+    await m.createIndex(messageAttachmentsMessageIdx);
   }
 
   Future<void> _upgradeMessageIndex(Migrator m, int from) async {
