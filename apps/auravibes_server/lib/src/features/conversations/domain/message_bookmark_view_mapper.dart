@@ -36,9 +36,10 @@ bool? _messageBookmarkRoleIsUser(String role) => switch (role) {
 String _messageBookmarkExcerpt(String content) {
   const excerptLength = 160;
   final trimmed = content.trim();
-  final runes = trimmed.runes;
-  if (runes.length <= excerptLength) return trimmed;
+  if (trimmed.length <= excerptLength) return trimmed;
 
-  final excerpt = String.fromCharCodes(runes.take(excerptLength));
+  final excerpt = String.fromCharCodes(trimmed.runes.take(excerptLength));
+  if (excerpt.length == trimmed.length) return trimmed;
+
   return '$excerpt...';
 }
