@@ -94,7 +94,7 @@ class const _AssetBody(final WorkspaceAssetPreview preview)
       fit: .contain,
       cacheWidth: _decodeWidth,
     ),
-    .text => _TextPreview(utf8.decode(preview.bytes)),
+    .text => _TextPreview(preview.bytes),
     .downloadOnly => const TextLocale(
       LocaleKeys.workspace_assets_download_only,
     ),
@@ -143,18 +143,45 @@ class const _SaveButton(
   }
 }
 
-class const _TextPreview(final String value) extends StatelessWidget {
-  // Bound rendered text; the explicit save action retains the complete asset.
+class const _TextPreview(final List<int> bytes) extends StatelessWidget {
   static const _maximumPreviewCharacters = 16384;
+  // Four bytes per scalar plus an optional UTF-8 byte order mark.
+  static const int _maximumPreviewBytes = _maximumPreviewCharacters * 4 + 3;
+
+  int get _previewEnd {
+    if (bytes.length <= _maximumPreviewBytes) return bytes.length;
+    var end = _maximumPreviewBytes;
+    while ((bytes[end] & 0xc0) == 0x80) {
+      end--;
+    }
+
+    return end;
+  }
+
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: .stretch,
-    children: [
-      SelectableText(
-        .fromCharCodes(value.runes.take(_maximumPreviewCharacters)),
-      ),
-      if (value.runes.length > _maximumPreviewCharacters)
-        const TextLocale(LocaleKeys.workspace_assets_text_truncated),
-    ],
-  );
+  Widget build(BuildContext context) {
+    final preview = _decodePreview();
+
+    return Column(
+      crossAxisAlignment: .stretch,
+      children: [
+        SelectableText(preview.text),
+        if (preview.truncated)
+          const TextLocale(LocaleKeys.workspace_assets_text_truncated),
+      ],
+    );
+  }
+
+  ({String text, bool truncated}) _decodePreview() {
+    final end = _previewEnd;
+    final value = utf8.decoder.convert(bytes, 0, end);
+    final text = String.fromCharCodes(
+      value.runes.take(_maximumPreviewCharacters),
+    );
+
+    return (
+      text: text,
+      truncated: end < bytes.length || text.length < value.length,
+    );
+  }
 }
