@@ -143,6 +143,13 @@ void main() {
         expect(result.body, '... [truncated]');
       });
 
+      test('keeps block boundaries inside quoted nested sections', () {
+        final response = _htmlResponse(
+          '<blockquote><div><p>First</p></div><div><p>Next</p></div></blockquote>',
+        );
+        expect(transformer.transform(response).body, '> First\n> \n> Next');
+      });
+
       test('converts blockquotes', () {
         final response = _htmlResponse(
           '<blockquote><p>Quoted text</p></blockquote>',
