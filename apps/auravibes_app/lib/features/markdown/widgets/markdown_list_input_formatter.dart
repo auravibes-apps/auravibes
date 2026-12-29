@@ -137,22 +137,25 @@ List<_NumberEdit> _indentationEdits(
 }) {
   final lines = text.split('\n');
   final indices = affected.toList()..sort();
+  final starts = _lineStarts(lines, indices.last);
 
   return [
     for (final index in indices)
-      _indentationEdit(lines, index, outdent: outdent),
+      _indentationEdit(lines[index], starts[index], outdent: outdent),
   ];
 }
 
-_NumberEdit _indentationEdit(
-  List<String> lines,
-  int index, {
-  required bool outdent,
-}) {
-  final start = _lineOffset(lines, index);
-  final width = _outdentWidth(
-    _listMarker.firstMatch(lines[index])?.group(1) ?? '',
-  );
+List<int> _lineStarts(List<String> lines, int last) {
+  final starts = List<int>.filled(last + 1, 0);
+  for (var i = 0; i < last; i++) {
+    starts[i + 1] = _nextLineOffset(starts[i], lines[i]);
+  }
+
+  return starts;
+}
+
+_NumberEdit _indentationEdit(String line, int start, {required bool outdent}) {
+  final width = _outdentWidth(_listMarker.firstMatch(line)?.group(1) ?? '');
 
   return outdent
       ? (start: start, end: start + width, replacement: '')
@@ -321,20 +324,16 @@ bool _isTouchedGroup(_GroupChanges changes, int index, _OrderedGroup group) =>
     changes.movedGroups.contains(changes.oldGroups[index]);
 
 List<_NumberEdit> _renumberEdits(_RenumberContext context) {
-  final edits = <_NumberEdit>[];
-  for (
-    var index = context.source.range.first;
-    index <= context.source.range.last;
-    index++
-  ) {
-    final edit = _renumberLine(context, index);
-    if (edit != null) edits.add(edit);
-  }
+  final range = context.source.range;
+  final starts = _lineStarts(context.source.lines, range.last);
 
-  return edits;
+  return [
+    for (var i = range.first; i <= range.last; i++)
+      ?_renumberLine(context, i, starts[i]),
+  ];
 }
 
-_NumberEdit? _renumberLine(_RenumberContext context, int index) {
+_NumberEdit? _renumberLine(_RenumberContext context, int index, int start) {
   final numberedLine = _numberedLine(context, index);
   if (numberedLine == null) return null;
 
@@ -343,11 +342,7 @@ _NumberEdit? _renumberLine(_RenumberContext context, int index) {
     return null;
   }
 
-  return _numberEdit(
-    numberedLine.marker,
-    numberedLine.number,
-    _lineOffset(context.source.lines, index),
-  );
+  return _numberEdit(numberedLine.marker, numberedLine.number, start);
 }
 
 _NumberedLine? _numberedLine(_RenumberContext context, int index) {
