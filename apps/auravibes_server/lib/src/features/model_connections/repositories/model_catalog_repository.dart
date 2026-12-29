@@ -27,6 +27,7 @@ class ModelCatalogRepository {
           for (final model in models) (model.providerId, model.modelId): model,
         };
 
+        final providerWrites = _CatalogWrites<ApiModelProvider>();
         for (final provider in catalog.providers) {
           final existing = providersById[provider.id];
           final row = ApiModelProvider(
@@ -39,21 +40,11 @@ class ModelCatalogRepository {
             createdAt: existing?.createdAt ?? now,
             updatedAt: now,
           );
-          if (existing == null) {
-            await ApiModelProvider.db.insertRow(
-              session,
-              row,
-              transaction: transaction,
-            );
-          } else {
-            await ApiModelProvider.db.updateRow(
-              session,
-              row,
-              transaction: transaction,
-            );
-          }
+          providerWrites.add(row);
         }
+        await providerWrites.write(session, transaction);
 
+        final modelWrites = _CatalogWrites<ApiModel>();
         for (final model in catalog.models) {
           final existing = modelsByIdentity[(model.providerId, model.id)];
           final row = ApiModel(
@@ -78,39 +69,37 @@ class ModelCatalogRepository {
             createdAt: existing?.createdAt ?? now,
             updatedAt: now,
           );
-          if (existing == null) {
-            await ApiModel.db.insertRow(session, row, transaction: transaction);
-          } else {
-            await ApiModel.db.updateRow(session, row, transaction: transaction);
-          }
+          modelWrites.add(row);
         }
+        await modelWrites.write(session, transaction);
 
         final catalogModelIdentities = {
           for (final model in catalog.models) (model.providerId, model.id),
         };
-        for (final model in models) {
-          if (catalogModelIdentities.contains((
+        final removed = models.where(
+          (model) => !catalogModelIdentities.contains((
             model.providerId,
             model.modelId,
-          ))) {
-            continue;
-          }
-          await ApiModel.db.deleteRow(session, model, transaction: transaction);
+          )),
+        );
+        for (final batch in _batches(removed.toList())) {
+          await ApiModel.db.delete(session, batch, transaction: transaction);
         }
 
         final catalogProviderIds = {
           for (final provider in catalog.providers) provider.id,
         };
-        for (final provider in providers) {
-          if (catalogProviderIds.contains(provider.providerId)) {
-            continue;
-          }
-          await ApiModelProvider.db.deleteRow(
+        final staleProviders = providers.where(
+          (provider) => !catalogProviderIds.contains(provider.providerId),
+        );
+        for (final batch in _batches(staleProviders.toList())) {
+          await ApiModelProvider.db.delete(
             session,
-            provider,
+            batch,
             transaction: transaction,
           );
         }
+
         final lease = await WorkerCoordinatorLease.db.findFirstRow(
           session,
           where: (table) => table.key.equals('global'),
@@ -152,6 +141,45 @@ class ModelCatalogRepository {
         : (table) => table.providerId.equals(providerId),
     orderByList: (table) => [table.providerId, table.name, table.modelId],
   );
+}
+
+class _CatalogWrites<T extends TableRow> {
+  final _inserts = <T>[];
+  final _updates = <Object, T>{};
+
+  void add(T row) {
+    final id = row.id;
+    if (id == null) {
+      _inserts.add(row);
+      return;
+    }
+    // PostgreSQL must see only one update per ID. The last input wins.
+    _updates[id] = row;
+  }
+
+  Future<void> write(Session session, Transaction transaction) async {
+    for (final batch in _batches(_inserts)) {
+      await session.db.insert<T>(
+        batch,
+        transaction: transaction,
+        noReturn: true,
+      );
+    }
+    for (final batch in _batches(_updates.values.toList())) {
+      await session.db.update<T>(
+        batch,
+        transaction: transaction,
+        noReturn: true,
+      );
+    }
+  }
+}
+
+Iterable<List<T>> _batches<T>(List<T> models) sync* {
+  const size = 250;
+  for (var start = 0; start < models.length; start += size) {
+    yield models.sublist(start, (start + size).clamp(0, models.length));
+  }
 }
 
 class const _StaleCoordinator() implements Exception;
