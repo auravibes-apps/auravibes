@@ -279,7 +279,9 @@ extension ConversationDaoReadOperations on ConversationDao {
         table.workspaceId.equals(workspaceId) &
         table.parentConversationId.isNull();
     if (options.archivedOnly) return roots & table.id.isInQuery(archivedIds);
-    if (options.limit == null || options.search.trim().isNotEmpty) {
+    if (options.limit == null ||
+        options.offset != 0 ||
+        options.search.trim().isNotEmpty) {
       return roots & table.id.isNotInQuery(archivedIds);
     }
 
@@ -287,6 +289,7 @@ extension ConversationDaoReadOperations on ConversationDao {
     archivedIds.where(
       conversationArchiveStates.conversationId.equalsExp(table.id),
     );
+
     return roots & notExistsQuery(archivedIds);
   }
 
