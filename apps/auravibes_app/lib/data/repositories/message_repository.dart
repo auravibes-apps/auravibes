@@ -517,14 +517,16 @@ extension MessageRepositoryReadOperations on MessageRepository {
   Future<List<MessageEntity>> getLatestAssistantMessagesByConversations(
     List<String> conversationIds,
   ) async {
-    final latestMessages = <MessageEntity>[];
-    for (final conversationId in conversationIds) {
-      final messages = await _getEffectiveMessages(conversationId);
-      final latest = messages.lastWhereOrNull((message) => !message.isUser);
-      if (latest != null) latestMessages.add(latest);
+    final latest = <String, MessageEntity?>{};
+    const batchSize = 250;
+    for (final batch in conversationIds.toSet().slices(batchSize)) {
+      latest.addAll(await _latestVisibleAssistants(batch));
     }
 
-    return latestMessages;
+    return conversationIds
+        .map((id) => latest[id])
+        .whereType<MessageEntity>()
+        .toList();
   }
 
   Stream<List<MessageEntity>> watchMessagesByConversation(
@@ -533,6 +535,51 @@ extension MessageRepositoryReadOperations on MessageRepository {
 }
 
 extension on MessageRepository {
+  Future<Map<String, MessageEntity?>> _latestVisibleAssistants(
+    List<String> ids,
+  ) async {
+    final fallback = await _unmaterializedForks(ids);
+    final latest = await _latestCandidates(ids.whereNot(fallback.contains));
+    // Hidden context and inherited history require the full visibility rules.
+    fallback.addAll(_hiddenContextIds(latest.values));
+    for (final id in fallback) {
+      latest[id] = await _latestEffectiveAssistant(id);
+    }
+
+    return latest;
+  }
+
+  Future<MessageEntity?> _latestEffectiveAssistant(String id) async =>
+      (await _getEffectiveMessages(id))
+          .lastWhereOrNull((message) => !message.isUser);
+
+  Future<Map<String, MessageEntity?>> _latestCandidates(
+    Iterable<String> ids,
+  ) async {
+    final rows = await _database.messageDao
+        .getLatestAssistantMessagesByConversations(ids.toList());
+    final candidates = await _mapToMessagesWithAttachments(rows);
+
+    return {for (final row in candidates) row.conversationId: row};
+  }
+
+  Iterable<String> _hiddenContextIds(Iterable<MessageEntity?> candidates) =>
+      candidates
+          .whereType<MessageEntity>()
+          .where((row) => row.isAgentTranscriptContextUpdate)
+          .map((row) => row.conversationId);
+
+  Future<Set<String>> _unmaterializedForks(List<String> ids) async {
+    final query = _database.select(_database.conversations)
+      ..where((row) => row.id.isIn(ids) & _inheritsHistory(row));
+
+    return (await query.get()).map((row) => row.id).toSet();
+  }
+
+  Expression<bool> _inheritsHistory($ConversationsTable row) =>
+      row.forkSourceConversationId.isNotNull() &
+      row.forkMaterializedAt.isNull();
+
   Future<List<MessageEntity>> _getEffectiveMessages(
     String conversationId,
   ) async =>

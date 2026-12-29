@@ -63,6 +63,83 @@ void main() {
   );
 
   test(
+    'latest assistants preserve caller order, attachments and forks',
+    () async {
+      await insertSource();
+      final messages = MessageRepository(database);
+      final lookup = messages.getLatestAssistantMessagesByConversations;
+      expect(await lookup([]), isEmpty);
+      for (final id in ['z', 'a']) {
+        final _ = await insertMessage(
+          id: id,
+          createdAt: .utc(2026),
+          isUser: false,
+          status: .sent,
+        );
+      }
+      final _ = await database
+          .into(database.messageAttachments)
+          .insert(
+            MessageAttachmentsCompanion.insert(
+              messageId: 'z',
+              localPath: '/example.png',
+              fileName: 'example.png',
+              mimeType: 'image/png',
+              modality: 'image',
+              sizeBytes: 16,
+            ),
+          );
+      final fork = await repository.forkConversation('source');
+      final own = (await messages.getMessagesByConversation('source')).last;
+      final inherited = (await messages.getMessagesByConversation(fork.id))
+          .last;
+      expect(own.attachments.single.fileName, 'example.png');
+      expect(inherited.isForkReference, isTrue);
+      final ids = [
+        fork.id,
+        for (var i = 0; i < 260; i++) 'missing-$i',
+        'source',
+        fork.id,
+      ];
+      expect(await lookup(ids), [inherited, own, inherited]);
+    },
+  );
+
+  test('latest assistants skip user-only chats and hidden context', () async {
+    await insertSource();
+    final messages = MessageRepository(database);
+    final lookup = messages.getLatestAssistantMessagesByConversations;
+    final _ = await insertMessage(
+      id: 'user',
+      createdAt: .utc(2026),
+      isUser: true,
+      status: .sent,
+    );
+    expect(await lookup(['source']), isEmpty);
+    final _ = await insertMessage(
+      id: 'visible',
+      createdAt: .utc(2026, 1, 2),
+      isUser: false,
+      status: .sent,
+    );
+    final _ = await insertMessage(
+      id: 'hidden',
+      createdAt: .utc(2026, 1, 3),
+      isUser: false,
+      status: .sent,
+      messageType: .system,
+      metadata: jsonEncode(
+        const MessageMetadataEntity(
+          modelMetadata: {
+            MessageMetadataEntity.agentTranscriptContextMetadataKey: true,
+          },
+        ).toJson(),
+      ),
+    );
+    expect((await lookup(['source'])).single.id, 'visible');
+  });
+
+  test(
     'error lookup preserves ties and respects a sent fork boundary',
     () async {
       await insertSource();
