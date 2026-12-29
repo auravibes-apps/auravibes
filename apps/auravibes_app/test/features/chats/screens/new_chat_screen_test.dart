@@ -936,7 +936,7 @@ void main() {
       expect(find.byType(NewChatScreen), findsOneWidget);
       expect(find.byType(AuraScreen), findsOneWidget);
       expect(find.byType(ChatInputWidget), findsOneWidget);
-      expect(find.text('Select a model to enable messaging.'), findsOneWidget);
+      expect(find.text('Select a model to enable messaging.'), findsNothing);
       expect(find.byType(WorkspaceSelector), findsNothing);
       expect(find.text('New Chat'), findsOneWidget);
     });

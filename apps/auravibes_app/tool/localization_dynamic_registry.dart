@@ -486,7 +486,6 @@ const _settingsScreenDynamicKeys = <String>{
   'settings_screen.accent_color.title',
   'settings_screen.actions.cancel',
   'settings_screen.actions.save',
-  'settings_screen.app_settings.subtitle',
   'settings_screen.app_settings.title',
   'settings_screen.legal.open_error',
   'settings_screen.legal.privacy',

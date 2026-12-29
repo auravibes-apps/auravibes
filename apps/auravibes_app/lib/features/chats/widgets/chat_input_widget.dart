@@ -1074,17 +1074,19 @@ class const _ChatInputToolAccessModeMenuItemTitle({
 
 class const _ChatInputFieldComposition({required final _ChatInputState state})
     extends StatelessWidget {
+  bool get _canDrop =>
+      state.capabilities.supportsDrop &&
+      (!state.input.disabled || state.input.acceptDroppedFilesWhenDisabled);
+
   @override
   Widget build(BuildContext context) {
-    final field = _ChatInputField(
-      state: state,
-      footer: _ChatInputFooter(state: state),
-      header: _ChatInputAgentSelector(state: state),
+    final field = LayoutBuilder(
+      builder: (context, constraints) => _ChatInputField(
+        state: state,
+        compact: constraints.maxWidth <= _compactChatInputMaxWidth,
+      ),
     );
-    if (!state.capabilities.supportsDrop ||
-        (state.input.disabled && !state.input.acceptDroppedFilesWhenDisabled)) {
-      return field;
-    }
+    if (!_canDrop) return field;
 
     return _ChatInputDropTarget(state: state, child: field);
   }
@@ -1130,11 +1132,15 @@ class const _ChatInputDropRegion({
   );
 }
 
-class const _ChatInputField({
-  required final _ChatInputState state,
-  required final Widget footer,
-  required final Widget header,
-}) extends StatelessWidget {
+class _ChatInputField extends StatelessWidget {
+  new({required this.state, required bool compact})
+    : footer = _ChatInputFooterContent(state: state, compact: compact),
+      header = _ChatInputAgentSelector(state: state, compact: compact);
+
+  final _ChatInputState state;
+  final Widget footer;
+  final Widget header;
+
   @override
   Widget build(BuildContext context) {
     final state = this.state;
@@ -1192,8 +1198,10 @@ class _ChatInputFieldView extends StatelessWidget {
   );
 }
 
-class const _ChatInputAgentSelector({required final _ChatInputState state})
-    extends StatelessWidget {
+class const _ChatInputAgentSelector({
+  required final _ChatInputState state,
+  required final bool compact,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _ChatInputAgentSelectorLayout(
     compactControl: state.input.agentCompactControl,
@@ -1201,9 +1209,7 @@ class const _ChatInputAgentSelector({required final _ChatInputState state})
     workspaceId: state.input.workspaceId,
     conversationId: state.input.conversationId,
     onSkillsPress: state.input.onSkillsPress,
-    showNetworkDisclosure:
-        state.capabilities.isLocalWorkspace &&
-        MediaQuery.sizeOf(context).width <= _compactChatInputMaxWidth,
+    showNetworkDisclosure: state.capabilities.isLocalWorkspace && compact,
   );
 }
 
@@ -2391,14 +2397,10 @@ bool _canCompact(_ChatInputState state) =>
     !state.input.isBusy &&
     !state.input.isCompacting;
 
-class const _ChatInputFooter({required final _ChatInputState state})
-    extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => _ChatInputFooterContent(state: state);
-}
-
-class const _ChatInputFooterContent({required final _ChatInputState state})
-    extends StatelessWidget {
+class const _ChatInputFooterContent({
+  required final _ChatInputState state,
+  required final bool compact,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
@@ -2408,7 +2410,11 @@ class const _ChatInputFooterContent({required final _ChatInputState state})
         children: [
           _ChatInputAttachments(state: state),
           _ChatInputDisabledHintSection(hint: state.input.disabledHint),
-          _ChatInputControls(state: state),
+          _ChatInputPrimaryControls(
+            state: state,
+            isRecording: state.hooks.recording.isRecording.value,
+            compact: compact,
+          ),
         ],
       ),
     );
@@ -2535,28 +2541,6 @@ class const _ChatInputDisabledHintText({required final Widget child})
         ],
       ),
       style: .bodySmall,
-    );
-  }
-}
-
-class const _ChatInputControls({required final _ChatInputState state})
-    extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => _ChatInputControlRow(state: state);
-}
-
-class const _ChatInputControlRow({required final _ChatInputState state})
-    extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final isRecording = state.hooks.recording.isRecording.value;
-    final compact =
-        MediaQuery.sizeOf(context).width <= _compactChatInputMaxWidth;
-
-    return _ChatInputPrimaryControls(
-      state: state,
-      isRecording: isRecording,
-      compact: compact,
     );
   }
 }

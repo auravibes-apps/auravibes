@@ -458,7 +458,7 @@ IconData _entryIcon(QuickSwitcherEntryType type) => switch (type) {
   .workspace => Icons.workspaces_outlined,
   .conversation => Icons.chat_bubble_outline,
   .agent => Icons.smart_toy_outlined,
-  .skill => Icons.auto_awesome_outlined,
+  .skill => Icons.psychology_alt_outlined,
   .newConversation => Icons.add_comment_outlined,
   .settings => Icons.settings_outlined,
 };

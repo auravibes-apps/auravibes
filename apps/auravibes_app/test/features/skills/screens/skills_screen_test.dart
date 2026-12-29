@@ -372,6 +372,7 @@ void main() {
     expect(find.text('Write Summary'), findsOneWidget);
     expect(find.text('User'), findsOneWidget);
     expect(find.text('Template'), findsOneWidget);
+    expect(find.text(fixture.skill.slug), findsNothing);
     expect(find.byType(AuraSwitch), findsWidgets);
 
     await tester.tap(find.text('Write Summary'));

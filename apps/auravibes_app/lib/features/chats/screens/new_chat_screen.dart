@@ -533,7 +533,6 @@ class const _NewChatInputAreaColumns({
     children: [
       ChatReadinessSummary(workspaceId: data.workspaceId),
       _NewChatInput.fromData(
-        context,
         data,
         modalitiesInput,
         reasoningOptions,
@@ -576,7 +575,6 @@ List<String> _watchNewChatModalities(
 class const _NewChatInput({required final Widget child})
     extends StatelessWidget {
   new fromData(
-    BuildContext context,
     _NewChatBodyData data,
     List<String> modalitiesInput,
     List<ReasoningOption> reasoningOptions, {
@@ -611,13 +609,6 @@ class const _NewChatInput({required final Widget child})
                : null,
            draftToLoad: data.draftToLoad,
            modalitiesInput: modalitiesInput,
-           disabledHint:
-               data.state.modelId == null &&
-                   MediaQuery.viewInsetsOf(context).bottom == 0
-               ? const TextLocale(
-                   LocaleKeys.chats_screens_new_chat_no_model_selected,
-                 )
-               : null,
            disabled: data.state.isLoading || !modelAvailable,
            acceptDroppedFilesWhenDisabled:
                data.state.modelId == null && !data.state.isLoading,

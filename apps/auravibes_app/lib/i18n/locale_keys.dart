@@ -819,8 +819,6 @@ abstract class LocaleKeys {
       'chats_screens.chat_conversation.archive_exported';
   static const chats_screens_chat_conversation_archive_export_review_title =
       'chats_screens.chat_conversation.archive_export_review_title';
-  static const chats_screens_chat_conversation_archive_export_review_description =
-      'chats_screens.chat_conversation.archive_export_review_description';
   static const chats_screens_chat_conversation_archive_export_review_contents =
       'chats_screens.chat_conversation.archive_export_review_contents';
   static const chats_screens_chat_conversation_archive_export_review_contents_without_attachments =
@@ -2027,8 +2025,6 @@ abstract class LocaleKeys {
   static const settings_screen_title = 'settings_screen.title';
   static const settings_screen_app_settings_title =
       'settings_screen.app_settings.title';
-  static const settings_screen_app_settings_subtitle =
-      'settings_screen.app_settings.subtitle';
   static const settings_screen_language_title =
       'settings_screen.language.title';
   static const settings_screen_language_dialog_title =

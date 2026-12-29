@@ -601,13 +601,17 @@ class const _SkillResourceActions({
   required final VoidCallback? onDelete,
   required final VoidCallback onSave,
 }) extends StatelessWidget {
+  MainAxisAlignment get _alignment => onDelete == null ? .end : .spaceBetween;
+
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return OverflowBar(
+      alignment: _alignment,
+      overflowSpacing: context.auraTheme.spacing.sm,
+      overflowAlignment: .end,
       children: [
         if (onDelete case final delete?)
           _SkillResourceDeleteButton(onPressed: delete),
-        const Spacer(),
         AuraButton(
           onPressed: onSave,
           child: Text(LocaleKeys.skills_resource_save.tr(context: context)),

@@ -498,7 +498,7 @@ class const _AgentResponsiveFilters({
           activeFilterCount: _agentActiveFilterCount(state),
           filtersBuilder: (_) =>
               _AgentFilterSheetFields(workspaceId: workspaceId),
-          onClearFilters: notifier.clearFilters,
+          onClearFilters: () => notifier.setFilters(null, null),
         )
       : _AgentFilters(state: state, notifier: notifier);
 }

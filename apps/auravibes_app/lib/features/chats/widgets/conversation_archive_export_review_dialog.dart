@@ -6,9 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 const _reviewTitleKey =
     'chats_screens.chat_conversation.archive_export_review_title';
-const _reviewDescriptionKey =
-    'chats_screens.chat_conversation.'
-    'archive_export_review_description';
 const _reviewDestinationKey =
     'chats_screens.chat_conversation.'
     'archive_export_review_destination';
@@ -169,8 +166,6 @@ class const _ConversationArchiveExportReviewSummary({
       mainAxisSize: .min,
       crossAxisAlignment: .start,
       children: [
-        const TextLocale(_reviewDescriptionKey),
-        const AuraSizedBox(height: .md),
         _ArchiveExportReviewIncludedText(
           attachmentCount: preview.countAttachments(),
           includeAttachments: includeAttachments,

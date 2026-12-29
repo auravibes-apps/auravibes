@@ -1053,7 +1053,7 @@ void main() {
     await _unmountScreen(tester);
   });
 
-  testWidgets('exposes distinct add selectors for empty and app bar actions', (
+  testWidgets('shows only the empty-state add action without connections', (
     tester,
   ) async {
     _addWidgetTearDown(tester);
@@ -1067,14 +1067,8 @@ void main() {
     final appBarAddButton = find.byKey(
       const ValueKey<String>('service_connections_add'),
     );
-    expect(appBarAddButton, findsOneWidget);
-    expect(
-      find.descendant(
-        of: appBarAddButton,
-        matching: find.text('Add connection'),
-      ),
-      findsOneWidget,
-    );
+    expect(appBarAddButton, findsNothing);
+    expect(find.text('Add connection'), findsOneWidget);
     expect(
       find.byKey(const ValueKey<String>('service_connections_empty_add')),
       findsOneWidget,

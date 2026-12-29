@@ -309,7 +309,9 @@ class const _ToolsWorkspaceListState({
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      _ToolsListControls(state: state),
+      if (state.groupedToolsAsync.value?.isNotEmpty == true ||
+          state.filter.searchQuery.isNotEmpty)
+        _ToolsListControls(state: state),
       _OptionalToolsSelectionActions(state: state),
       Expanded(child: _ToolsListResult(state: state)),
     ],
@@ -642,16 +644,19 @@ class const _ToolsGroupListOrEmpty({
 class const _ToolsWorkspaceEmptyState({required final String workspaceId})
     extends ConsumerWidget {
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ToolsEmptyState(
-    canAddNativeTools:
-        ref
-            .watch(workspaceSessionForRouteProvider(workspaceId))
-            .value
-            ?.capabilities
-            .nativeTools ??
-        false,
-    padding: EdgeInsets.all(context.auraTheme.fromSpacing(.xl)),
-  );
+  Widget build(BuildContext context, WidgetRef ref) {
+    final session = ref.watch(workspaceSessionForRouteProvider(workspaceId));
+
+    return ToolsEmptyState(
+      hint: switch (session.value?.capabilities.nativeTools) {
+        true => const TextLocale(LocaleKeys.tools_screen_add_tools_hint),
+        false => const TextLocale(
+          LocaleKeys.connection_setup_native_tools_restriction,
+        ),
+        null => null,
+      },
+    );
+  }
 }
 
 List<_WorkspaceToolsGroupResult> _visibleWorkspaceGroups(
