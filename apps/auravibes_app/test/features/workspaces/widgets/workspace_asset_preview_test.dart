@@ -165,7 +165,7 @@ void main() {
 }
 
 class _Assets implements WorkspaceAssetRepository {
-  _Assets([String text = 'Private notes']) : bytesValue = utf8.encode(text);
+  new([String text = 'Private notes']) : bytesValue = utf8.encode(text);
 
   Completer<WorkspaceAsset>? pending;
   bool denied = false;

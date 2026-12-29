@@ -146,7 +146,7 @@ class const _SaveButton(
 class const _TextPreview(final List<int> bytes) extends StatelessWidget {
   static const _maximumPreviewCharacters = 16384;
   // Four bytes per scalar plus an optional UTF-8 byte order mark.
-  static const _maximumPreviewBytes = 4 * _maximumPreviewCharacters + 3;
+  static const int _maximumPreviewBytes = _maximumPreviewCharacters * 4 + 3;
 
   int get _previewEnd {
     if (bytes.length <= _maximumPreviewBytes) return bytes.length;
@@ -156,19 +156,6 @@ class const _TextPreview(final List<int> bytes) extends StatelessWidget {
     }
 
     return end;
-  }
-
-  ({String text, bool truncated}) _decodePreview() {
-    final end = _previewEnd;
-    final value = utf8.decoder.convert(bytes, 0, end);
-    final text = String.fromCharCodes(
-      value.runes.take(_maximumPreviewCharacters),
-    );
-
-    return (
-      text: text,
-      truncated: end < bytes.length || text.length < value.length,
-    );
   }
 
   @override
@@ -182,6 +169,19 @@ class const _TextPreview(final List<int> bytes) extends StatelessWidget {
         if (preview.truncated)
           const TextLocale(LocaleKeys.workspace_assets_text_truncated),
       ],
+    );
+  }
+
+  ({String text, bool truncated}) _decodePreview() {
+    final end = _previewEnd;
+    final value = utf8.decoder.convert(bytes, 0, end);
+    final text = String.fromCharCodes(
+      value.runes.take(_maximumPreviewCharacters),
+    );
+
+    return (
+      text: text,
+      truncated: end < bytes.length || text.length < value.length,
     );
   }
 }
