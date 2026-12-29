@@ -18,8 +18,15 @@ class WorkspaceSearchIndex<T>(
   );
 
   /// Folds accents and compatibility characters for workspace name matching.
-  static String normalize(String value) =>
-      nfkd(value).replaceAll(_combiningMarks, '').toLowerCase();
+  static String normalize(String value) {
+    for (var i = 0; i < value.length; i++) {
+      if (value.codeUnitAt(i) > 0x7f) {
+        return nfkd(value).replaceAll(_combiningMarks, '').toLowerCase();
+      }
+    }
+
+    return value.toLowerCase();
+  }
 
   /// Returns whether [items] still match the exact snapshot indexed here.
   ///
