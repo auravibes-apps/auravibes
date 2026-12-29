@@ -10,6 +10,37 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('unique preview respects record IDs and preserves input order', () {
+    const columns = [WorkspaceColumn(id: 'x', name: 'X', isUnique: true)];
+    WorkspaceRecord row(String id, String value) => WorkspaceRecord(
+      id: id,
+      tableId: 't',
+      values: {'x': value},
+      revision: 1,
+    );
+
+    final first = row('a', 'same');
+    final copy = row('a', 'same');
+    final other = row('b', 'same');
+    expect(
+      WorkspaceTableConstraints.violations(columns, [first, copy]),
+      isEmpty,
+    );
+    expect(
+      WorkspaceTableConstraints.violations(columns, [
+        first,
+        row('c', 'different'),
+        copy,
+        other,
+      ]),
+      [first, copy, other],
+    );
+    expect(
+      () => WorkspaceTableConstraints.records(columns, [first, copy]),
+      throwsA(isA<WorkspaceTableException>()),
+    );
+  });
+
   test(
     'legacy required columns allow empty and multiple null unique values',
     () {
