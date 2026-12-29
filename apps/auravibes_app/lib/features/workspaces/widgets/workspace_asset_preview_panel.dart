@@ -158,19 +158,28 @@ class const _TextPreview(final List<int> bytes) extends StatelessWidget {
     return end;
   }
 
-  @override
-  Widget build(BuildContext context) {
+  ({String text, bool truncated}) _decodePreview() {
     final end = _previewEnd;
     final value = utf8.decoder.convert(bytes, 0, end);
     final text = String.fromCharCodes(
       value.runes.take(_maximumPreviewCharacters),
     );
 
+    return (
+      text: text,
+      truncated: end < bytes.length || text.length < value.length,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = _decodePreview();
+
     return Column(
       crossAxisAlignment: .stretch,
       children: [
-        SelectableText(text),
-        if (end < bytes.length || text.length < value.length)
+        SelectableText(preview.text),
+        if (preview.truncated)
           const TextLocale(LocaleKeys.workspace_assets_text_truncated),
       ],
     );
