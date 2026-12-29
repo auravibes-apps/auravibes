@@ -567,12 +567,10 @@ extension on MessageRepository {
     final conversation = await _database.conversationDao.getConversationById(
       conversationId,
     );
-    final own = status == null
-        ? await _database.messageDao.getMessagesByConversation(conversationId)
-        : await _database.messageDao.getMessagesByStatus(
-            conversationId,
-            status.name,
-          );
+    final own = await _database.messageDao.getMessagesByConversation(
+      conversationId,
+      status: status,
+    );
 
     return _sortEffectiveRows(await _inheritedMessageRows(conversation), own);
   }

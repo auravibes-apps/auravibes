@@ -2050,7 +2050,9 @@ void main() {
         ).called(1);
         verify(() => messageRepository.deleteMessage('previous-system-error-1'))
             .called(1);
-        verifyNever(() => messageRepository.deleteMessage('user-system'));
+        final _ = verifyNever(
+          () => messageRepository.deleteMessage('user-system'),
+        );
       },
     );
 
