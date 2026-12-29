@@ -9,11 +9,10 @@ String conversationTitlePrompt(String firstMessage) =>
     'Respond with only the title, no quotes or extra text.';
 
 String fallbackConversationTitle(String message) {
-  final title = message
-      .trim()
-      .split(RegExp(r'\s+'))
-      .where((word) => word.isNotEmpty)
+  final title = RegExp(r'\S+')
+      .allMatches(message.trim())
       .take(4)
+      .map((match) => match[0])
       .join(' ');
 
   return _truncate(title, 30);
@@ -43,9 +42,11 @@ String normalizeConversationTitle(String title, String firstMessage) {
 }
 
 String _truncate(String value, int maxLength) {
-  final valueCharacters = value.characters;
-  if (valueCharacters.length <= maxLength) return value;
+  if (value.length <= maxLength) return value;
+  final prefix = value.characters.take(maxLength);
+  if (prefix.string.length == value.length) return value;
 
   const suffix = '...';
-  return '${valueCharacters.take(maxLength - suffix.length)}$suffix';
+
+  return '${prefix.skipLast(suffix.length)}$suffix';
 }
