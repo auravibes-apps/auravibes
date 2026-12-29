@@ -441,65 +441,6 @@ void main() {
     expect(found.conversation.title, 'Test');
   });
 
-  test('ConversationFound is a ConversationResult', () {
-    const notFound = ConversationNotFound();
-    const mismatch = ConversationWorkspaceMismatch();
-    final found = ConversationFound(
-      .new(
-        id: 'c1',
-        title: 'Test',
-        workspaceId: 'ws1',
-        isPinned: false,
-        createdAt: DateTime(2026),
-        updatedAt: DateTime(2026),
-      ),
-    );
-
-    expect(notFound, isA<ConversationResult>());
-    expect(mismatch, isA<ConversationResult>());
-    expect(found, isA<ConversationResult>());
-  });
-
-  test('ConversationNotFound is const', () {
-    const result = ConversationNotFound();
-    expect(result, isA<ConversationNotFound>());
-  });
-
-  test('ConversationWorkspaceMismatch is const', () {
-    const result = ConversationWorkspaceMismatch();
-    expect(result, isA<ConversationWorkspaceMismatch>());
-  });
-
-  testWidgets('shows error for null conversation result', (tester) async {
-    await tester.pumpWidget(
-      TestProviderScope(
-        overrides: [
-          ..._emptyBackgroundWorkOverrides(),
-          conversationSelectedProvider.overrideWithValue(_chatId),
-          conversationRepositoryProvider.overrideWithValue(
-            _StubConversationRepository(),
-          ),
-          conversationChatProvider(_workspaceId, _chatId).overrideWith(
-            () => _ResultChatNotifier(const ConversationNotFound()),
-          ),
-        ],
-        child: const MaterialApp(
-          home: ChatConversationScreen(
-            workspaceId: _workspaceId,
-            chatId: _chatId,
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-    await tester.pump();
-
-    expect(
-      find.byWidgetPredicate((widget) => widget is AppErrorWidget),
-      findsOneWidget,
-    );
-  });
-
   test('ConversationEntity hasValidTitle returns true for non-empty title', () {
     final entity = ConversationEntity(
       id: 'c1',

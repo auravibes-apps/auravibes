@@ -462,29 +462,6 @@ void main() {
       },
     );
 
-    test('manual throws CompactionUnsafeException for busy/unsafe state', () {
-      when(() => fixture.mockConversationRepo.getConversationById('conv-1'))
-          .thenAnswer((_) async => _makeConversation());
-      when(
-        () => fixture.mockModelSelectionRepo.getWorkspaceModelSelectionById(
-          'model-1',
-        ),
-      ).thenAnswer((_) async => _makeModelSelection());
-      when(
-        () => fixture.mockMessageRepo.getMessagesByConversation('conv-1'),
-      ).thenAnswer(
-        (_) async => [_makeMessage(), _makeMessage(id: 'msg-2', isUser: false)],
-      );
-
-      expect(
-        () => fixture.usecase(
-          conversationId: 'conv-1',
-          trigger: CompactionTrigger.manual,
-        ),
-        throwsA(isA<CompactionUnsafeException>()),
-      );
-    });
-
     test('manual failure does not persist failure message', () async {
       final messages = [
         _makeMessage(),

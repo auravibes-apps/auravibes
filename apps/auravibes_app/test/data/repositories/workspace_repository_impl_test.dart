@@ -28,6 +28,31 @@ void main() {
 
     tearDownAll(database.close);
 
+    test('rejects an empty workspace name before saving', () async {
+      await expectLater(
+        repository.createWorkspace(
+          const WorkspaceToCreate(name: '', type: .local),
+        ),
+        throwsA(
+          isA<WorkspaceValidationException>().having(
+            (error) => error.message,
+            'message',
+            'Workspace name cannot be empty',
+          ),
+        ),
+      );
+      expect(await repository.getWorkspaceCount(), 0);
+    });
+
+    test('timestamp updates succeed only for existing workspaces', () async {
+      final workspace = await repository.createWorkspace(
+        const WorkspaceToCreate(name: 'Local', type: .local),
+      );
+      expect(await repository.patchWorkspaceTimestamp(workspace.id), isTrue);
+      expect(await repository.patchWorkspaceTimestamp('missing'), isFalse);
+      expect(await repository.workspaceExists('missing'), isFalse);
+    });
+
     test('should create and retrieve a workspace', () async {
       // Arrange.
       const workspace = WorkspaceToCreate(name: 'Test Workspace', type: .local);

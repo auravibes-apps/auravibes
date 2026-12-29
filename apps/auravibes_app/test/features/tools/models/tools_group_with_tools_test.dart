@@ -216,13 +216,11 @@ void main() {
         expect(grouped.sortPriority, 1);
       });
 
-      test('returns 0 for null defaultGroupType (builtIn default)', () {
-        final grouped = ToolsGroupWithTools(
-          group: null,
-          tools: [tool1],
-          defaultGroupType: .builtIn,
+      test('rejects an unnamed group without a default type', () {
+        expect(
+          () => ToolsGroupWithTools(group: null, tools: [tool1]),
+          throwsAssertionError,
         );
-        expect(grouped.sortPriority, 0);
       });
 
       test('returns 5 for connected normal group', () {
