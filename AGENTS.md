@@ -51,7 +51,7 @@ AuraVibes is an AI-powered Flutter app for conversations, agents, and workspace 
 - Script definitions and package filters live in root `pubspec.yaml`.
 - For a new checkout or worktree, use the `fvm use` command above, then bootstrap before running `--no-pub` checks.
 - Run local test, analyzer, code generation, bootstrap, and workspace validation commands through `tool/validation_lease.py`. Use the table’s self-leasing form for local server integration. From a package directory, use its absolute path via `$(git rev-parse --show-toplevel)`.
-- The lease serializes validation only within the current worktree. Other worktrees and clones run independently. `python3 tool/agent_worktree.py status` reports worktrees and the current worktree's active lease owner.
+- The lease serializes validation only within the current worktree. Other worktrees and clones run independently. Use `python3 tool/agent_worktree.py status --lease-only` for the current owner. Omit `--lease-only` to inspect all worktrees.
 - Temp-volume stats are advisory; quotas and container limits may still reject writes.
 
 ## Git context
