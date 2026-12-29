@@ -164,11 +164,12 @@ void main() {
   test('counts graphemes on both sides of a late search hit', () async {
     final fixture = await _createFixture();
     addTearDown(fixture.database.close);
-    final cluster = 'e\u0301';
+    final cluster = String.fromCharCodes([0x65, 0x301]);
+    final dottedI = String.fromCharCode(0x130);
     final _ = await _insertMessage(
       database: fixture.database,
       conversationId: fixture.firstConversationId,
-      content: '\u0130${cluster * 5000}HIT${cluster * 100}',
+      content: '$dottedI${cluster * 5000}HIT${cluster * 100}',
       createdAt: .utc(2026),
     );
     final results = await fixture.repository.searchMessages(

@@ -2029,6 +2029,10 @@ CharacterRange _searchMatchRange(String content, String query) {
   if (lower.length == content.length) return CharacterRange.at(content, offset);
 
   // Lowercasing can expand a character, changing its UTF-16 offsets.
+  return _rangeAtLowercaseOffset(content, offset);
+}
+
+CharacterRange _rangeAtLowercaseOffset(String content, int offset) {
   final range = CharacterRange(content);
   var remaining = offset;
   while (remaining > 0 && range.moveNext()) {
