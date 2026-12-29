@@ -61,12 +61,12 @@ void main() {
           status: .sent,
         ),
       );
-      for (final (chat, id) in [
-        ('source', other.id),
-        ('source', foreign.id),
-        ('other-workspace', foreign.id),
-        ('source', 'missing'),
-        (fork.id, later.id),
+      for (final (:chat, :id) in [
+        (chat: 'source', id: other.id),
+        (chat: 'source', id: foreign.id),
+        (chat: 'other-workspace', id: foreign.id),
+        (chat: 'source', id: 'missing'),
+        (chat: fork.id, id: later.id),
       ]) {
         expect(
           await messages.bookmarkMessage(
