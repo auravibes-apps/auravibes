@@ -25,6 +25,13 @@ final class const WorkspaceSearchBenchmark({
     final results = [
       for (final size in catalogSizes)
         _measureCatalog(size, sampleCount: sampleCount, query: query),
+      for (final size in catalogSizes)
+        _measureCatalog(
+          size,
+          sampleCount: sampleCount,
+          query: query,
+          asciiOnly: true,
+        ),
     ];
     stdout.writeln(
       jsonEncode({
@@ -44,17 +51,20 @@ Map<String, Object?> _measureCatalog(
   int size, {
   required int sampleCount,
   required String query,
+  bool asciiOnly = false,
 }) {
   final catalog = [
     for (var index = 0; index < size; index++)
       _CatalogItem(
         id: index.toString().padLeft(8, '0'),
-        name: switch (index % 4) {
-          0 => 'Caf$_eAcute Alpha Workspace $index',
-          1 => 'R${_eAcute}sum$_eAcute Beta Workspace $index',
-          2 => 'Workspace Gamma $index',
-          _ => 'Workspace Delta $index',
-        },
+        name: asciiOnly
+            ? 'Project workspace number $index'
+            : switch (index % 4) {
+                0 => 'Caf$_eAcute Alpha Workspace $index',
+                1 => 'R${_eAcute}sum$_eAcute Beta Workspace $index',
+                2 => 'Workspace Gamma $index',
+                _ => 'Workspace Delta $index',
+              },
       ),
   ];
   final baselineMatches = _baselineFilter(catalog, query);
@@ -120,6 +130,7 @@ Map<String, Object?> _measureCatalog(
 
   return {
     'catalogSize': size,
+    'asciiOnly': asciiOnly,
     'matchedCount': baselineMatches.length,
     'before': before,
     'after': after,
