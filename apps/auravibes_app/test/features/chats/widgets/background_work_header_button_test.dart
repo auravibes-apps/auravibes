@@ -474,7 +474,8 @@ void main() {
     tester,
   ) async {
     final now = DateTime.utc(2026, 10, 11, 12);
-    final preview = List.filled(260, String.fromCharCode(233)).join();
+    final prefix = String.fromCharCodes([0x65, 0x301]) * 180;
+    final preview = '$prefix${String.fromCharCode(0x1F600)}';
     final _ = await tester.runAsync(() async {
       await tester.pumpWidget(
         TestableApp(
@@ -500,7 +501,7 @@ void main() {
     expect(previewFinder, findsOneWidget);
     final renderedPreview = tester.widget<Text>(previewFinder).data;
     if (renderedPreview == null) fail('The preview text has no data.');
-    expect(renderedPreview.characters.length, lessThanOrEqualTo(181));
+    expect(renderedPreview, '$prefix${String.fromCharCode(0x2026)}');
     expect(
       find.byKey(const ValueKey('background_work_open_result_failed-1')),
       findsNothing,

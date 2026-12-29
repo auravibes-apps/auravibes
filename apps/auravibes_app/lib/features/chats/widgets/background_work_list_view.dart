@@ -536,11 +536,11 @@ bool _isActiveBackgroundWork(AgentBackgroundWorkStatus status) =>
     status == .running || status == .stopRequested;
 
 String _boundedPreview(String value) {
-  final characters = value.characters;
-  if (characters.length <= _backgroundWorkMaxPreviewCharacters) return value;
+  if (value.length <= _backgroundWorkMaxPreviewCharacters) return value;
+  final prefix = value.characters.take(_backgroundWorkMaxPreviewCharacters);
+  if (prefix.string.length == value.length) return value;
 
-  return '${characters.take(_backgroundWorkMaxPreviewCharacters)}'
-      '${String.fromCharCode(_ellipsisCodePoint)}';
+  return '$prefix${String.fromCharCode(_ellipsisCodePoint)}';
 }
 
 String _elapsedLabel(DateTime createdAt, DateTime now) =>
