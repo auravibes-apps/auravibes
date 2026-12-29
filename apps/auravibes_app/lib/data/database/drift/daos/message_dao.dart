@@ -49,8 +49,16 @@ extension MessageDaoCoreOperations on MessageDao {
 extension MessageDaoConversationOperations on MessageDao {
   // Business-specific queries.
   Future<List<MessagesTable>> getMessagesByConversation(
-    String conversationId,
-  ) => _messagesByConversationQuery(conversationId).get();
+    String conversationId, {
+    MessageTableStatus? status,
+  }) {
+    final query = _messagesByConversationQuery(conversationId);
+    if (status != null) {
+      query.where((table) => table.status.equals(status.name));
+    }
+
+    return query.get();
+  }
 
   Future<List<MessagesTable>> getLatestAssistantMessagesByConversations(
     List<String> conversationIds,

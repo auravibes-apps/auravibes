@@ -560,12 +560,16 @@ extension on MessageRepository {
   }
 
   Future<List<({MessagesTable table, bool isForkReference})>>
-  _effectiveMessageRows(String conversationId) async {
+  _effectiveMessageRows(
+    String conversationId, {
+    MessageTableStatus? status,
+  }) async {
     final conversation = await _database.conversationDao.getConversationById(
       conversationId,
     );
     final own = await _database.messageDao.getMessagesByConversation(
       conversationId,
+      status: status,
     );
 
     return _sortEffectiveRows(await _inheritedMessageRows(conversation), own);
@@ -1646,8 +1650,18 @@ extension MessageRepositoryStateOperations on MessageRepository {
     String conversationId,
     MessageStatus status,
   ) async {
-    return (await _getEffectiveMessages(conversationId))
-        .where((message) => message.status == status)
+    final rows = await _effectiveMessageRows(
+      conversationId,
+      status: _messageStatusToTableStatus(status),
+    );
+    final messages = await _mapEffectiveRows(rows, conversationId);
+
+    return messages
+        .where(
+          (message) =>
+              message.status == status &&
+              !message.isAgentTranscriptContextUpdate,
+        )
         .toList();
   }
 

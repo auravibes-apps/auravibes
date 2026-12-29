@@ -201,8 +201,9 @@ void main() {
           'conversation-1',
         ),
       ).thenAnswer((_) async => [_userMessage]);
-      when(() => messageRepository.getSystemMessages('conversation-1'))
-          .thenAnswer((_) async => []);
+      when(
+        () => messageRepository.getMessagesByStatus('conversation-1', .error),
+      ).thenAnswer((_) async => []);
       when(() => selectPromptMessagesUsecase.call('conversation-1'))
           .thenAnswer((_) async => [_userMessage]);
       when(
@@ -1413,7 +1414,7 @@ void main() {
           'conversation-1',
         ),
       ).thenAnswer((_) async => [_userMessage]);
-      when(() => messageRepository.getSystemMessages(any()))
+      when(() => messageRepository.getMessagesByStatus(any(), .error))
           .thenAnswer((_) async => []);
     });
 
@@ -1698,11 +1699,9 @@ void main() {
       final userMessagePatches = <MessagePatch>[];
       when(() => conversationRepository.getConversationById('conversation-1'))
           .thenAnswer((_) async => _conversation);
-      when(() => messageRepository.getSystemMessages('conversation-1'))
-          .thenAnswer((_) async => [previousError]);
       when(
         () => messageRepository.getMessagesByStatus('conversation-1', .error),
-      ).thenAnswer((_) async => [previousUserError]);
+      ).thenAnswer((_) async => [previousUserError, previousError]);
       when(() => messageRepository.getMessageById(previousUserError.id))
           .thenAnswer((_) async => persistedUserMessage);
       when(() => messageRepository.deleteMessage(any()))
@@ -1987,11 +1986,15 @@ void main() {
         );
         when(() => conversationRepository.getConversationById('conversation-1'))
             .thenAnswer((_) async => _conversation);
-        when(() => messageRepository.getSystemMessages('conversation-1'))
-            .thenAnswer((_) async => [previousError]);
         when(
           () => messageRepository.getMessagesByStatus('conversation-1', .error),
-        ).thenAnswer((_) async => [previousUserError]);
+        ).thenAnswer(
+          (_) async => [
+            previousUserError,
+            previousError,
+            previousError.copyWith(id: 'user-system', isUser: true),
+          ],
+        );
         when(() => messageRepository.deleteMessage(any()))
             .thenAnswer((_) async => true);
         when(
@@ -2047,6 +2050,9 @@ void main() {
         ).called(1);
         verify(() => messageRepository.deleteMessage('previous-system-error-1'))
             .called(1);
+        final _ = verifyNever(
+          () => messageRepository.deleteMessage('user-system'),
+        );
       },
     );
 
@@ -2211,7 +2217,7 @@ void main() {
           .thenAnswer((_) async => [_userMessage]);
       when(() => messageRepository.getTranscriptMessagesByConversation(any()))
           .thenAnswer((_) async => [_userMessage]);
-      when(() => messageRepository.getSystemMessages(any()))
+      when(() => messageRepository.getMessagesByStatus(any(), .error))
           .thenAnswer((_) async => []);
     });
 
