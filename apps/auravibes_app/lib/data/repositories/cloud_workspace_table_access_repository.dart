@@ -35,6 +35,7 @@ class const CloudWorkspaceTableAccessRepository(
   }
 
   Future<WorkspaceResource> _table(String id) async {
+    final seen = <String>{};
     String? cursor;
     do {
       final page = await _page(cursor);
@@ -43,6 +44,9 @@ class const CloudWorkspaceTableAccessRepository(
           .firstOrNull;
       if (resource != null) return resource;
       cursor = page.nextResourceId;
+      if (cursor != null && !seen.add(cursor)) {
+        throw const WorkspaceTableException();
+      }
     } while (cursor != null);
     throw const WorkspaceTableException(denied: true);
   }
