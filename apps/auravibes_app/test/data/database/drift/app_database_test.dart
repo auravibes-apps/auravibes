@@ -44,7 +44,36 @@ void main() {
     tearDownAll(fixture.close);
 
     test('has correct schema version', () {
-      expect(fixture.database.schemaVersion, 51);
+      expect(fixture.database.schemaVersion, 52);
+    });
+
+    test('new databases index chronological conversation reads', () async {
+      await _expectMessageIndex(fixture.database);
+    });
+
+    test('schema51 migration indexes existing messages in place', () async {
+      final sqliteDb = sqlite.sqlite3.openInMemory()
+        ..userVersion = 51
+        ..execute(
+          'CREATE TABLE messages (id TEXT PRIMARY KEY, '
+          'conversation_id TEXT NOT NULL, created_at INTEGER NOT NULL)',
+        )
+        ..execute('INSERT INTO messages VALUES (?, ?, ?)', [
+          'existing',
+          'chat',
+          1,
+        ]);
+      _createHistorySources(sqliteDb);
+      final database = _MigrationAppDatabase<_MigrationCaseMessageIndex>(
+        connection: NativeDatabase.opened(sqliteDb),
+      );
+      addTearDown(database.close);
+
+      await _expectMessageIndex(database);
+      final row = await database
+          .customSelect('SELECT id FROM messages')
+          .getSingle();
+      expect(row.read<String>('id'), 'existing');
     });
 
     test(
@@ -83,7 +112,7 @@ void main() {
             .getSingle();
         expect(settings.read<int>('count'), 0);
         expect(runs.read<int>('count'), 0);
-        expect(sqliteDb.userVersion, 51);
+        expect(sqliteDb.userVersion, 52);
       },
     );
 
@@ -116,7 +145,7 @@ void main() {
           )
           .getSingle();
       expect(conversation.read<String>('title'), 'Existing conversation');
-      expect(sqliteDb.userVersion, 51);
+      expect(sqliteDb.userVersion, 52);
     });
 
     test(
@@ -178,7 +207,7 @@ void main() {
               .map((row) => row.read<String>('title')),
           ['Existing conversation'],
         );
-        expect(sqliteDb.userVersion, 51);
+        expect(sqliteDb.userVersion, 52);
       },
     );
 
@@ -222,7 +251,7 @@ void main() {
             .getByWorkspaceId('existing');
         expect(row?.enabled, isFalse);
         expect(row?.trustedDigest, isNull);
-        expect(database.schemaVersion, 51);
+        expect(database.schemaVersion, 52);
       },
     );
 
@@ -338,7 +367,7 @@ void main() {
           .getSingle();
       expect(retained.read<String>('name'), 'Retained');
       expect(retained.read<String>('asset_id'), 'asset');
-      expect(sqliteDb.userVersion, 51);
+      expect(sqliteDb.userVersion, 52);
       expect(
         await database.select(database.workspaceAgentHookSettings).get(),
         isEmpty,
@@ -1711,6 +1740,19 @@ AND name IN ('skill_template_tools', 'skill_credential_definitions')
   });
 }
 
+Future<void> _expectMessageIndex(AppDatabase database) async {
+  final plan = await database
+      .customSelect(
+        'EXPLAIN QUERY PLAN SELECT * FROM messages '
+        'WHERE conversation_id = ? ORDER BY created_at',
+        variables: [const Variable<String>('chat')],
+      )
+      .get();
+  final details = plan.map((row) => row.read<String>('detail')).join(' ');
+  expect(details, contains('messages_conversation_created_idx'));
+  expect(details, isNot(contains('TEMP B-TREE')));
+}
+
 final class _MigrationAppDatabase<Scenario> extends AppDatabase {
   new({required super.connection});
 }
@@ -1746,6 +1788,8 @@ final class _MigrationCase14;
 final class _MigrationCase15;
 
 final class _MigrationCase16;
+
+final class _MigrationCaseMessageIndex;
 
 final class _RecreatedDatabase extends AppDatabase {
   new(QueryExecutor connection) : super(connection: connection);

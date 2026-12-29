@@ -224,6 +224,26 @@ void main() {
       expect(textMsgs.firstOrNull?.content, equals('Text msg'));
     });
 
+    test('newest first keeps insertion order within a timestamp', () async {
+      final dao = fixture.database.messageDao;
+      for (final id in ['older', 'z', 'a']) {
+        final _ = await dao.insertMessage(
+          .insert(
+            id: Value(id),
+            conversationId: conversationId,
+            createdAt: Value(DateTime.utc(2026, 1, id == 'older' ? 1 : 2)),
+            content: id,
+            messageType: MessagesTableType.text,
+            isUser: true,
+            status: MessageTableStatus.sent,
+          ),
+        );
+      }
+
+      final rows = await dao.getUserMessages(conversationId);
+      expect(rows.map((row) => row.id), ['z', 'a', 'older']);
+    });
+
     test('getUserMessages returns only user messages', () async {
       final _ = await fixture.database.messageDao.insertMessage(
         .insert(

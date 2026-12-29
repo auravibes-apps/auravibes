@@ -11,6 +11,10 @@ import 'package:drift/drift.dart';
 export 'package:auravibes_app/data/database/drift/enums/messages_table_type.dart';
 
 @DataClassName('MessagesTable')
+@TableIndex.sql('''
+CREATE INDEX IF NOT EXISTS messages_conversation_created_idx
+ON messages (conversation_id, created_at)
+''')
 class Messages extends Table with TableMixin {
   TextColumn get conversationId =>
       text().references(Conversations, #id, onDelete: .cascade)();

@@ -26131,6 +26131,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'agent_tools_identity',
     'CREATE UNIQUE INDEX agent_tools_identity ON agent_tools (agent_id, tool_id)',
   );
+  late final Index messagesConversationCreatedIdx = Index(
+    'messages_conversation_created_idx',
+    'CREATE INDEX IF NOT EXISTS messages_conversation_created_idx ON messages (conversation_id, created_at)',
+  );
   late final Index toolsNativeIdentity = Index(
     'tools_native_identity',
     'CREATE UNIQUE INDEX tools_native_identity ON tools (workspace_id, tool_id) WHERE workspace_tools_group_id IS NULL',
@@ -26282,6 +26286,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     agentSkillsWorkspaceSkill,
     agentSkillsAppSkill,
     agentToolsIdentity,
+    messagesConversationCreatedIdx,
     toolsNativeIdentity,
     toolsGroupIdentity,
     toolsGroupsMcpServerId,
