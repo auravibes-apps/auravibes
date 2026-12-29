@@ -18,6 +18,7 @@ import 'package:auravibes_app/utils/json_codec.dart';
 import 'package:characters/characters.dart';
 import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 const _messageContentCannotBeEmpty = 'Message content cannot be empty';
 const _messageBookmarkExcerptLength = 160;
@@ -792,6 +793,17 @@ extension on MessageRepository {
 }
 
 extension MessageRepositoryQueryOperations on MessageRepository {
+  @visibleForTesting
+  static CharacterRange rangeAtLowercaseOffset(String content, int offset) {
+    final range = CharacterRange(content);
+    var remaining = offset;
+    while (remaining > 0 && range.moveNext()) {
+      remaining -= range.current.toLowerCase().length;
+    }
+
+    return range;
+  }
+
   Stream<MessageEntity?> watchLatestAssistantMessageByConversation(
     String conversationId,
   ) => watchMessagesByConversation(
@@ -2029,17 +2041,10 @@ CharacterRange _searchMatchRange(String content, String query) {
   if (lower.length == content.length) return CharacterRange.at(content, offset);
 
   // Lowercasing can expand a character, changing its UTF-16 offsets.
-  return _rangeAtLowercaseOffset(content, offset);
-}
-
-CharacterRange _rangeAtLowercaseOffset(String content, int offset) {
-  final range = CharacterRange(content);
-  var remaining = offset;
-  while (remaining > 0 && range.moveNext()) {
-    remaining -= range.current.toLowerCase().length;
-  }
-
-  return range;
+  return MessageRepositoryQueryOperations.rangeAtLowercaseOffset(
+    content,
+    offset,
+  );
 }
 
 String? _sanitizeMetadataJson(String? raw) {

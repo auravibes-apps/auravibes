@@ -14,6 +14,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:riverpod/riverpod.dart';
 
 void main() {
+  test('maps lowercase offsets back to whole source graphemes', () {
+    final dottedI = String.fromCharCode(0x130);
+    final emoji = String.fromCharCodes([0x1f469, 0x1f3fd, 0x200d, 0x1f680]);
+    final prefix = '$dottedI$emoji';
+    final content = '${prefix}HIT';
+    final offset = prefix.toLowerCase().length;
+    // Native and web builds can differ in the lowercase length of dotted I.
+    const rangeAt = MessageRepositoryQueryOperations.rangeAtLowercaseOffset;
+    expect(rangeAt(content, offset).stringAfter, 'HIT');
+    expect(rangeAt(content, offset - 1).current, emoji);
+  });
+
   test('searches visible text in workspace with bounded pagination', () async {
     final fixture = await _createFixture();
     addTearDown(fixture.database.close);
