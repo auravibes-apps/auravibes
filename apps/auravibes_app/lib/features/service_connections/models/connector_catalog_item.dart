@@ -16,9 +16,7 @@ class const ConnectorCatalogItem({
     required List<ServiceConnectionListItem> connections,
     ConnectorCapabilityFilter filter = .all,
   }) {
-    final byService = connections
-        .where(_isConnectorConnection)
-        .groupListsBy((connection) => connection.serviceName);
+    final byService = _connectionsByService(connections);
     final items = [
       for (final offering in _mergeOfferings(offerings))
         if (_matchesFilter(offering, filter))
@@ -66,6 +64,12 @@ ConnectorCatalogOffering _mergeOffering(
     ...offering.modelProviderIds,
   }.toList(),
 );
+
+Map<String?, List<ServiceConnectionListItem>> _connectionsByService(
+  List<ServiceConnectionListItem> connections,
+) => connections
+    .where(_isConnectorConnection)
+    .groupListsBy((connection) => connection.serviceName);
 
 List<ServiceConnectionListItem> _connectionsFor(
   ConnectorCatalogOffering offering,
