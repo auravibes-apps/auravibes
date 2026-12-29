@@ -460,8 +460,9 @@ extension _ContinueAgentFailurePersistence
 
   Future<void> _clearInlineGenerationErrors(String conversationId) async {
     try {
-      final messages = await this.messageRepository.getSystemMessages(
+      final messages = await this.messageRepository.getMessagesByStatus(
         conversationId,
+        .error,
       );
       for (final message in messages.where(_isInlineGenerationErrorMessage)) {
         final _ = await this.messageRepository.deleteMessage(message.id);
@@ -648,6 +649,7 @@ bool _isBlockedProviderFailure(MessageEntity message) =>
     !ProviderRecoveryMetadata.isRetryEligible(message);
 
 bool _isInlineGenerationErrorMessage(MessageEntity message) =>
+    !message.isUser &&
     message.messageType == .system &&
     message.status == .error &&
     (message.metadata?.modelMetadata[ProviderRecoveryMetadata
