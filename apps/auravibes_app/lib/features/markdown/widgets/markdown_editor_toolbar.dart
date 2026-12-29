@@ -1094,12 +1094,17 @@ TextEditingValue _applyTaskEdits(
 );
 
 String _applyTaskTextEdits(String text, List<_TaskEdit> edits) {
-  var updated = text;
-  for (final edit in edits.reversed) {
-    updated = updated.replaceRange(edit.start, edit.end, edit.replacement);
+  final updated = StringBuffer();
+  var offset = 0;
+  for (final edit in edits) {
+    updated
+      ..write(_textInside(text, offset, edit.start))
+      ..write(edit.replacement);
+    offset = edit.end;
   }
+  updated.write(_textInside(text, offset, text.length));
 
-  return updated;
+  return updated.toString();
 }
 
 TextSelection _taskSelection(TextSelection selection, List<_TaskEdit> edits) =>
