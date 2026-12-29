@@ -12,6 +12,29 @@ import 'package:characters/characters.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:html/parser.dart' as parser;
 
+// Track block boundaries without copying the full document after every tag.
+final class _MarkdownBuffer {
+  final _text = StringBuffer();
+  bool _endsWithNewline = false;
+  bool _endsWithBlankLine = false;
+
+  void write(String text) {
+    if (text.isEmpty) return;
+    _endsWithBlankLine =
+        text.endsWith('\n\n') || (_endsWithNewline && text == '\n');
+    _endsWithNewline = text.endsWith('\n');
+    _text.write(text);
+  }
+
+  void writeln([String text = '']) {
+    write(text);
+    write('\n');
+  }
+
+  @override
+  String toString() => _text.toString();
+}
+
 class const UrlContentTransformer() {
   static const int maxOutputLength = 1024 * 1024;
   static const int _maxHtmlElements = 10000;
@@ -171,7 +194,7 @@ class const UrlContentTransformer() {
       );
     }
 
-    final buffer = StringBuffer();
+    final buffer = _MarkdownBuffer();
     final hasTitle = title != null && title.isNotEmpty;
     final titleMatchesH1 =
         hasTitle && _firstRenderedH1(bodyElement)?.text.trim() == title;
@@ -237,7 +260,7 @@ class const UrlContentTransformer() {
     }
   }
 
-  void _processChildren(dom.Element parent, StringBuffer buffer, int depth) {
+  void _processChildren(dom.Element parent, _MarkdownBuffer buffer, int depth) {
     final isOrderedList = parent.localName?.toLowerCase() == 'ol';
     var orderedListIndex = 0;
     for (final node in parent.nodes) {
@@ -258,7 +281,7 @@ class const UrlContentTransformer() {
     }
   }
 
-  void _processInlineChildren(dom.Element parent, StringBuffer buffer) {
+  void _processInlineChildren(dom.Element parent, _MarkdownBuffer buffer) {
     for (final node in parent.nodes) {
       if (node is dom.Text) {
         _processTextNode(node, buffer);
@@ -268,7 +291,7 @@ class const UrlContentTransformer() {
     }
   }
 
-  void _processTextNode(dom.Text textNode, StringBuffer buffer) {
+  void _processTextNode(dom.Text textNode, _MarkdownBuffer buffer) {
     final text = _escapeMarkdownText(textNode.text);
     if (text.isNotEmpty) {
       buffer.write(text);
@@ -307,7 +330,7 @@ class const UrlContentTransformer() {
 
   void _processElementNode(
     dom.Element element,
-    StringBuffer buffer,
+    _MarkdownBuffer buffer,
     int depth, {
     int? orderedListIndex,
   }) {
@@ -394,7 +417,7 @@ class const UrlContentTransformer() {
     }
   }
 
-  void _processImage(dom.Element element, StringBuffer buffer) {
+  void _processImage(dom.Element element, _MarkdownBuffer buffer) {
     final alt = element.attributes['alt'] ?? '';
     if (alt.isNotEmpty) {
       _ensureNewline(buffer);
@@ -402,7 +425,7 @@ class const UrlContentTransformer() {
     }
   }
 
-  void _processPreElement(dom.Element element, StringBuffer buffer) {
+  void _processPreElement(dom.Element element, _MarkdownBuffer buffer) {
     _ensureNewline(buffer);
     buffer.writeln('```');
 
@@ -417,10 +440,10 @@ class const UrlContentTransformer() {
     _ensureNewline(buffer);
   }
 
-  void _processBlockquote(dom.Element element, StringBuffer buffer) {
+  void _processBlockquote(dom.Element element, _MarkdownBuffer buffer) {
     _ensureNewline(buffer);
 
-    final inlineBuffer = StringBuffer();
+    final inlineBuffer = _MarkdownBuffer();
     _processInlineChildren(element, inlineBuffer);
     final text = inlineBuffer.toString().trim();
     if (text.isNotEmpty) {
@@ -432,7 +455,7 @@ class const UrlContentTransformer() {
     _ensureNewline(buffer);
   }
 
-  void _processTable(dom.Element table, StringBuffer buffer) {
+  void _processTable(dom.Element table, _MarkdownBuffer buffer) {
     final rows = <List<String>>[];
     for (final tr in table.querySelectorAll('tr')) {
       final cells = <String>[];
@@ -499,16 +522,14 @@ class const UrlContentTransformer() {
     return false;
   }
 
-  void _ensureNewline(StringBuffer buffer) {
-    final length = buffer.length;
-    if (length == 0) return;
-    if (length >= 2 && buffer.toString().endsWith('\n\n')) return;
+  void _ensureNewline(_MarkdownBuffer buffer) {
+    if (buffer._text.isEmpty || buffer._endsWithBlankLine) return;
     buffer.writeln();
   }
 
-  void _processAnchor(dom.Element element, StringBuffer buffer) {
+  void _processAnchor(dom.Element element, _MarkdownBuffer buffer) {
     final href = element.attributes['href'];
-    final inlineBuffer = StringBuffer();
+    final inlineBuffer = _MarkdownBuffer();
     _processInlineChildren(element, inlineBuffer);
     final text = inlineBuffer.toString().trim();
     if (text.isEmpty) return;
@@ -519,8 +540,8 @@ class const UrlContentTransformer() {
     }
   }
 
-  void _processBold(dom.Element element, StringBuffer buffer) {
-    final inlineBuffer = StringBuffer();
+  void _processBold(dom.Element element, _MarkdownBuffer buffer) {
+    final inlineBuffer = _MarkdownBuffer();
     _processInlineChildren(element, inlineBuffer);
     final text = inlineBuffer.toString().trim();
     if (text.isNotEmpty) {
@@ -528,8 +549,8 @@ class const UrlContentTransformer() {
     }
   }
 
-  void _processItalic(dom.Element element, StringBuffer buffer) {
-    final inlineBuffer = StringBuffer();
+  void _processItalic(dom.Element element, _MarkdownBuffer buffer) {
+    final inlineBuffer = _MarkdownBuffer();
     _processInlineChildren(element, inlineBuffer);
     final text = inlineBuffer.toString().trim();
     if (text.isNotEmpty) {
@@ -537,7 +558,7 @@ class const UrlContentTransformer() {
     }
   }
 
-  void _processInlineCode(dom.Element element, StringBuffer buffer) {
+  void _processInlineCode(dom.Element element, _MarkdownBuffer buffer) {
     if (_isPreChild(element)) return;
     final text = element.text.trim();
     if (text.isNotEmpty) {
@@ -547,7 +568,7 @@ class const UrlContentTransformer() {
 
   void _processTextBlockElement(
     dom.Element element,
-    StringBuffer buffer,
+    _MarkdownBuffer buffer,
     int depth,
     String tag, {
     int? orderedListIndex,
@@ -583,9 +604,13 @@ class const UrlContentTransformer() {
     }
   }
 
-  void _processHeading(dom.Element element, StringBuffer buffer, String tag) {
+  void _processHeading(
+    dom.Element element,
+    _MarkdownBuffer buffer,
+    String tag,
+  ) {
     final level = int.parse(tag.replaceFirst('h', ''));
-    final inlineBuffer = StringBuffer();
+    final inlineBuffer = _MarkdownBuffer();
     _processInlineChildren(element, inlineBuffer);
     final text = inlineBuffer.toString().trim();
     if (text.isEmpty) return;
@@ -595,8 +620,8 @@ class const UrlContentTransformer() {
     _ensureNewline(buffer);
   }
 
-  void _processParagraph(dom.Element element, StringBuffer buffer) {
-    final inlineBuffer = StringBuffer();
+  void _processParagraph(dom.Element element, _MarkdownBuffer buffer) {
+    final inlineBuffer = _MarkdownBuffer();
     _processInlineChildren(element, inlineBuffer);
     final text = inlineBuffer.toString().trim();
     if (text.isEmpty) return;
@@ -607,7 +632,7 @@ class const UrlContentTransformer() {
 
   void _processListItem(
     dom.Element element,
-    StringBuffer buffer,
+    _MarkdownBuffer buffer,
     int depth, {
     int? orderedListIndex,
   }) {
@@ -622,7 +647,11 @@ class const UrlContentTransformer() {
     return '$orderedListIndex. ';
   }
 
-  void _writeTableRow(List<String> cells, int colCount, StringBuffer buffer) {
+  void _writeTableRow(
+    List<String> cells,
+    int colCount,
+    _MarkdownBuffer buffer,
+  ) {
     buffer.write('| ');
     for (var i = 0; i < colCount; i++) {
       buffer.write(i < cells.length ? cells[i] : '');
