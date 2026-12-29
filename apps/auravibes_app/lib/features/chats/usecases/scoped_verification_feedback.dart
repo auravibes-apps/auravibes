@@ -99,7 +99,7 @@ String _jsonPrefix(String source, int budget) {
   final high = _maximumEncodedPrefixLength(source, budget);
   final safe = _avoidSplitSurrogate(source, high);
 
-  return source.substring(0, safe);
+  return String.fromCharCodes(source.codeUnits, 0, safe);
 }
 
 int _maximumEncodedPrefixLength(String source, int budget) {
@@ -118,7 +118,9 @@ int _maximumEncodedPrefixLength(String source, int budget) {
 }
 
 bool _encodedPrefixFits(String source, int length, int budget) {
-  final prefix = source.substring(0, length);
+  final prefix = length == source.length
+      ? source
+      : String.fromCharCodes(source.codeUnits, 0, length);
 
   return utf8.encode(jsonEncode(prefix)).length <= budget;
 }
