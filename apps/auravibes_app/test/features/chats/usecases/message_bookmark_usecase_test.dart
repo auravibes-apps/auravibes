@@ -19,7 +19,8 @@ void main() {
   test('resolves an existing local workspace without cloud attach', () async {
     final repository = _WorkspaceRepository();
     final workspace = _localWorkspace('local');
-    when(repository.getAllWorkspaces).thenAnswer((_) async => [workspace]);
+    when(() => repository.getWorkspaceById('local'))
+        .thenAnswer((_) async => workspace);
     final usecase = _usecase(repository);
 
     expect(
@@ -37,7 +38,8 @@ void main() {
   test('reuses a cloud mirror with matching workspace identity', () async {
     final repository = _WorkspaceRepository();
     final mirror = _cloudWorkspace('mirror');
-    when(repository.getAllWorkspaces).thenAnswer((_) async => [mirror]);
+    when(() => repository.getWorkspaceById('mirror'))
+        .thenAnswer((_) async => mirror);
     final usecase = _usecase(repository);
 
     expect(
@@ -59,7 +61,6 @@ void main() {
     'attaches an authorized cloud workspace when mirror is missing',
     () async {
       final repository = _WorkspaceRepository();
-      when(repository.getAllWorkspaces).thenAnswer((_) async => const []);
       CloudAccountKey? resolvedAccount;
       int? resolvedWorkspaceId;
       final mirror = _cloudWorkspace('mirror');
@@ -92,9 +93,39 @@ void main() {
     },
   );
 
+  test('a stale mirror ID cannot bypass cloud account checks', () async {
+    final repository = _WorkspaceRepository();
+    when(() => repository.getWorkspaceById('mirror'))
+        .thenAnswer((_) async => _cloudWorkspace('mirror'));
+    final usecase = _usecase(repository);
+    final attached = _cloudWorkspace('authorized');
+    final result = await usecase.resolveWorkspace(
+      _bookmark(
+        workspaceId: 'mirror',
+        cloudServerUrl: 'https://cloud.example',
+        cloudAccountId: 'other',
+        cloudWorkspaceId: 42,
+      ),
+      attachAuthorizedWorkspace:
+          ({required account, required workspaceId}) async {
+            expect(
+              account,
+              CloudAccountKeyFactory.fromIdentity(
+                'https://cloud.example',
+                'other',
+              ),
+            );
+            expect(workspaceId, 42);
+
+            return attached;
+          },
+    );
+
+    expect(result, attached);
+  });
+
   test('rejects cloud bookmark without identity metadata', () async {
     final repository = _WorkspaceRepository();
-    when(repository.getAllWorkspaces).thenAnswer((_) async => const []);
     final usecase = _usecase(repository);
 
     await expectLater(

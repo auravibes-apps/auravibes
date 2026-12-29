@@ -6954,8 +6954,8 @@ void main() {
         updatedAt: DateTime(2026),
       );
       final workspaceRepository = _MockWorkspaceRepository();
-      when(() => workspaceRepository.getAllWorkspaces())
-          .thenAnswer((_) async => [workspace]);
+      when(() => workspaceRepository.getWorkspaceById('ws-1'))
+          .thenAnswer((_) async => workspace);
       final bookmark = MessageBookmarkEntity(
         details: .new(
           messageId: deletedMessageId,
