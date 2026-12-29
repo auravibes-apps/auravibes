@@ -5,6 +5,7 @@ import 'package:auravibes_app/features/workspaces/models/workspace_time_zones.da
 import 'package:uuid/v7.dart';
 
 const _maximumColumns = 100;
+const _linearScanLimit = 5;
 const _maximumNameLength = 200;
 const _maximumTextLength = 16384;
 const _minimumPhoneDigits = 3;
@@ -43,6 +44,23 @@ abstract final class WorkspaceColumnValidation {
     Map<String, Object?> values,
   ) => values.entries.every((entry) => _entryValid(columns, entry));
 
+  static void Function(Map<String, Object?>) batchValidator(
+    List<WorkspaceColumn> columns,
+  ) {
+    if (columns.length <= _linearScanLimit)
+      return (row) => values(columns, row);
+
+    // Match the first column selected by single-row validation.
+    final byId = {for (final column in columns.reversed) column.id: column};
+
+    return (values) {
+      for (final entry in values.entries) {
+        final column = byId[entry.key];
+        _require(_validValue(column, entry.value));
+      }
+    };
+  }
+
   static bool _entryValid(
     List<WorkspaceColumn> columns,
     MapEntry<String, Object?> entry,
@@ -51,9 +69,12 @@ abstract final class WorkspaceColumnValidation {
         .where((column) => column.id == entry.key)
         .firstOrNull;
 
-    return column != null &&
-        (entry.value == null || _ValueValidation.valid(column, entry.value));
+    return _validValue(column, entry.value);
   }
+
+  static bool _validValue(WorkspaceColumn? column, Object? value) =>
+      column != null &&
+      (value == null || _ValueValidation.valid(column, value));
 
   static bool _uniqueIds(List<WorkspaceColumn> columns) =>
       columns.map((column) => column.id).toSet().length == columns.length;
