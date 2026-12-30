@@ -234,6 +234,15 @@ workflows:
             --obfuscate \
             --split-debug-info=./android/symbols
 
+      - name: Verify Android bundle signature
+        script: |
+          set -o pipefail
+          bundle="apps/auravibes_app/build/app/outputs/bundle/${FLAVOR}Release/app-${FLAVOR}-release.aab"
+          jarsigner -J-Duser.language=en -verify "$bundle" | grep -Fx 'jar verified.' || {
+            echo "Android bundle signature verification failed: $bundle" >&2
+            exit 1
+          }
+
     artifacts:
       - apps/auravibes_app/build/**/outputs/**/*.aab
       - apps/auravibes_app/build/**/outputs/**/mapping.txt
