@@ -245,7 +245,7 @@ WorkspaceColumn? _targetMatch(
 
 // One read-only table scan. A different parent must still check the same link.
 class _RetainedLinks {
-  _RetainedLinks(this._references, this._columns)
+  new(this._references, this._columns)
     : _hasAttachments = _columns.any((column) => column.type == .attachment);
 
   final LocalWorkspaceReferenceValidation _references;
