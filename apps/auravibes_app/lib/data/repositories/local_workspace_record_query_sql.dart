@@ -32,7 +32,7 @@ class const LocalWorkspaceRecordQuerySql(
     _ => 'sorted $_direction',
   };
   String get _direction => descending ? 'DESC' : 'ASC';
-  String build() =>
+  String get _matches =>
       '''
 WITH selected AS (
  SELECT id, table_id, values_json, revision,
@@ -45,6 +45,12 @@ WITH selected AS (
 SELECT id, table_id, values_json, revision FROM selected
 WHERE (? = '' OR instr(lower(CAST(label AS TEXT)), ?) > 0)
 AND (? = '' OR $_filter)
+''';
+  String count() => 'SELECT COUNT(*) AS total FROM ($_matches)';
+
+  String build() =>
+      '''
+$_matches
 ORDER BY $_order, id COLLATE BINARY ASC
 LIMIT ? OFFSET ?
 ''';

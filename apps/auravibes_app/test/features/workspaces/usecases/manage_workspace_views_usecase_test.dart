@@ -14,6 +14,47 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('saved View persistence, repair and revision behavior', _persistence);
   test('default summaries count live table rows across pages', _countRows);
+  test('summary counts match filtered rows before pagination', _filteredCount);
+}
+
+Future<void> _filteredCount() async {
+  final db = AppDatabase(connection: NativeDatabase.memory());
+  addTearDown(db.close);
+  final workspace = await db.workspaceDao.insertWorkspace(
+    .insert(name: 'Workspace', type: .local),
+  );
+  final tables = OrganizeWorkspaceTablesUsecase(
+    LocalWorkspaceTableRepository(db, workspace.id),
+  );
+  final queries = LocalWorkspaceRecordQueryRepository(db, workspace.id);
+  final table = await tables.create(name: 'Tasks', labelName: 'Title');
+  for (final label in ['Red one', 'Red two', 'Red three', 'Blue one']) {
+    final _ = await tables.createRecord(
+      table: table,
+      values: {table.labelColumnId: label},
+    );
+  }
+  final summary = await queries.summarize(
+    table.id,
+    .new(
+      search: 'RED',
+      filterColumnId: table.labelColumnId,
+      filterOperator: .contains,
+      filterValue: 'o',
+      offset: 1,
+      limit: 1,
+    ),
+    const [],
+  );
+  expect(summary, {'count': 2, 'columns': isEmpty});
+  await expectLater(
+    queries.summarize(
+      table.id,
+      const .new(filterColumnId: 'missing', filterValue: 'o'),
+      const [],
+    ),
+    throwsA(isA<WorkspaceTableException>()),
+  );
 }
 
 Future<void> _countRows() async {

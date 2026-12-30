@@ -160,12 +160,15 @@ class const _QueryStatement(
   }
 
   List<Variable<Object>> _variables() => [
+    ..._matchVariables(),
+    Variable(query.limit + 1),
+    Variable(query.offset),
+  ];
+  List<Variable<Object>> _matchVariables() => [
     ..._projection(),
     Variable(workspaceId),
     Variable(table.id),
     ..._criteria(),
-    Variable(query.limit + 1),
-    Variable(query.offset),
   ];
   List<Variable<String>> _projection() => [
     Variable(_path(table.labelColumnId)),
@@ -209,9 +212,6 @@ class const _LocalRecordSummary(
   final WorkspaceRecordQuery query,
   final List<String> columnIds,
 ) {
-  bool get _countOnly =>
-      columnIds.isEmpty && query.search.isEmpty && query.filterColumnId == null;
-
   Expression<bool> get _liveRows {
     final records = repository.database.workspaceTableRecords;
 
@@ -224,10 +224,8 @@ class const _LocalRecordSummary(
     final table = await repository._tables.table(tableId);
     _validateSummaryColumns(table, columnIds);
     final summary = A2uiDataSummary(_summaryTypes(table, columnIds));
-    if (_countOnly) {
-      _QueryStatement(repository.workspaceId, table, query)._validate();
-
-      return {...summary.toJson(), 'count': await _count()};
+    if (columnIds.isEmpty) {
+      return {...summary.toJson(), 'count': await _count(table)};
     }
 
     return await _summarizePages(summary);
@@ -242,7 +240,19 @@ class const _LocalRecordSummary(
     return summary.toJson();
   }
 
-  Future<int> _count() {
+  Future<int> _count(WorkspaceTable table) async {
+    final statement = _QueryStatement(repository.workspaceId, table, query)
+      .._validate();
+    if (query.search.isEmpty && query.filterColumnId == null) {
+      return await _countAll();
+    }
+
+    await repository._reference(table, query);
+
+    return await _countMatches(statement);
+  }
+
+  Future<int> _countAll() {
     final db = repository.database;
     final total = countAll();
     final statement = db.selectOnly(db.workspaceTableRecords)
@@ -250,6 +260,19 @@ class const _LocalRecordSummary(
       ..where(_liveRows);
 
     return statement.map((row) => row.read(total) ?? 0).getSingle();
+  }
+
+  Future<int> _countMatches(_QueryStatement statement) {
+    final db = repository.database;
+
+    return db
+        .customSelect(
+          statement._sql.count(),
+          variables: statement._matchVariables(),
+          readsFrom: {db.workspaceTableRecords},
+        )
+        .map((row) => row.read<int>('total'))
+        .getSingle();
   }
 
   Future<bool> _appendPage(A2uiDataSummary summary, int offset) async {
