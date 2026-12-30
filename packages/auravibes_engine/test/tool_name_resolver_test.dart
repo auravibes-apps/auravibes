@@ -34,6 +34,18 @@ void main() {
       expect(tool?.fullName, 'skill__app_native__agents__run_sub_agent');
     });
 
+    test('plain workspace names only resolve when configured', () {
+      const configured = AgentToolNameResolver(
+        skillControlToolNames: {'lookup_user'},
+      );
+      expect(resolver.resolve('lookup_user'), isNull);
+      expect(
+        configured.resolve('lookup_user')?.kind,
+        AgentResolvedToolKind.skillControl,
+      );
+      expect(resolver.resolve('prefix_mcp_server_calc_sum'), isNull);
+    });
+
     test('resolves MCP tool names', () {
       final tool = resolver.resolve('mcp_server-1_calc_sum');
 
