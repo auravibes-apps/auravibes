@@ -1684,20 +1684,13 @@ ToolCallResultStatus? _mergeToolCallResultStatus(
 
 extension MessageRepositoryStateOperations on MessageRepository {
   Future<bool> deleteMessage(String id, {String? conversationId}) async {
-    final message = await getMessageById(id);
-    if (message == null) {
-      return false; // Return false instead of throwing for delete operations.
-    }
-    final existing = await _database.messageDao.getMessageById(id);
-    _validateDeleteOwnership(existing, conversationId);
+    final removed = await _database.transaction(
+      () => _deleteMessageInTransaction(id, conversationId),
+    );
+    if (removed == null) return false;
+    await _deletePersistedAttachmentFiles(removed);
 
-    final deleted = await LocalWorkspaceAssetMutation(_database)
-        .conversation(message.conversationId, () => _deleteMessageRows(id));
-    if (deleted) {
-      await _deletePersistedAttachmentFiles(message.attachments);
-    }
-
-    return deleted;
+    return true;
   }
 
   Future<bool> messageExists(String id) {
@@ -1743,20 +1736,48 @@ extension MessageRepositoryStateOperations on MessageRepository {
     return messages.lastWhereOrNull(_isCompactionSummary);
   }
 
-  void _validateDeleteOwnership(
-    MessagesTable? existing,
-    String? conversationId,
-  ) {
-    if (conversationId != null &&
-        (existing == null || existing.conversationId != conversationId)) {
-      throw const MessageValidationException('Fork reference is read-only');
-    }
-  }
-
   bool _isCompactionSummary(MessageEntity message) =>
       message.messageType == MessageType.system &&
       message.status == MessageStatus.sent &&
       message.metadata?.isCompactionSummary == true;
+}
+
+extension on MessageRepository {
+  Future<List<MessageAttachmentEntity>?> _deleteMessageInTransaction(
+    String id,
+    String? conversationId,
+  ) async {
+    final existing = await _database.messageDao.getMessageById(id);
+    if (existing == null) return null;
+    _validateDeleteOwnership(existing, conversationId);
+    final attachments = await _messageAttachmentRows([existing]);
+    final deleted = await _deleteWithAttachmentRetention(existing, attachments);
+
+    return deleted ? attachments.map(_mapToAttachment).toList() : null;
+  }
+
+  Future<bool> _deleteWithAttachmentRetention(
+    MessagesTable message,
+    List<MessageAttachmentsTable> attachments,
+  ) {
+    if (attachments.isEmpty) {
+      return _database.messageDao.deleteMessage(message.id);
+    }
+
+    return LocalWorkspaceAssetMutation(_database).conversation(
+      message.conversationId,
+      () => _deleteMessageRows(message.id),
+    );
+  }
+
+  void _validateDeleteOwnership(
+    MessagesTable existing,
+    String? conversationId,
+  ) {
+    if (conversationId != null && existing.conversationId != conversationId) {
+      throw const MessageValidationException('Fork reference is read-only');
+    }
+  }
 
   Future<bool> _deleteMessageRows(String messageId) async {
     final deleted = await _database.messageDao.deleteMessage(messageId);

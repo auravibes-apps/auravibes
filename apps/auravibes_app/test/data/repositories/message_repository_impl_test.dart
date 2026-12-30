@@ -208,6 +208,26 @@ void main() {
       expect(await repository.getMessageById(created.id), isNull);
     });
 
+    test('deleting an inline error checks conversation ownership', () async {
+      final created = await repository.createMessage(
+        const MessageToCreate(
+          conversationId: 'conv-1',
+          content: 'Provider unavailable',
+          messageType: .system,
+          isUser: false,
+          status: .error,
+        ),
+      );
+
+      await expectLater(
+        repository.deleteMessage(created.id, conversationId: 'conv-a'),
+        throwsA(isA<MessageValidationException>()),
+      );
+      expect(await repository.messageExists(created.id), isTrue);
+      expect(await repository.deleteMessage(created.id), isTrue);
+      expect(await repository.messageExists(created.id), isFalse);
+    });
+
     test('createMessage persists draft attachment path', () async {
       final fileStore = _FakeAttachmentFileStore(
         persistedPaths: {'/tmp/draft.png': '/support/draft.png'},
