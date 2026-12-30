@@ -11,7 +11,7 @@ const _pageSize = 50;
 class const LocalWorkspaceReferenceRepository(
   final AppDatabase database,
   final String workspaceId,
-) implements WorkspaceReferenceRepository {
+) implements PageStableWorkspaceReferences {
   LocalWorkspaceTableRepository get tables =>
       LocalWorkspaceTableRepository(database, workspaceId);
   @override

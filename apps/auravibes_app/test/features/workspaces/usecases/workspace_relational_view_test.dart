@@ -4,14 +4,21 @@ import 'package:auravibes_app/data/repositories/local_workspace_reference_reposi
 import 'package:auravibes_app/data/repositories/local_workspace_table_repository.dart';
 import 'package:auravibes_app/data/repositories/local_workspace_view_repository.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_record_query.dart';
+import 'package:auravibes_app/features/workspaces/models/workspace_reference_page.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_table.dart';
+import 'package:auravibes_app/features/workspaces/models/workspace_view.dart';
 import 'package:auravibes_app/features/workspaces/usecases/manage_workspace_views_usecase.dart';
 import 'package:auravibes_app/features/workspaces/usecases/organize_workspace_tables_usecase.dart';
+import 'package:auravibes_app/features/workspaces/usecases/workspace_view_projection.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'successful local labels last one page and respect hidden cells',
+    _labels,
+  );
   test(
     'saved query pages results while summaries cover all filtered rows',
     () async {
@@ -149,4 +156,66 @@ void main() {
     );
     expect((await views.open(view.id)).summary['count'], 1);
   });
+}
+
+Future<void> _labels() async {
+  final db = AppDatabase(connection: NativeDatabase.memory());
+  addTearDown(db.close);
+  final workspace = await db.workspaceDao.insertWorkspace(
+    .insert(name: 'Workspace', type: .local),
+  );
+  final tables = OrganizeWorkspaceTablesUsecase(
+    LocalWorkspaceTableRepository(db, workspace.id),
+  );
+  final people = await tables.create(name: 'People', labelName: 'Name');
+  final tasks = await tables.create(name: 'Tasks', labelName: 'Title');
+  final source = await tables.saveColumn(
+    table: tasks,
+    column: .new(
+      id: '',
+      name: 'Owner',
+      type: .reference,
+      targetTableId: people.id,
+    ),
+  );
+  final owner = source.columns.last.id;
+  final view = WorkspaceView.create(
+    name: 'Tasks',
+    table: source,
+    columnIds: [owner],
+  );
+  final refs = _References(people.labelColumnId);
+  final projection = WorkspaceViewProjection(tables, .new(refs));
+  final rows = [
+    for (final id in ['first', 'second', 'hidden', 'last'])
+      WorkspaceRecord(
+        id: id,
+        tableId: tasks.id,
+        revision: 1,
+        values: {owner: 'Ada'},
+        restrictedReferenceColumns: id == 'hidden' ? [owner] : const [],
+      ),
+  ];
+  final first = await projection.records(view, rows);
+  expect(first.map((row) => row.values[owner]), [null, '2', null, '2']);
+  final next = await projection.records(view, rows);
+  expect(next.map((row) => row.values[owner]), ['3', '3', null, '3']);
+}
+
+class _References(final String labelId)
+    extends Fake
+    implements PageStableWorkspaceReferences {
+  var reads = 0;
+  @override
+  Future<WorkspaceRecord> record(String tableId, String id) async {
+    reads++;
+    if (reads == 1) throw const WorkspaceTableException();
+
+    return WorkspaceRecord(
+      id: id,
+      tableId: tableId,
+      revision: 1,
+      values: {labelId: '$reads'},
+    );
+  }
 }
