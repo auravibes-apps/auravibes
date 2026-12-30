@@ -9,6 +9,7 @@ typedef _CloudConversationPageRequest = ({
   CloudWorkspaceStateGateway gateway,
   CloudWorkspaceRef cloud,
   String? cursor,
+  int? offset,
   String search,
   Set<String> labelIds,
 });
@@ -54,6 +55,10 @@ class FilteredCloudConversationPageReader(
   Future<List<ConversationSummary>> read() async {
     if (_scope == .archived && _archivedIds.isEmpty) return [];
     if (_pagination.limit == 0) return [];
+    // Server offsets match the list only without local archive filtering.
+    if (_archivedIds.isEmpty && _pagination.offset > 0) {
+      _skipped = _pagination.offset;
+    }
 
     while (true) {
       if (!await _readNextPage()) return _conversations;
@@ -98,6 +103,7 @@ class FilteredCloudConversationPageReader(
     gateway: _gateway,
     cloud: _cloud,
     cursor: _cursor,
+    offset: _cursor == null && _skipped > 0 ? _skipped : null,
     search: _search,
     labelIds: labelIds,
   );
@@ -111,6 +117,7 @@ Future<ConversationPage> _readCloudConversationPageAtCursor(
       workspaceId: request.cloud.cloudWorkspaceId,
       limit: 100,
       cursor: request.cursor,
+      offset: request.offset,
       search: request.search.isEmpty ? null : request.search,
       labelIds: request.labelIds.toList(),
     ),
@@ -126,6 +133,7 @@ _CloudConversationPageRequest _allPagesRequest(
     gateway: gateway,
     cloud: cloud,
     cursor: cursor,
+    offset: null,
     search: '',
     labelIds: const {},
   );
