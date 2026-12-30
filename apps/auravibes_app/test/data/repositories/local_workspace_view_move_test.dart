@@ -56,6 +56,8 @@ void main() {
       );
       expect((await views.read(first.id)).revision, 1);
       expect((await views.read(first.id)).parentId, isNull);
+      expect((await views.list()).single.id, first.id);
+      expect(await views.list(parentId: folder.id), isEmpty);
       expect(await views.history(first.id), hasLength(1));
       final moved = await views.move(
         first.id,
@@ -63,6 +65,9 @@ void main() {
         parentId: folder.id,
       );
       expect(moved.parentId, folder.id);
+      expect(await views.list(), isEmpty);
+      expect((await views.list(parentId: folder.id)).single.id, first.id);
+      expect((await views.list(allFolders: true)).single.id, first.id);
       expect(moved.revision, 2);
       expect(moved.definition.toJson(), first.definition.toJson());
       expect(moved.bindings, first.bindings);
