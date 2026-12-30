@@ -250,18 +250,18 @@ abstract final class ChatTimelineMessagePolicy {
       _hasText(message.metadata?.thinking) ||
       message.metadata?.toolCalls.isNotEmpty == true;
 
+  static bool isTimelineBoundary(MessageEntity message) =>
+      message.isUser ||
+      message.messageType == .system ||
+      message.status == .error ||
+      message.metadata?.isCompactionSummary == true;
+
   static bool _hasText(String? text) {
     if (text == null || text.isEmpty) return false;
 
     // A trailing newline can make trim copy an entire response on every chunk.
     return text[0].trim().isNotEmpty || text.trim().isNotEmpty;
   }
-
-  static bool isTimelineBoundary(MessageEntity message) =>
-      message.isUser ||
-      message.messageType == .system ||
-      message.status == .error ||
-      message.metadata?.isCompactionSummary == true;
 
   static bool _hasFollowingAssistantActivity(
     List<ResolvedChatMessage?> messages,
