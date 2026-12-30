@@ -13,6 +13,52 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('saved View persistence, repair and revision behavior', _persistence);
+  test('default summaries count live table rows across pages', _countRows);
+}
+
+Future<void> _countRows() async {
+  final db = AppDatabase(connection: NativeDatabase.memory());
+  addTearDown(db.close);
+  final workspace = await db.workspaceDao.insertWorkspace(
+    .insert(name: 'Workspace', type: .local),
+  );
+  final tables = OrganizeWorkspaceTablesUsecase(
+    LocalWorkspaceTableRepository(db, workspace.id),
+  );
+  final queries = LocalWorkspaceRecordQueryRepository(db, workspace.id);
+  final table = await tables.create(name: 'Tasks', labelName: 'Title');
+  final other = await tables.create(name: 'Notes', labelName: 'Title');
+  for (final target in [table, table, table, other]) {
+    final _ = await tables.createRecord(
+      table: target,
+      values: {target.labelColumnId: 'Item'},
+    );
+  }
+  await db.customStatement(
+    'UPDATE workspace_table_records SET deleted_at = 1 '
+    'WHERE id = (SELECT id FROM workspace_table_records WHERE table_id = ? LIMIT 1)',
+    [table.id],
+  );
+  expect(
+    await queries.summarize(
+      table.id,
+      const .new(offset: 1, limit: 1),
+      const [],
+    ),
+    {'count': 2, 'columns': isEmpty},
+  );
+  expect(
+    (await queries.summarize(
+      table.id,
+      const .new(search: 'missing'),
+      const [],
+    ))['count'],
+    0,
+  );
+  await expectLater(
+    queries.summarize(table.id, const .new(sortColumnId: 'missing'), const []),
+    throwsA(isA<WorkspaceTableException>()),
+  );
 }
 
 Future<void> _persistence() async {
