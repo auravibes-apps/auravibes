@@ -4,6 +4,33 @@ import 'package:auravibes_app/features/chats/models/resolved_chat_message.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('response and thinking visibility match Unicode trimming', () {
+    for (final text in const [
+      '',
+      ' \t\r\n',
+      '\uFEFF',
+      '\u0085',
+      '\u2003\u00A0\n',
+      '\uFEFF text\n',
+      '\u{1F600}\n',
+      'e\u0301\n',
+      'response\n',
+    ]) {
+      final message = _message(
+        id: 'response',
+        content: text,
+        metadata: MessageMetadataEntity(thinking: text),
+      );
+      final source = ResolvedChatMessage(message: message, isStreaming: false);
+      final hasText = text.trim().isNotEmpty;
+      expect(
+        ChatTimelineProjection.hasAssistantResponseCandidate(source, const {}),
+        hasText,
+      );
+      expect(ChatTimelineMessagePolicy.hasAssistantActivity(message), hasText);
+    }
+  });
+
   group('chat timeline projection', () {
     test('keeps streaming responses visible without response actions', () {
       final source = ResolvedChatMessage(
