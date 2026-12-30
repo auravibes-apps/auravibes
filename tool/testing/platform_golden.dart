@@ -1,10 +1,12 @@
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_test/flutter_test.dart';
 
 void configurePlatformGoldens() {
-  if (kIsWeb || !Platform.isMacOS) return;
+  if (const bool.fromEnvironment('dart.library.js_interop') ||
+      !Platform.isMacOS) {
+    return;
+  }
   final comparator = goldenFileComparator;
   if (comparator is! LocalFileComparator) return;
   goldenFileComparator = _MacGoldenComparator(comparator.basedir);
