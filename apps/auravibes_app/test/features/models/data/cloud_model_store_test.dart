@@ -29,8 +29,8 @@ ApiModel _catalogEntry(String id, String name) => ApiModel(
   isCanonical: true,
   supportsPriorityMode: false,
   supportsToolCalls: true,
-  createdAt: DateTime.utc(2026),
-  updatedAt: DateTime.utc(2026),
+  createdAt: .utc(2026),
+  updatedAt: .utc(2026),
 );
 
 void main() {
