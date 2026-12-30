@@ -5,6 +5,7 @@ import 'package:serverpod/serverpod.dart';
 import '../../generated/protocol.dart';
 import '../accounts/auth_user_lock.dart';
 import 'repositories/workspace_state_repository.dart';
+import 'workspace_reference_visibility.dart';
 import 'workspace_table_access.dart';
 
 const _pageBatch = 51;
@@ -159,7 +160,11 @@ class const _Reader(
     final rows = await _query(this)
         .read(_targetSql, _targetParameters(target, input));
 
-    return await _query(this).project(rows);
+    return WorkspaceReferenceVisibility(
+      session,
+      member,
+      transaction,
+    ).recordsForAuthorizedTable(target, rows);
   }
 
   Future<List<WorkspaceResource>> _reversePage(

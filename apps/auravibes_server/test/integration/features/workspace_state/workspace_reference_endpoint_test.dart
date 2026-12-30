@@ -236,6 +236,17 @@ void main() {
         expect(visible.resourceId, 'task');
         expect((_data(visible)['values'] as Map).containsKey('link'), false);
         expect(jsonEncode(read.toJson()), isNot(contains('Private Ada')));
+        final taskChoices = await endpoints.workspaceReference.tableTargets(
+          member,
+          WorkspaceReferenceTableRequest(
+            workspaceId: wid,
+            tableId: 'source',
+            search: 'Work',
+          ),
+        );
+        expect(taskChoices.single.resourceId, 'task');
+        expect(_data(taskChoices.single), _data(visible));
+        expect(taskChoices.single.data, isNot(contains('person')));
         final request = PatchWorkspaceStateRequest(
           workspaceId: wid,
           requestId: 'edit-hidden-link',

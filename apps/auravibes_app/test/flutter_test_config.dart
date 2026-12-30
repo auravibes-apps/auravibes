@@ -8,11 +8,13 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../tool/testing/ci_widget_test_timeout.dart';
+import '../../../tool/testing/platform_golden.dart';
 
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   FlutterSecureStorage.setMockInitialValues({});
   WidgetController.hitTestWarningShouldBeFatal = true;
   configureCiWidgetTestTimeout();
+  configurePlatformGoldens();
   setUp(() {
     if (BindingBase.debugBindingType() == null) return;
     final binding = ServicesBinding.instance;
