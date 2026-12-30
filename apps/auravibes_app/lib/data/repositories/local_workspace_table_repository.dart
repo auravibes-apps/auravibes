@@ -155,6 +155,19 @@ class const _TableProjection(final LocalWorkspaceTableRepository owner) {
   ) => Future.wait(rows.map((row) => _assets.project(columns, _record(row))));
 }
 
+extension LocalWorkspaceRecordLookup on LocalWorkspaceTableRepository {
+  Future<List<WorkspaceRecord>> recordsById(
+    String tableId,
+    List<String> ids,
+  ) async {
+    final schema = await _tableRow(_database, _workspaceId, tableId);
+    final query = _records(_database, _workspaceId, tableId)
+      ..where((row) => row.id.isIn(ids));
+
+    return await _TableProjection(this).records(schema, await query.get());
+  }
+}
+
 extension LocalWorkspaceTableDuplication on LocalWorkspaceTableRepository {
   Future<WorkspaceTable> duplicate(WorkspaceItemDuplication request) =>
       _TableDuplicator(_database, _workspaceId).copy(request);

@@ -167,6 +167,10 @@ void main() {
         );
     final tables = LocalWorkspaceTableRepository(db, 'csv');
     final target = await tables.create(name: 'Targets', labelName: 'Name');
+    final earlier = await tables.createRecord(
+      table: target,
+      values: {target.labelColumnId: 'Earlier'},
+    );
     final linked = await tables.createRecord(
       table: target,
       values: {target.labelColumnId: 'Linked'},
@@ -203,7 +207,7 @@ void main() {
         '2024-02-29',
         '2026-10-24T06:00:00.000001Z',
         'Linked',
-        jsonEncode([linked.id]),
+        jsonEncode([linked.id, earlier.id]),
       ],
     ]);
     final preview = await csv.preview(
@@ -233,6 +237,7 @@ void main() {
     expect(streamed, Csv().encode(decoded));
     expect(decoded.last, contains(linked.id));
     expect(decoded.last, contains('Linked'));
+    expect(decoded.last, contains(jsonEncode(['Linked', 'Earlier'])));
     expect(decoded.last, contains(jsonEncode('=SUM(1,2)')));
     final ambiguous = await tables.createRecord(
       table: target,
