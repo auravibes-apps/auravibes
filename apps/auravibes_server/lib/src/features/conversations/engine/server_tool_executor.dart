@@ -1652,6 +1652,14 @@ class const ServerToolExecutorService({
       session,
       where: (table) =>
           table.workspaceId.equals(turn.workspaceId) &
+          table.resourceKind.inSet({
+            .conversationSkillSelection,
+            .agent,
+            .agentAssociation,
+            .skill,
+            .skillSetting,
+            .serviceConnection,
+          }) &
           table.deletedAt.equals(null),
     );
     Map<String, dynamic> withId(WorkspaceResource resource) => {
