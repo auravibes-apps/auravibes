@@ -42,7 +42,7 @@ void main() {
     final toolMessage = _makeMessage(
       id: 'tool',
       isUser: false,
-      metadata: MessageMetadataEntity(
+      metadata: .new(
         toolCalls: [
           MessageToolCallEntity(
             id: 'call',

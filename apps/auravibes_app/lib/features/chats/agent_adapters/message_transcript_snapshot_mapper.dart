@@ -8,9 +8,7 @@ abstract final class MessageTranscriptSnapshotMapper {
     List<MessageEntity> messages, {
     required String? activeCompactionCheckpointId,
   }) => selectAgentPromptHistory(
-    AgentContextSnapshot([
-      for (final message in messages) _snapshotFor(message, const []),
-    ]),
+    .new([for (final message in messages) _snapshotFor(message, const [])]),
     activeCompactionCheckpointId: activeCompactionCheckpointId,
   ).messageIds;
 
