@@ -50,11 +50,11 @@ void main() {
     const row = WorkspaceRecord(
       id: 'one',
       tableId: 'items',
-      revision: 7,
       values: {
         'title': 'Visible',
         'files': ['secret-asset'],
       },
+      revision: 7,
       restrictedReferenceColumns: ['files'],
     );
     when(() => tables.table('items')).thenAnswer((_) async => table);
@@ -71,7 +71,7 @@ void main() {
       selection: selection,
       arguments: {'action': 'read', 'tableId': 'items'},
     );
-    verifyNever(() => tables.record('items', 'one'));
+    final _ = verifyNever(() => tables.record('items', 'one'));
     expect(listed['records'], [
       {
         'id': 'one',
