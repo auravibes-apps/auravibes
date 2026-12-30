@@ -12,6 +12,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('reverse links deduplicate before applying the cursor', _reversePages);
   test(
     'reference IDs survive target renames and reject foreign targets',
     () async {
@@ -199,4 +200,52 @@ void main() {
       );
     },
   );
+}
+
+Future<void> _reversePages() async {
+  final db = AppDatabase(connection: NativeDatabase.memory());
+  addTearDown(db.close);
+  final workspace = await db.workspaceDao.insertWorkspace(
+    .insert(name: 'Workspace', type: .local),
+  );
+  final tables = OrganizeWorkspaceTablesUsecase(
+    LocalWorkspaceTableRepository(db, workspace.id),
+  );
+  final people = await tables.create(name: 'People', labelName: 'Name');
+  final person = await tables.createRecord(table: people, values: {});
+  var tasks = await tables.create(name: 'Tasks', labelName: 'Title');
+  for (final name in ['Owner', 'Reviewer']) {
+    tasks = await tables.saveColumn(
+      table: tasks,
+      column: .new(
+        id: '',
+        name: name,
+        type: .reference,
+        targetTableId: people.id,
+      ),
+    );
+  }
+  final ids = <String>[];
+  for (var index = 0; index < 51; index++) {
+    final task = await tables.createRecord(
+      table: tasks,
+      values: {
+        for (final column in tasks.columns)
+          if (column.type == .reference) column.id: person.id,
+      },
+    );
+    ids.add(task.id);
+  }
+  ids.sort();
+  final repo = LocalWorkspaceReferenceRepository(db, workspace.id);
+  final page = await repo.reverse(tableId: people.id, recordId: person.id);
+  expect(page.records.map((row) => row.id), ids.take(50));
+  expect(page.nextId, ids[49]);
+  final last = await repo.reverse(
+    tableId: people.id,
+    recordId: person.id,
+    afterId: page.nextId,
+  );
+  expect(last.records.single.id, ids.last);
+  expect(last.nextId, isNull);
 }

@@ -275,6 +275,75 @@ void main() {
       );
     });
 
+    test('sends the active offset once and continues by cursor', () async {
+      final endpoint = _TestConversationEndpoint([
+        ConversationPage(
+          conversations: [_cloudConversationSummary(id: 'first')],
+          nextCursor: 'more',
+        ),
+        ConversationPage(
+          conversations: [_cloudConversationSummary(id: 'second')],
+        ),
+      ]);
+      final container = _cloudContainer(endpoint);
+      addTearDown(container.dispose);
+      final provider = conversationsStreamProvider((
+        workspaceId: 'cloud',
+        search: 'query',
+        labelIds: const {'label'},
+        scope: .active,
+        pagination: (limit: 21, offset: 1980),
+      ));
+      final subscription = container.listen(
+        provider,
+        (_, next) => next.toString(),
+      );
+      addTearDown(subscription.close);
+      final result = await container.read(provider.future);
+
+      expect(result.map((item) => item.id), ['first', 'second']);
+      expect(endpoint.requests.map((request) => request.offset), [1980, null]);
+      expect(endpoint.requests.map((request) => request.cursor), [
+        null,
+        'more',
+      ]);
+      expect(endpoint.requests.first.search, 'query');
+      expect(endpoint.requests.first.labelIds, ['label']);
+    });
+
+    test('skips active rows locally when archive markers exist', () async {
+      final endpoint = _TestConversationEndpoint([
+        ConversationPage(
+          conversations: [
+            _cloudConversationSummary(id: 'archived'),
+            _cloudConversationSummary(id: 'first'),
+            _cloudConversationSummary(id: 'second'),
+          ],
+        ),
+      ]);
+      final container = _cloudContainer(
+        endpoint,
+        archivedIds: const {'archived'},
+      );
+      addTearDown(container.dispose);
+      final provider = conversationsStreamProvider((
+        workspaceId: 'cloud',
+        search: '',
+        labelIds: const {},
+        scope: .active,
+        pagination: (limit: 1, offset: 1),
+      ));
+      final subscription = container.listen(
+        provider,
+        (_, next) => next.toString(),
+      );
+      addTearDown(subscription.close);
+      final result = await container.read(provider.future);
+
+      expect(result.single.id, 'second');
+      expect(endpoint.requests.single.offset, isNull);
+    });
+
     test('keeps regular cloud conversation listing to one page', () async {
       final endpoint = _TestConversationEndpoint([
         ConversationPage(
@@ -395,6 +464,90 @@ void main() {
 
       expect(conversations.single.taskBrief, 'Cloud user-authored objective.');
     });
+    test(
+      'archive stops after all distinct IDs, including skipped rows',
+      () async {
+        final endpoint = _TestConversationEndpoint([
+          ConversationPage(
+            conversations: [
+              _cloudConversationSummary(id: 'skipped'),
+              _cloudConversationSummary(id: 'first'),
+              _cloudConversationSummary(id: 'first'),
+            ],
+            nextCursor: 'page-2',
+          ),
+          ConversationPage(
+            conversations: [_cloudConversationSummary(id: 'second')],
+            nextCursor: 'page-3',
+          ),
+        ]);
+        final container = _cloudContainer(
+          endpoint,
+          archivedIds: const {'skipped', 'first', 'second'},
+        );
+        addTearDown(container.dispose);
+        final provider = conversationsStreamProvider((
+          workspaceId: 'cloud',
+          search: '',
+          labelIds: const {},
+          scope: .archived,
+          pagination: (limit: null, offset: 1),
+        ));
+        final subscription = container.listen(
+          provider,
+          (_, next) => next.toString(),
+        );
+        addTearDown(subscription.close);
+        final conversations = await container.read(provider.future);
+
+        expect(conversations.map((conversation) => conversation.id), [
+          'first',
+          'first',
+          'second',
+        ]);
+        expect(endpoint.requests, hasLength(2));
+      },
+    );
+
+    test('archive propagates a disconnect before all IDs are found', () async {
+      final pages = [
+        ConversationPage(
+          conversations: [_cloudConversationSummary(id: 'first')],
+          nextCursor: 'page-2',
+        ),
+      ];
+      final endpoint = _TestConversationEndpoint(pages, disconnectAt: 'page-2');
+      final container = _cloudContainer(
+        endpoint,
+        archivedIds: const {'first', 'second'},
+      );
+      addTearDown(container.dispose);
+      final provider = conversationsStreamProvider((
+        workspaceId: 'cloud',
+        search: '',
+        labelIds: const {},
+        scope: .archived,
+        pagination: (limit: null, offset: 0),
+      ));
+      final subscription = container.listen(
+        provider,
+        (_, next) => next.toString(),
+      );
+      addTearDown(subscription.close);
+
+      await expectLater(
+        container.read(provider.future),
+        throwsA(
+          isA<StateError>().having(
+            (e) => e.message,
+            'reason',
+            'Connection dropped',
+          ),
+        ),
+      );
+      expect(endpoint.requests, hasLength(2));
+    });
+
     test(
       'filters and paginates cloud archive locally after server search',
       () async {
@@ -919,7 +1072,9 @@ class _TestClient extends Fake implements Client {
 }
 
 class _TestConversationEndpoint extends Fake implements EndpointConversation {
-  new(this._pages);
+  new(this._pages, {this.disconnectAt});
+
+  final String? disconnectAt;
 
   final requests = <ListConversationsRequest>[];
   final List<ConversationPage> _pages;
@@ -927,6 +1082,9 @@ class _TestConversationEndpoint extends Fake implements EndpointConversation {
   @override
   Future<ConversationPage> listPage(ListConversationsRequest request) async {
     requests.add(request);
+    if (disconnectAt != null && request.cursor == disconnectAt) {
+      throw StateError('Connection dropped');
+    }
     final previousPageIndex = request.cursor == null
         ? -1
         : _pages.indexWhere((page) => page.nextCursor == request.cursor);

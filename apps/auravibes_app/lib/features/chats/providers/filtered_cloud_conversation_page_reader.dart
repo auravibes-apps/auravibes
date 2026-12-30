@@ -9,6 +9,7 @@ typedef _CloudConversationPageRequest = ({
   CloudWorkspaceStateGateway gateway,
   CloudWorkspaceRef cloud,
   String? cursor,
+  int? offset,
   String search,
   Set<String> labelIds,
 });
@@ -24,6 +25,7 @@ class FilteredCloudConversationPageReader(
 }) {
   final _conversations = <ConversationSummary>[];
   final _seenCursors = <String>{};
+  final _seenArchivedIds = <String>{};
   int _skipped = 0;
   String? _cursor;
 
@@ -54,6 +56,10 @@ class FilteredCloudConversationPageReader(
   Future<List<ConversationSummary>> read() async {
     if (_scope == .archived && _archivedIds.isEmpty) return [];
     if (_pagination.limit == 0) return [];
+    // Server offsets match the list only without local archive filtering.
+    if (_archivedIds.isEmpty && _pagination.offset > 0) {
+      _skipped = _pagination.offset;
+    }
 
     while (true) {
       if (!await _readNextPage()) return _conversations;
@@ -76,12 +82,14 @@ class FilteredCloudConversationPageReader(
   }
 
   bool _shouldStopAfterPage(bool reachedLimit, String? nextCursor) =>
-      reachedLimit || _stopAfterFirstPage || nextCursor == null;
+      reachedLimit ||
+      _stopAfterFirstPage ||
+      nextCursor == null ||
+      (_scope == .archived && _seenArchivedIds.length == _archivedIds.length);
 
   bool _appendMatchingConversations(List<ConversationSummary> page) {
     for (final conversation in page) {
-      final isArchived = _archivedIds.contains(conversation.id);
-      if (isArchived != (_scope == .archived)) continue;
+      if (!_recordScopeMatch(conversation.id)) continue;
       if (_skipped < _pagination.offset) {
         _skipped++;
         continue;
@@ -94,10 +102,21 @@ class FilteredCloudConversationPageReader(
     return false;
   }
 
+  bool _recordScopeMatch(String id) {
+    final isArchived = _archivedIds.contains(id);
+    if (isArchived != (_scope == .archived)) return false;
+    if (isArchived) {
+      final _ = _seenArchivedIds.add(id);
+    }
+
+    return true;
+  }
+
   _CloudConversationPageRequest _filteredPageRequest() => (
     gateway: _gateway,
     cloud: _cloud,
     cursor: _cursor,
+    offset: _cursor == null && _skipped > 0 ? _skipped : null,
     search: _search,
     labelIds: labelIds,
   );
@@ -111,6 +130,7 @@ Future<ConversationPage> _readCloudConversationPageAtCursor(
       workspaceId: request.cloud.cloudWorkspaceId,
       limit: 100,
       cursor: request.cursor,
+      offset: request.offset,
       search: request.search.isEmpty ? null : request.search,
       labelIds: request.labelIds.toList(),
     ),
@@ -126,6 +146,7 @@ _CloudConversationPageRequest _allPagesRequest(
     gateway: gateway,
     cloud: cloud,
     cursor: cursor,
+    offset: null,
     search: '',
     labelIds: const {},
   );

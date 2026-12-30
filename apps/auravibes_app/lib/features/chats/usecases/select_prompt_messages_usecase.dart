@@ -4,7 +4,6 @@ import 'package:auravibes_app/data/repositories/message_repository.dart';
 import 'package:auravibes_app/domain/entities/message_tool_call_entity.dart';
 import 'package:auravibes_app/features/chats/agent_adapters/message_transcript_snapshot_mapper.dart';
 import 'package:auravibes_app/features/chats/providers/conversation_repository_provider.dart';
-import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:riverpod/riverpod.dart';
 
 class const SelectPromptMessagesUsecase({
@@ -25,10 +24,10 @@ class const SelectPromptMessagesUsecase({
     final conversation = await conversationRepository?.getConversationById(
       conversationId,
     );
-    final selectedIds = selectAgentPromptHistory(
-      MessageTranscriptSnapshotMapper.toAgentContextSnapshot(messages),
+    final selectedIds = MessageTranscriptSnapshotMapper.selectPromptHistoryIds(
+      messages,
       activeCompactionCheckpointId: conversation?.activeCompactionCheckpointId,
-    ).messageIds;
+    );
 
     return _messagesInSelectionOrder(selectedIds, messages);
   }

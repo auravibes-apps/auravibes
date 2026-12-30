@@ -6,6 +6,8 @@ const _maximumSearchLength = 200;
 class const BrowseWorkspaceReferencesUsecase(
   final WorkspaceReferenceRepository repository,
 ) {
+  bool get reusePageLabels => repository is PageStableWorkspaceReferences;
+
   Future<WorkspaceRecord> record(String tableId, String id) =>
       repository.record(tableId, id);
 

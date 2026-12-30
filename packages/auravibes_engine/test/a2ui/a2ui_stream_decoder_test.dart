@@ -18,6 +18,17 @@ void main() {
     expect(decoder.close(), isEmpty);
   });
 
+  test('inline code preserves text and buffers only trailing ticks', () {
+    const text = 'Use `id` or ``a`b`` here 🧭. ';
+    for (final suffix in ['', '`', '``']) {
+      final decoder = A2uiStreamDecoder();
+      final event = decoder.add('$text$suffix').single as A2uiTextEvent;
+      expect(event.text, text);
+      final tail = decoder.close().cast<A2uiTextEvent>();
+      expect(tail.map((event) => event.text).join(), suffix);
+    }
+  });
+
   test('bounds repeated unpaired high surrogates', () {
     for (final prefix in ['```dart\n', '{"createSurface":{"value":"']) {
       final decoder = A2uiStreamDecoder();

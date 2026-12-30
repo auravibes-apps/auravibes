@@ -47,6 +47,27 @@ AgentToolOutputProjectionMetadata? readToolOutputProjectionMetadata(
   );
 }
 
+bool _isAscii(String source) {
+  for (var i = 0; i < source.length; i++) {
+    if (source.codeUnitAt(i) > 127) return false;
+  }
+  return true;
+}
+
+/// The text of the default projection, without computing unused metadata.
+String toolOutputContextText(String source) {
+  // Each UTF-16 code unit needs at most three UTF-8 bytes.
+  if (source.length <= defaultToolOutputBytes ~/ 3) return source;
+  if (source.length <= defaultToolOutputBytes && _isAscii(source)) {
+    return source;
+  }
+  return _projectToolOutputText(
+    source,
+    _utf8ByteLength(source),
+    defaultToolOutputBytes,
+  );
+}
+
 AgentToolOutputProjection projectToolOutput(
   String source, {
   AgentToolOutputPolicy policy = const AgentToolOutputPolicy(),

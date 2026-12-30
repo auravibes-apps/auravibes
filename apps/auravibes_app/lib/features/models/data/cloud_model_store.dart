@@ -516,8 +516,9 @@ mixin _CloudModelCatalogMethods {
     String providerId,
     String modelId,
   ) async =>
-      (await getModelsByProvider(providerId))
-          .where((model) => model.id == modelId)
+      (await _gateway.listModelCatalogModels(providerId: providerId))
+          .where((model) => model.modelId == modelId)
+          .map(_catalogModel)
           .firstOrNull;
 
   Future<List<ApiModelEntity>> getModelsByProvider(String providerId) async =>

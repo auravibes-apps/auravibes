@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:auravibes_app/data/database/drift/app_database.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_table.dart';
+import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 
 class const LocalWorkspaceAssetValues(
@@ -26,15 +27,7 @@ class const LocalWorkspaceAssetValues(
     List<WorkspaceColumn> columns,
     WorkspaceRecord record,
   ) async {
-    final hidden = await restricted(columns, record.values);
-
-    return WorkspaceRecord(
-      id: record.id,
-      tableId: record.tableId,
-      values: _without(record.values, hidden),
-      revision: record.revision,
-      restrictedReferenceColumns: _hidden(record, hidden),
-    );
+    return _project(record, await restricted(columns, record.values));
   }
 
   Future<Map<String, dynamic>> history(Map<String, dynamic> data) async {
@@ -99,7 +92,7 @@ class const LocalWorkspaceAssetValues(
     if (id is! String) return false;
     final asset = await (database.select(
       database.workspaceAssets,
-    )..where((row) => _matchesAsset(row, workspaceId, id))).getSingleOrNull();
+    )..where((row) => _activeAsset(row, workspaceId, [id]))).getSingleOrNull();
 
     return asset != null;
   }
@@ -147,11 +140,84 @@ List<Map<String, dynamic>> _hideDefaults(
     else
       column,
 ];
-Expression<bool> _matchesAsset(
+
+extension LocalWorkspaceAssetPages on LocalWorkspaceAssetValues {
+  Future<List<WorkspaceRecord>> projectPage(
+    List<WorkspaceColumn> columns,
+    List<WorkspaceRecord> records,
+  ) async {
+    final keys = _attachmentKeys(columns);
+    final ids = records.expand((record) => _assetIds(keys, record)).toSet();
+    final active = await _activeIds(ids);
+
+    return [
+      for (final record in records)
+        _project(record, _restrictedKeys(keys, record, active)),
+    ];
+  }
+
+  Future<Set<String>> _activeIds(Set<String> ids) async {
+    const batchSize = 500;
+    final active = <String>{};
+    for (final batch in ids.slices(batchSize)) {
+      active.addAll(await _batch(batch));
+    }
+
+    return active;
+  }
+
+  Future<List<String>> _batch(List<String> batch) {
+    final assets = database.workspaceAssets;
+    final query = database.selectOnly(assets)
+      ..addColumns([assets.id])
+      ..where(_activeAsset(assets, workspaceId, batch));
+
+    return query
+        .map(
+          (row) =>
+              row.read(assets.id) ?? (throw const WorkspaceTableException()),
+        )
+        .get();
+  }
+}
+
+List<String> _attachmentKeys(List<WorkspaceColumn> columns) => [
+  for (final column in columns)
+    if (column.type == .attachment) column.id,
+];
+
+WorkspaceRecord _project(WorkspaceRecord record, List<String> hidden) {
+  return WorkspaceRecord(
+    id: record.id,
+    tableId: record.tableId,
+    values: _without(record.values, hidden),
+    revision: record.revision,
+    restrictedReferenceColumns: _hidden(record, hidden),
+  );
+}
+
+Iterable<String> _assetIds(List<String> keys, WorkspaceRecord record) sync* {
+  for (final key in keys) {
+    final value = record.values[key];
+    if (value is List) yield* value.whereType<String>();
+  }
+}
+
+List<String> _restrictedKeys(
+  List<String> keys,
+  WorkspaceRecord record,
+  Set<String> active,
+) => [
+  for (final key in keys)
+    if (record.values[key] case final List<dynamic> ids)
+      if (!ids.every(active.contains)) key,
+];
+
+Expression<bool> _activeAsset(
   $WorkspaceAssetsTable row,
   String workspaceId,
-  String id,
+  List<String> ids,
 ) =>
-    row.id.equals(id) &
+    row.id.isIn(ids) &
     row.workspaceId.equals(workspaceId) &
     row.status.equals('active');

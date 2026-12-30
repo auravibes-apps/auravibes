@@ -21,9 +21,10 @@ class const BuildCombinedToolSpecsUseCase({
     List<WorkspaceToolEntity> enabledTools,
   ) async {
     final candidates = <ToolCatalogCandidate<ResolvedTool>>[];
+    final groups = <String, ToolsGroupEntity?>{};
 
     for (final workspaceTool in enabledTools) {
-      final candidate = await _buildCandidate(workspaceTool);
+      final candidate = await _buildCandidate(workspaceTool, groups);
       if (candidate != null) candidates.add(candidate);
     }
 
@@ -32,15 +33,17 @@ class const BuildCombinedToolSpecsUseCase({
 
   Future<ToolCatalogCandidate<ResolvedTool>?> _buildCandidate(
     WorkspaceToolEntity workspaceTool,
+    Map<String, ToolsGroupEntity?> groups,
   ) async {
-    if (workspaceTool.belongsToGroup) {
-      return await _buildMcpCandidate(workspaceTool);
+    final id = workspaceTool.workspaceToolsGroupId;
+    if (!workspaceTool.belongsToGroup || id == null) {
+      return _buildBuiltInCandidate(workspaceTool) ??
+          _buildNativeCandidate(workspaceTool);
     }
 
-    final builtInCandidate = _buildBuiltInCandidate(workspaceTool);
-    if (builtInCandidate != null) return builtInCandidate;
+    if (!groups.containsKey(id)) groups[id] = await _getToolsGroupById(id);
 
-    return _buildNativeCandidate(workspaceTool);
+    return _buildMcpCandidate(workspaceTool, groups[id]);
   }
 
   ToolCatalogCandidate<ResolvedTool>? _buildBuiltInCandidate(
@@ -73,27 +76,15 @@ class const BuildCombinedToolSpecsUseCase({
     );
   }
 
-  Future<ToolCatalogCandidate<ResolvedTool>?> _buildMcpCandidate(
+  ToolCatalogCandidate<ResolvedTool>? _buildMcpCandidate(
     WorkspaceToolEntity workspaceTool,
-  ) async {
-    final workspaceToolsGroupId = workspaceTool.workspaceToolsGroupId;
-    if (!workspaceTool.belongsToGroup || workspaceToolsGroupId == null) {
-      return null;
-    }
-
-    final toolGroup = await _getToolsGroupById(workspaceToolsGroupId);
+    ToolsGroupEntity? toolGroup,
+  ) {
     final mcpServerId = toolGroup?.mcpServerId;
     if (toolGroup == null || !toolGroup.isEnabled || mcpServerId == null) {
       return null;
     }
 
-    return await _buildMcpServerCandidate(workspaceTool, mcpServerId);
-  }
-
-  Future<ToolCatalogCandidate<ResolvedTool>?> _buildMcpServerCandidate(
-    WorkspaceToolEntity workspaceTool,
-    String mcpServerId,
-  ) async {
     final originalSpec = _getMcpToolSpec(
       mcpServerId: mcpServerId,
       toolName: workspaceTool.toolId,

@@ -48,21 +48,21 @@ class const CloudConversationState({
     appliedTransientEventKeys: appliedTransientEventKeys,
   );
 
-  factory fromSnapshot(ConversationSnapshot snapshot) => CloudConversationState(
-    conversation: snapshot.conversation,
-    messages: snapshot.messages,
-    pendingMessages: snapshot.pendingMessages,
-    activeExecution: snapshot.activeExecution,
-    toolCalls: snapshot.toolCalls,
-    sequence: snapshot.sequence,
-    a2uiMessagesByAssistantMessageId: _a2uiMessagesByAssistantId(
-      snapshot.messages,
-    ),
-    a2uiIssuesByAssistantMessageId: _a2uiIssuesByAssistantId(snapshot.messages),
-    a2uiMessageIssuesByAssistantMessageId: _a2uiMessageIssuesByAssistantId(
-      snapshot.messages,
-    ),
-  );
+  factory fromSnapshot(ConversationSnapshot snapshot) {
+    final metadata = _snapshotMetadata(snapshot.messages);
+
+    return CloudConversationState(
+      conversation: snapshot.conversation,
+      messages: snapshot.messages,
+      pendingMessages: snapshot.pendingMessages,
+      activeExecution: snapshot.activeExecution,
+      toolCalls: snapshot.toolCalls,
+      sequence: snapshot.sequence,
+      a2uiMessagesByAssistantMessageId: metadata.messages,
+      a2uiIssuesByAssistantMessageId: metadata.issues,
+      a2uiMessageIssuesByAssistantMessageId: metadata.messageIssues,
+    );
+  }
 
   /// Complete text currently visible for the active assistant message.
   String get activeAssistantRenderedContent => activeAssistantContent;
@@ -267,32 +267,57 @@ _TextContent _textContent(_TextContentRequest request) => (
       : '',
 );
 
-Map<String, List<String>> _a2uiMessagesByAssistantId(
-  Iterable<ConversationMessageView> messages,
-) => {
-  for (final message in messages)
-    if (_a2uiMessages(message.metadataJson) case final values
-        when values.isNotEmpty)
-      message.id: values,
-};
+final _a2uiKeyOrEscape = RegExp(r'a2ui|\\u');
 
-Map<String, Map<String, List<String>>> _a2uiIssuesByAssistantId(
-  Iterable<ConversationMessageView> messages,
-) => {
-  for (final message in messages)
-    if (_a2uiIssues(message.metadataJson) case final values
-        when values.isNotEmpty)
-      message.id: values,
-};
+typedef _SnapshotMetadata = ({
+  Map<String, List<String>> messages,
+  Map<String, Map<String, List<String>>> issues,
+  Map<String, List<String>> messageIssues,
+});
 
-Map<String, List<String>> _a2uiMessageIssuesByAssistantId(
-  Iterable<ConversationMessageView> messages,
-) => {
-  for (final message in messages)
-    if (_a2uiMessageIssues(message.metadataJson) case final values
-        when values.isNotEmpty)
-      message.id: values,
-};
+_SnapshotMetadata _emptySnapshotMetadata() =>
+    (messages: {}, issues: {}, messageIssues: {});
+
+_SnapshotMetadata _snapshotMetadata(List<ConversationMessageView> messages) {
+  final result = _emptySnapshotMetadata();
+  for (final message in messages) {
+    final metadata = _decodeMetadata(message.metadataJson);
+    if (metadata == null) continue;
+    _collectMetadata(result, message.id, metadata);
+  }
+
+  return result;
+}
+
+Map<String, dynamic>? _decodeMetadata(String? raw) {
+  // JSON keys can spell any part of the a2ui prefix with Unicode escapes.
+  if (raw == null || !_a2uiKeyOrEscape.hasMatch(raw)) return null;
+  try {
+    final value = jsonDecode(raw);
+
+    return value is Map<String, dynamic> ? value : null;
+  } on Object catch (_) {
+    return null;
+  }
+}
+
+void _collectMetadata(
+  _SnapshotMetadata result,
+  String id,
+  Map<String, dynamic> metadata,
+) {
+  final messages = _strings(metadata['a2uiMessages']);
+  if (messages.isNotEmpty) result.messages[id] = messages;
+  final messageIssues = _strings(metadata['a2uiMessageIssues']);
+  if (messageIssues.isNotEmpty) result.messageIssues[id] = messageIssues;
+  final issues = metadata['a2uiIssuesBySurface'];
+  if (issues is! Map) return;
+  final surfaces = _stringListMap(issues);
+  if (surfaces.isNotEmpty) result.issues[id] = surfaces;
+}
+
+List<String> _strings(Object? value) =>
+    value is List ? value.whereType<String>().toList() : const [];
 
 Map<String, List<String>> _retainedPreviousA2uiMessages(
   CloudConversationState current,
@@ -366,48 +391,11 @@ Set<String> _eventKeysForTextEvent(
     ? {transientEventKey}
     : const {};
 
-List<String> _a2uiMessages(String? metadataJson) {
-  if (metadataJson == null) return const [];
-  try {
-    final metadata = jsonDecode(metadataJson);
-    final messages = metadata is Map ? metadata['a2uiMessages'] : null;
-
-    return messages is List ? messages.whereType<String>().toList() : const [];
-  } on Object catch (_) {
-    return const [];
-  }
-}
-
-Map<String, List<String>> _a2uiIssues(String? metadataJson) {
-  if (metadataJson == null) return const {};
-  try {
-    final metadata = jsonDecode(metadataJson);
-    final issues = metadata is Map ? metadata['a2uiIssuesBySurface'] : null;
-    if (issues is! Map) return const {};
-
-    return _stringListMap(issues);
-  } on Object catch (_) {
-    return const {};
-  }
-}
-
 Map<String, List<String>> _stringListMap(Map<dynamic, dynamic> values) => {
   for (final entry in values.entries)
     if (entry.key is String && entry.value is List)
       entry.key as String: (entry.value as List).whereType<String>().toList(),
 };
-
-List<String> _a2uiMessageIssues(String? metadataJson) {
-  if (metadataJson == null) return const [];
-  try {
-    final metadata = jsonDecode(metadataJson);
-    final issues = metadata is Map ? metadata['a2uiMessageIssues'] : null;
-
-    return issues is List ? issues.whereType<String>().toList() : const [];
-  } on Object catch (_) {
-    return const [];
-  }
-}
 
 String? _assistantMessageId(String payloadJson) {
   try {

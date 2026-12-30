@@ -22,12 +22,19 @@ class const LocalWorkspaceViewRepository(
     bool allFolders = false,
   }) async {
     await _authorize(database, workspaceId);
-    final rows = await _views(database, workspaceId).get();
-    final views = rows.map(_decodeRow);
 
-    return views
-        .where((view) => _matches(view, parentId, allFolders: allFolders))
-        .toList();
+    return await database
+        .customSelect(
+          _listSql,
+          variables: [
+            Variable(workspaceId),
+            Variable(allFolders),
+            Variable<String>(parentId),
+          ],
+          readsFrom: {database.workspaceViews},
+        )
+        .map(_decodeRow)
+        .get();
   }
 
   @override
@@ -201,12 +208,12 @@ Future<void> _authorize(AppDatabase database, String workspaceId) async {
   }
 }
 
-WorkspaceView _decodeRow(WorkspaceViewRow row) => _decode(row.data);
-bool _matches(
-  WorkspaceView view,
-  String? parentId, {
-  required bool allFolders,
-}) => allFolders || view.parentId == parentId;
+WorkspaceView _decodeRow(QueryRow row) => _decode(row.read<String>('data'));
+const _listSql = r'''
+SELECT data FROM workspace_views
+WHERE workspace_id = ? AND deleted_at IS NULL
+AND (? OR json_extract(data, '$.parentId') IS ?)
+''';
 
 typedef _ViewOperation = ({String id, String hash});
 _ViewOperation _operation(WorkspaceView view, String requestId) {

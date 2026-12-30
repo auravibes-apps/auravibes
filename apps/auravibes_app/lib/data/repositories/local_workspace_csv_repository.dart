@@ -9,7 +9,7 @@ import 'package:auravibes_app/features/workspaces/models/workspace_table.dart';
 class const LocalWorkspaceCsvRepository(
   final AppDatabase _database,
   final String _workspaceId,
-) implements WorkspaceCsvRepository {
+) implements WorkspaceCsvRecordLookup {
   LocalWorkspaceTableRepository get _tables =>
       LocalWorkspaceTableRepository(_database, _workspaceId);
 
@@ -26,6 +26,10 @@ class const LocalWorkspaceCsvRepository(
 
   @override
   Future<WorkspaceTable> table(String id) => _tables.table(id);
+
+  @override
+  Future<List<WorkspaceRecord>> recordsById(String tableId, List<String> ids) =>
+      _database.transaction(() => _tables.recordsById(tableId, ids));
 
   @override
   Future<WorkspaceRecordPage> query(

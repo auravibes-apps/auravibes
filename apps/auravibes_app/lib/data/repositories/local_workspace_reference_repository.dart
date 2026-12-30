@@ -11,7 +11,7 @@ const _pageSize = 50;
 class const LocalWorkspaceReferenceRepository(
   final AppDatabase database,
   final String workspaceId,
-) implements WorkspaceReferenceRepository {
+) implements PageStableWorkspaceReferences {
   LocalWorkspaceTableRepository get tables =>
       LocalWorkspaceTableRepository(database, workspaceId);
   @override
@@ -152,17 +152,22 @@ SELECT * FROM workspace_table_records WHERE workspace_id = ?
       ORDER BY id LIMIT 51''';
 
 const _reverseSql = r'''
+WITH links AS (
+  SELECT DISTINCT t.id, t.workspace_id,
+    json_extract(c.value, '$.id') AS column_id
+  FROM workspace_tables t, json_each(t.columns_json) c
+  WHERE t.workspace_id = ?1 AND t.deleted_at IS NULL
+  AND json_extract(c.value, '$.type') = 'reference'
+  AND json_extract(c.value, '$.targetTableId') = ?3
+)
 SELECT DISTINCT r.* FROM workspace_table_records r
-      JOIN workspace_tables t ON t.id = r.table_id AND t.workspace_id = r.workspace_id,
-      json_each(t.columns_json) c
-      WHERE r.workspace_id = ? AND r.deleted_at IS NULL AND t.deleted_at IS NULL
-      AND r.id > ? AND json_extract(c.value, '$.type') = 'reference'
-      AND json_extract(c.value, '$.targetTableId') = ?
-      AND EXISTS (SELECT 1 FROM json_each(r.values_json) v
-        WHERE v.key = json_extract(c.value, '$.id')
-        AND (v.value = ? OR (v.type = 'array' AND EXISTS
-          (SELECT 1 FROM json_each(v.value) a WHERE a.value = ?))))
-      ORDER BY r.id LIMIT 51''';
+JOIN links ON links.id = r.table_id AND links.workspace_id = r.workspace_id
+WHERE r.workspace_id = ?1 AND r.deleted_at IS NULL AND r.id > ?2
+AND EXISTS (SELECT 1 FROM json_each(r.values_json) v
+  WHERE v.key = links.column_id
+  AND (v.value = ?4 OR (v.type = 'array' AND EXISTS
+    (SELECT 1 FROM json_each(v.value) a WHERE a.value = ?5))))
+ORDER BY r.id LIMIT 51''';
 
 class const _LocalReferenceSelection(
   final LocalWorkspaceReferenceRepository repository,

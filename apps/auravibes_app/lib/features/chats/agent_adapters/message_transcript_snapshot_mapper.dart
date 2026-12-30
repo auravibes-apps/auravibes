@@ -3,6 +3,15 @@ import 'package:auravibes_app/features/chats/agent_adapters/agent_tool_status_ma
 import 'package:auravibes_engine/auravibes_engine.dart';
 
 abstract final class MessageTranscriptSnapshotMapper {
+  /// Prompt selection reads checkpoint and message fields, never tool output.
+  static List<String> selectPromptHistoryIds(
+    List<MessageEntity> messages, {
+    required String? activeCompactionCheckpointId,
+  }) => selectAgentPromptHistory(
+    .new([for (final message in messages) _snapshotFor(message, const [])]),
+    activeCompactionCheckpointId: activeCompactionCheckpointId,
+  ).messageIds;
+
   static AgentContextSnapshot toAgentContextSnapshot(
     List<MessageEntity> messages,
   ) {
@@ -11,18 +20,19 @@ abstract final class MessageTranscriptSnapshotMapper {
 
   static AgentTranscriptMessageSnapshot _toMessageSnapshot(
     MessageEntity message,
-  ) {
-    final metadata = message.metadata;
-
-    return _snapshotFor(message, metadata);
-  }
+  ) => _snapshotFor(message, _toolCallSnapshots(message.metadata));
 
   static AgentTranscriptMessageSnapshot _snapshotFor(
     MessageEntity message,
-    MessageMetadataEntity? metadata,
-  ) {
-    final data = _snapshotData(message, metadata);
+    List<AgentTranscriptToolCallSnapshot> toolCalls,
+  ) => _buildSnapshot(
+    _snapshotDataFromDetails(
+      message,
+      _snapshotDetails(message.metadata, toolCalls),
+    ),
+  );
 
+  static AgentTranscriptMessageSnapshot _buildSnapshot(_SnapshotData data) {
     return AgentTranscriptMessageSnapshot(
       id: data.id,
       role: data.role,
@@ -37,22 +47,16 @@ abstract final class MessageTranscriptSnapshotMapper {
     );
   }
 
-  static _SnapshotData _snapshotData(
-    MessageEntity message,
+  static _SnapshotDetails _snapshotDetails(
     MessageMetadataEntity? metadata,
-  ) => _snapshotDataFromDetails(message, _snapshotDetails(metadata));
-
-  static _SnapshotDetails _snapshotDetails(MessageMetadataEntity? metadata) => (
-    toolCalls: _toolCallSnapshots(metadata),
+    List<AgentTranscriptToolCallSnapshot> toolCalls,
+  ) => (
+    toolCalls: toolCalls,
     latestCumulativeTokenCount: metadata?.usedTokens,
     isCompactionSummary: metadata?.isCompactionSummary ?? false,
     compactedThroughMessageId: metadata?.compactedThroughMessageId,
     excludedMessageIds: metadata?.compactedMessageIds ?? const [],
   );
-
-  static Iterable<MessageToolCallEntity> _toolCallsFor(
-    MessageMetadataEntity? metadata,
-  ) => metadata?.toolCalls ?? const <MessageToolCallEntity>[];
 
   static AgentTranscriptRole _roleFor(MessageEntity message) =>
       switch (message.messageType) {
@@ -80,45 +84,66 @@ abstract final class MessageTranscriptSnapshotMapper {
   static List<AgentTranscriptToolCallSnapshot> _toolCallSnapshots(
     MessageMetadataEntity? metadata,
   ) => [
-    for (final toolCall in _toolCallsFor(metadata)) _toolCallSnapshot(toolCall),
+    for (final toolCall
+        in metadata?.toolCalls ?? const <MessageToolCallEntity>[])
+      _toolCallSnapshot(toolCall),
   ];
 }
 
 AgentTranscriptToolCallSnapshot _toolCallSnapshot(
   MessageToolCallEntity toolCall,
-) {
-  final response = toolCall.getResponseForAI();
-  final outputBounds = _toolCallOutputBounds(toolCall, response);
+) => _TranscriptToolCall(toolCall);
 
-  return AgentTranscriptToolCallSnapshot(
-    id: toolCall.id,
-    lifecycle: AgentToolStatusMapper.toLifecycle(toolCall.resultStatus),
-    argumentCharacterCount: toolCall.argumentsRaw.length,
-    resultCharacterCount: response.length,
-    resultTruncated: outputBounds.truncated,
-    originalResultBytes: outputBounds.originalBytes,
+typedef _ToolOutputSize = ({int length, bool truncated, int? originalBytes});
+
+// Safety checks only need lifecycle. A reported token count also makes the
+// fallback character estimate unnecessary.
+final class _TranscriptToolCall(final MessageToolCallEntity _call)
+    implements AgentTranscriptToolCallSnapshot {
+  @override
+  final String id = _call.id;
+
+  @override
+  final AgentToolCallLifecycle lifecycle = AgentToolStatusMapper.toLifecycle(
+    _call.resultStatus,
   );
-}
 
-({bool truncated, int? originalBytes}) _toolCallOutputBounds(
-  MessageToolCallEntity toolCall,
-  String response,
-) {
-  if (toolCall.fullOutputForContext) {
+  @override
+  final int argumentCharacterCount = _call.argumentsRaw.length;
+
+  _ToolOutputSize? _output;
+
+  @override
+  int get resultCharacterCount => measure().length;
+
+  @override
+  bool get resultTruncated => measure().truncated;
+
+  @override
+  int? get originalResultBytes => measure().originalBytes;
+
+  _ToolOutputSize measure() =>
+      _output ??= measureResponse(_call.getResponseForAI());
+
+  _ToolOutputSize measureResponse(String response) {
+    if (_call.fullOutputForContext) {
+      return (
+        length: response.length,
+        truncated: _call.outputTruncated,
+        originalBytes: _call.originalResponseBytes,
+      );
+    }
+
+    final projection = projectToolOutput(response);
+
     return (
-      truncated: toolCall.outputTruncated,
-      originalBytes: toolCall.originalResponseBytes,
+      length: response.length,
+      truncated: _call.outputTruncated || projection.truncated,
+      originalBytes:
+          _call.originalResponseBytes ??
+          (projection.truncated ? projection.originalBytes : null),
     );
   }
-
-  final projection = projectToolOutput(response);
-
-  return (
-    truncated: toolCall.outputTruncated || projection.truncated,
-    originalBytes:
-        toolCall.originalResponseBytes ??
-        (projection.truncated ? projection.originalBytes : null),
-  );
 }
 
 typedef _SnapshotData = ({

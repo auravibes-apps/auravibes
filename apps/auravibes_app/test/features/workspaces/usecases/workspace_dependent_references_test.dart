@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:auravibes_app/data/database/drift/app_database.dart';
 import 'package:auravibes_app/data/repositories/local_workspace_reference_repository.dart';
 import 'package:auravibes_app/data/repositories/local_workspace_table_repository.dart';
@@ -244,6 +246,33 @@ void main() {
         ),
         throwsA(isA<WorkspaceTableException>()),
       );
+
+      // A retained link can be valid for one parent and stale for another.
+      final _ = await database
+          .into(database.workspaceTableRecords)
+          .insert(
+            WorkspaceTableRecordsCompanion.insert(
+              id: const .new('stale-link'),
+              workspaceId: 'local',
+              tableId: source.id,
+              valuesJson: jsonEncode({parent: second.id, dependent: one.id}),
+            ),
+          );
+      await expectLater(
+        tables.updateRecord(
+          table: targets,
+          record: one,
+          values: {targetParent: first.id, targets.labelColumnId: 'New name'},
+        ),
+        throwsA(
+          isA<WorkspaceTableException>().having(
+            (error) => error.incompatibleRelationship,
+            'relationship',
+            isTrue,
+          ),
+        ),
+      );
+      expect((await tables.record(targets.id, one.id)).revision, one.revision);
     },
   );
 }

@@ -1826,13 +1826,13 @@ class ConversationUseCases {
           existing,
           conversation: conversation,
           childConversationId: call.childConversationStableId,
-          message: existing.originatingMessageId == null
+          originatingMessageId: existing.originatingMessageId == null
               ? null
-              : await ConversationMessage.db.findById(
+              : (await ConversationMessage.db.findById(
                   session,
                   existing.originatingMessageId!,
                   transaction: transaction,
-                ),
+                ))?.stableId,
         );
       }
       final turn = await ConversationTurn.db.findById(
@@ -1917,7 +1917,7 @@ class ConversationUseCases {
         work,
         conversation: conversation,
         childConversationId: call.childConversationStableId,
-        message: message,
+        originatingMessageId: message.stableId,
       );
     });
   }
@@ -2171,33 +2171,20 @@ class ConversationUseCases {
     };
     final records = recordsById.values.toList()
       ..sort((left, right) => left.createdAt.compareTo(right.createdAt));
-    final messages = await ConversationMessage.db.find(
+    final links = await _repository.backgroundWorkLinks(
       session,
-      where: (table) => table.id.inSet(
-        records
-            .map((record) => record.originatingMessageId)
-            .whereType<int>()
-            .toSet(),
-      ),
+      workspaceId: request.workspaceId,
+      conversationId: conversation.id!,
+      workIds: recordsById.keys,
       transaction: transaction,
     );
-    final messagesById = {for (final message in messages) message.id: message};
-    final calls = await ConversationToolCall.db.find(
-      session,
-      where: (table) => table.id.inSet(
-        records.map((record) => record.conversationToolCallId).toSet(),
-      ),
-      transaction: transaction,
-    );
-    final callsById = {for (final call in calls) call.id: call};
     return [
       for (final record in records)
         _backgroundWorkView(
           record,
           conversation: conversation,
-          childConversationId: callsById[record.conversationToolCallId]
-              ?.childConversationStableId,
-          message: messagesById[record.originatingMessageId],
+          childConversationId: links[record.id]?.childId,
+          originatingMessageId: links[record.id]?.messageId,
         ),
     ];
   }
@@ -2206,13 +2193,13 @@ class ConversationUseCases {
     BackgroundWorkRecord record, {
     required Conversation conversation,
     String? childConversationId,
-    ConversationMessage? message,
+    required String? originatingMessageId,
   }) => BackgroundWorkView(
     id: record.stableId,
     workspaceId: record.workspaceId,
     conversationId: conversation.stableId,
     childConversationId: childConversationId,
-    originatingMessageId: message?.stableId,
+    originatingMessageId: originatingMessageId,
     toolCallId: record.toolCallId,
     toolKind: record.toolKind,
     status: record.status,
@@ -2286,7 +2273,7 @@ class ConversationUseCases {
         current,
         conversation: conversation,
         childConversationId: call?.childConversationStableId,
-        message: message,
+        originatingMessageId: message?.stableId,
       );
     });
     if (view.status == 'stopRequested' && view.childConversationId != null) {

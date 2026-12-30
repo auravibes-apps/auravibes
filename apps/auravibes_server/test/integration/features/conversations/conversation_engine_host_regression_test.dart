@@ -228,6 +228,41 @@ void main() {
         );
 
     test(
+      'cloud catalog respects skill settings alongside table rows',
+      () async {
+        final fixture = await prepare();
+        final now = DateTime.now().toUtc();
+        final _ = await WorkspaceResource.db.insert(fixture.database, [
+          for (final kind in [
+            WorkspaceResourceKind.skillSetting,
+            WorkspaceResourceKind.tableRecord,
+          ])
+            WorkspaceResource(
+              workspaceId: fixture.workspaceId,
+              resourceKind: kind,
+              resourceId: kind.name,
+              data: jsonEncode({
+                'skillId': agentsSkillSlug,
+                'isEnabled': kind == WorkspaceResourceKind.tableRecord,
+              }),
+              revision: 1,
+              createdAt: now,
+              updatedAt: now,
+            ),
+        ]);
+
+        final catalog = await buildCloudSkillCatalog(
+          fixture.database,
+          workspaceId: fixture.workspaceId,
+          activeSkillIds: const {},
+          isChildConversation: false,
+        );
+        expect(catalog.any((entry) => entry.slug == agentsSkillSlug), isFalse);
+        expect(catalog.any((entry) => entry.slug == a2uiSkillSlug), isTrue);
+      },
+    );
+
+    test(
       'user task brief is sent after system context and after compaction',
       () async {
         final fixture = await prepare();
@@ -1027,6 +1062,70 @@ void main() {
     );
 
     test(
+      'background work links stay paired when a message is absent',
+      () async {
+        final fixture = await prepare();
+        final now = DateTime.now().toUtc();
+        final message = fixture.messages.first;
+        Future<List<BackgroundWorkView>> list() =>
+            endpoints.conversation.listBackgroundWorks(
+              fixture.session,
+              ListBackgroundWorksRequest(
+                workspaceId: fixture.workspaceId,
+                conversationId: 'conversation-1',
+              ),
+            );
+        expect(await list(), isEmpty);
+        for (final index in [1, 0]) {
+          final call = await ConversationToolCall.db.insertRow(
+            fixture.database,
+            ConversationToolCall(
+              workspaceId: fixture.workspaceId,
+              conversationId: fixture.conversationId,
+              turnId: fixture.turn.id!,
+              messageId: message.id!,
+              stableId: 'call-$index',
+              name: 'lookup',
+              argumentsJson: '{}',
+              argumentsDigest: 'digest',
+              childConversationStableId: index == 0 ? 'child' : null,
+              status: 'success',
+              revision: 1,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+          final _ = await BackgroundWorkRecord.db.insertRow(
+            fixture.database,
+            BackgroundWorkRecord(
+              workspaceId: fixture.workspaceId,
+              conversationId: fixture.conversationId,
+              conversationToolCallId: call.id!,
+              originatingMessageId: index == 0 ? null : message.id,
+              stableId: 'work-$index',
+              toolCallId: call.stableId,
+              toolKind: 'skillNative',
+              status: 'success',
+              createdAt: now.add(Duration(seconds: index)),
+              updatedAt: now,
+            ),
+          );
+        }
+        final works = await list();
+        expect(
+          works.map(
+            (work) =>
+                (work.id, work.originatingMessageId, work.childConversationId),
+          ),
+          [
+            ('work-0', null, 'child'),
+            ('work-1', message.stableId, null),
+          ],
+        );
+      },
+    );
+
+    test(
       'cloud detachment is rejected at the global limit and recovers capacity',
       () async {
         final fixture = await prepare();
@@ -1468,6 +1567,50 @@ void main() {
         );
       },
     );
+
+    test('cloud tools respect selections and disabled groups', () async {
+      final fixture = await prepare();
+      final now = DateTime.now().toUtc();
+      WorkspaceResource resource(
+        WorkspaceResourceKind kind,
+        String id,
+        Map<String, Object?> data,
+      ) => .new(
+        workspaceId: fixture.workspaceId,
+        resourceKind: kind,
+        resourceId: id,
+        data: jsonEncode(data),
+        revision: 1,
+        createdAt: now,
+        updatedAt: now,
+      );
+      final _ = await WorkspaceResource.db.insert(fixture.database, [
+        resource(.toolGroup, 'blocked', {'isEnabled': false}),
+        for (final id in ['one', 'two', 'three'])
+          resource(.tool, id, {
+            'name': 'mcp_${id}_server_tool',
+            'isEnabled': true,
+            if (id == 'two') 'toolGroupId': 'blocked',
+          }),
+        for (final id in ['one', 'two'])
+          resource(.conversationToolSelection, id, {
+            'conversationId': 'conversation-1',
+            'toolId': id,
+          }),
+        resource(.tableRecord, 'ignored', {'name': 'mcp_other_server_tool'}),
+      ]);
+      final tools = await ServerToolRuntime().loadTools(
+        fixture.database,
+        workspaceId: fixture.workspaceId,
+        conversationStableId: 'conversation-1',
+      );
+      expect(
+        tools
+            .map((tool) => tool.spec.name)
+            .where((name) => name.startsWith('mcp_')),
+        ['mcp_one_server_tool'],
+      );
+    });
 
     test('agents activation preserves the conversation language', () async {
       const languageCode = 'es-MX';

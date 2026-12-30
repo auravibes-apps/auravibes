@@ -71,6 +71,7 @@ void main() {
       now.add(const Duration(seconds: 1)),
     );
     final watchedConversationIds = <String>[];
+    var detailLoads = 0;
     final _ = await tester.runAsync(() async {
       await tester.pumpWidget(
         TestableApp(
@@ -91,6 +92,11 @@ void main() {
 
                   return Stream.value([newer, sameTime, older]);
                 }),
+            backgroundWorkDetailsProvider('conversation-1').overrideWith((ref) {
+              detailLoads++;
+
+              return Stream.value([newer, sameTime, older]);
+            }),
           ],
         ),
       );
@@ -101,9 +107,11 @@ void main() {
     expect(header, findsOneWidget);
     expect(find.bySemanticsLabel('Background work, 1 active'), findsOneWidget);
     expect(watchedConversationIds, isNotEmpty);
+    expect(detailLoads, 0);
 
     await tester.tap(header);
     final _ = await tester.pumpAndSettle();
+    expect(detailLoads, 1);
     final olderTitle = find.byKey(
       const ValueKey('background_work_title_work-1'),
     );
@@ -235,6 +243,8 @@ void main() {
 
                   return Stream.value([work]);
                 }),
+            backgroundWorkDetailsProvider('conversation-1')
+                .overrideWith((ref) => Stream.value([work])),
           ],
         ),
       );

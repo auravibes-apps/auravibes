@@ -156,6 +156,7 @@ class const AgentToolNameResolver({
   ({String mcpServerId, String mcpSlug, String toolIdentifier})? _parseMcpTool(
     String compositeId,
   ) {
+    if (!compositeId.startsWith('mcp_')) return null;
     final match = RegExp(r'^mcp_([^_]+)_([^_]+)_(.+)$').firstMatch(compositeId);
     if (match == null) return null;
 
@@ -172,6 +173,7 @@ class const AgentToolNameResolver({
     String value,
     String prefix,
   ) {
+    if (!value.startsWith(prefix)) return null;
     final match = RegExp(
       '^${RegExp.escape(prefix)}'
       r'_([^_]+)_(.+)$',
@@ -189,6 +191,7 @@ class const AgentToolNameResolver({
   ({String source, String skillSlug, String toolSlug})? _parseSkillToolName(
     String compositeId,
   ) {
+    if (!compositeId.startsWith('skill__')) return null;
     return switch (compositeId.split('__')) {
       ['skill', final source, final skillSlug, final toolSlug]
           when (source == 'app_native' || source == 'app') &&
