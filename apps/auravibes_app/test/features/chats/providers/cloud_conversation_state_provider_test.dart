@@ -20,6 +20,34 @@ void main() {
     registerFallbackValue(_GetConversationRequestFake());
   });
 
+  test('snapshot keeps escaped A2UI fields and skips malformed metadata', () {
+    final snapshot = _snapshot(sequence: 4, assistantContent: 'text');
+    final message = snapshot.messages.single;
+    snapshot.messages = [
+      message.copyWith(
+        metadataJson:
+            r'{"\u00612uiMessages":["ok",1],'
+            r'"a2uiIssuesBySurface":{"s":["warning",null],"bad":0},'
+            r'"a2uiMessageIssues":["issue"]}',
+      ),
+      message.copyWith(id: 'broken', metadataJson: '{"a2uiMessages":'),
+      message.copyWith(id: 'other', metadataJson: '{"finishReason":"stop"}'),
+    ];
+
+    final state = CloudConversationState.fromSnapshot(snapshot);
+    expect(state.a2uiMessagesByAssistantMessageId, {
+      message.id: ['ok'],
+    });
+    expect(state.a2uiIssuesByAssistantMessageId, {
+      message.id: {
+        's': ['warning'],
+      },
+    });
+    expect(state.a2uiMessageIssuesByAssistantMessageId, {
+      message.id: ['issue'],
+    });
+  });
+
   test('preserves server tool access mode through snapshot and stream', () {
     final snapshot = _snapshot(sequence: 4);
     snapshot.conversation.toolAccessMode = 'allow_all';
