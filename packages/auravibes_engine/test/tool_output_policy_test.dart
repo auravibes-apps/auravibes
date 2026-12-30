@@ -5,6 +5,34 @@ import 'package:auravibes_engine/src/json_string_prefix.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('context text matches default projection at UTF-8 boundaries', () {
+    const threshold = defaultToolOutputBytes ~/ 3;
+    for (final unit in ['a', '界', '🧭', '\ud800']) {
+      for (final size in [
+        threshold - 1,
+        threshold,
+        threshold + 1,
+        defaultToolOutputBytes,
+      ]) {
+        final source = unit * size;
+        expect(toolOutputContextText(source), projectToolOutput(source).text);
+      }
+    }
+    final ascii = 'x' * defaultToolOutputBytes;
+    for (final source in [
+      '$ascii!',
+      '${ascii.substring(1)}界',
+      projectToolOutput('x' * (maxPersistedToolOutputBytes + 1)).persistedText,
+    ]) {
+      expect(toolOutputContextText(source), projectToolOutput(source).text);
+    }
+    final projected = projectToolOutput(
+      'a' * 1024,
+      policy: const AgentToolOutputPolicy(maxBytes: 256),
+    );
+    expect(toolOutputContextText(projected.text), projected.text);
+  });
+
   test('JSON prefixes match the encoder at every byte boundary', () {
     final source = String.fromCharCodes([
       ...List.generate(128, (index) => index),
