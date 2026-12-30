@@ -63,11 +63,22 @@ class A2uiStreamDecoder {
     return events;
   }
 
+  bool _mayStartFence(String chunk) {
+    var tick = chunk.indexOf('`');
+    while (tick >= 0) {
+      if (tick == chunk.length - 1 || chunk.startsWith('``', tick + 1)) {
+        return true;
+      }
+      tick = chunk.indexOf('`', tick + 1);
+    }
+    return false;
+  }
+
   bool _canEmitText(String chunk) =>
       _mode == .text &&
       _ticks == 0 &&
       chunk.isNotEmpty &&
-      !chunk.contains('`') &&
+      !_mayStartFence(chunk) &&
       !chunk.contains('{');
 
   List<A2uiStreamEvent> close() {
