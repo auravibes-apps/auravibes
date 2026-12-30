@@ -24,6 +24,7 @@ class FilteredCloudConversationPageReader(
 }) {
   final _conversations = <ConversationSummary>[];
   final _seenCursors = <String>{};
+  final _seenArchivedIds = <String>{};
   int _skipped = 0;
   String? _cursor;
 
@@ -76,12 +77,18 @@ class FilteredCloudConversationPageReader(
   }
 
   bool _shouldStopAfterPage(bool reachedLimit, String? nextCursor) =>
-      reachedLimit || _stopAfterFirstPage || nextCursor == null;
+      reachedLimit ||
+      _stopAfterFirstPage ||
+      nextCursor == null ||
+      (_scope == .archived && _seenArchivedIds.length == _archivedIds.length);
 
   bool _appendMatchingConversations(List<ConversationSummary> page) {
     for (final conversation in page) {
       final isArchived = _archivedIds.contains(conversation.id);
       if (isArchived != (_scope == .archived)) continue;
+      if (isArchived) {
+        final _ = _seenArchivedIds.add(conversation.id);
+      }
       if (_skipped < _pagination.offset) {
         _skipped++;
         continue;
