@@ -71,9 +71,7 @@ class const LocalWorkspaceRecordQueryRepository(
   ) {
     final assets = LocalWorkspaceAssetValues(database, workspaceId);
 
-    return Future.wait(
-      records.map((record) => assets.project(columns, record)),
-    );
+    return assets.projectPage(columns, records);
   }
 
   Future<void> _reference(
