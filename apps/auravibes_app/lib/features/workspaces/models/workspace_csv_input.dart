@@ -53,5 +53,10 @@ abstract interface class WorkspaceCsvRepository {
   Future<void> write(WorkspaceCsvPreview preview, {required bool previewOnly});
 }
 
+abstract interface class WorkspaceCsvRecordLookup
+    implements WorkspaceCsvRepository {
+  Future<List<WorkspaceRecord>> recordsById(String tableId, List<String> ids);
+}
+
 class const WorkspaceCsvException(final String localizationKey)
     implements Exception;

@@ -90,19 +90,37 @@ String _text(String value) =>
 Object? _authorizedValue(WorkspaceRecord record, String id) =>
     record.restrictedReferenceColumns.contains(id) ? null : record.values[id];
 
+// Keep the bound ID list within one normal CSV page.
+const _maxLookupIds = 100;
+
 class _Labels(
   final WorkspaceCsvRepository repository,
   final WorkspaceTable table,
   final List<String> ids,
 ) {
   final found = <String, String>{};
+  bool get _canLookup =>
+      ids.length <= _maxLookupIds &&
+      table.columns.any(
+        (column) => column.id == table.labelColumnId && column.type == .text,
+      );
+
   Future<List<String>> read() async {
-    await for (final record in WorkspaceCsvRecords(repository)(table.id)) {
+    await for (final record in _records()) {
       _remember(record);
       if (found.length == ids.length) break;
     }
 
     return ids.map((id) => found[id] ?? '').toList();
+  }
+
+  Stream<WorkspaceRecord> _records() async* {
+    if (repository case final WorkspaceCsvRecordLookup lookup when _canLookup) {
+      yield* Stream.fromIterable(await lookup.recordsById(table.id, ids));
+
+      return;
+    }
+    yield* WorkspaceCsvRecords(repository)(table.id);
   }
 
   void _remember(WorkspaceRecord record) {
