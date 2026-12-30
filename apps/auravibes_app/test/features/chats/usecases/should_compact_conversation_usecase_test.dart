@@ -7,6 +7,8 @@ import 'package:auravibes_app/features/chats/usecases/should_compact_conversatio
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
+class _MockToolCall extends Mock implements MessageToolCallEntity;
+
 class MockMessageRepository extends Mock implements MessageRepository;
 
 class MockCompactionSettingsRepository extends Mock
@@ -65,6 +67,43 @@ void main() {
       metadata: metadata,
     );
   }
+
+  test(
+    'reported usage avoids reading tool output but still checks safety',
+    () async {
+      final tool = _MockToolCall();
+      when(() => tool.id).thenReturn('call');
+      when(() => tool.argumentsRaw).thenReturn('{}');
+      when(() => tool.resultStatus).thenReturn(.success);
+      final message = _makeMessage(
+        isUser: false,
+        metadata: .new(totalTokens: 1234, toolCalls: [tool]),
+      );
+      when(() => mockSettingsRepo.getEffectiveSettings(any()))
+          .thenAnswer((_) async => CompactionSettings.defaults);
+      when(() => mockRepository.getMessagesByConversation('conv-1'))
+          .thenAnswer((_) async => [message]);
+      final check = ShouldCompactConversationUsecase(
+        messageRepository: mockRepository,
+        settingsRepository: mockSettingsRepo,
+      );
+
+      Future<CompactionDecision> decide() => _check(
+        check,
+        conversationId: 'conv-1',
+        workspaceId: 'workspace-1',
+        selectedModelId: 'model-1',
+        selectedProviderId: 'provider-1',
+        maxOutputTokens: 4096,
+        contextLimit: 128000,
+      );
+
+      expect((await decide()).estimate?.estimatedPromptTokens, 1234);
+      when(() => tool.resultStatus).thenReturn(.running);
+      expect((await decide()).reason, CompactionDecisionReason.unsafeState);
+      final _ = verifyNever(tool.getResponseForAI);
+    },
+  );
 
   group('ShouldCompactConversationUsecase', () {
     test('returns disabled when auto compaction is disabled', () async {
