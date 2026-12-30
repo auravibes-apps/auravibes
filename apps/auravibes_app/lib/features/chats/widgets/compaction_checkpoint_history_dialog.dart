@@ -9,7 +9,6 @@ import 'package:auravibes_app/features/chats/usecases/select_prompt_messages_use
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/utils/relative_time_formatter.dart';
 import 'package:auravibes_app/widgets/text_locale.dart';
-import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -205,10 +204,10 @@ List<MessageEntity>? _selectedCheckpointMessages(
 List<String> _selectedCheckpointIds(
   String checkpointId,
   List<MessageEntity> transcriptMessages,
-) => selectAgentPromptHistory(
-  MessageTranscriptSnapshotMapper.toAgentContextSnapshot(transcriptMessages),
+) => MessageTranscriptSnapshotMapper.selectPromptHistoryIds(
+  transcriptMessages,
   activeCompactionCheckpointId: checkpointId,
-).messageIds;
+);
 
 List<MessageEntity>? _messagesInSelectionOrder(
   List<String> selectedIds,

@@ -3,6 +3,15 @@ import 'package:auravibes_app/features/chats/agent_adapters/agent_tool_status_ma
 import 'package:auravibes_engine/auravibes_engine.dart';
 
 abstract final class MessageTranscriptSnapshotMapper {
+  /// Prompt selection reads checkpoint and message fields, never tool output.
+  static List<String> selectPromptHistoryIds(
+    List<MessageEntity> messages, {
+    required String? activeCompactionCheckpointId,
+  }) => selectAgentPromptHistory(
+    .new([for (final message in messages) _snapshotFor(message, const [])]),
+    activeCompactionCheckpointId: activeCompactionCheckpointId,
+  ).messageIds;
+
   static AgentContextSnapshot toAgentContextSnapshot(
     List<MessageEntity> messages,
   ) {
@@ -11,18 +20,19 @@ abstract final class MessageTranscriptSnapshotMapper {
 
   static AgentTranscriptMessageSnapshot _toMessageSnapshot(
     MessageEntity message,
-  ) {
-    final metadata = message.metadata;
-
-    return _snapshotFor(message, metadata);
-  }
+  ) => _snapshotFor(message, _toolCallSnapshots(message.metadata));
 
   static AgentTranscriptMessageSnapshot _snapshotFor(
     MessageEntity message,
-    MessageMetadataEntity? metadata,
-  ) {
-    final data = _snapshotData(message, metadata);
+    List<AgentTranscriptToolCallSnapshot> toolCalls,
+  ) => _buildSnapshot(
+    _snapshotDataFromDetails(
+      message,
+      _snapshotDetails(message.metadata, toolCalls),
+    ),
+  );
 
+  static AgentTranscriptMessageSnapshot _buildSnapshot(_SnapshotData data) {
     return AgentTranscriptMessageSnapshot(
       id: data.id,
       role: data.role,
@@ -37,22 +47,16 @@ abstract final class MessageTranscriptSnapshotMapper {
     );
   }
 
-  static _SnapshotData _snapshotData(
-    MessageEntity message,
+  static _SnapshotDetails _snapshotDetails(
     MessageMetadataEntity? metadata,
-  ) => _snapshotDataFromDetails(message, _snapshotDetails(metadata));
-
-  static _SnapshotDetails _snapshotDetails(MessageMetadataEntity? metadata) => (
-    toolCalls: _toolCallSnapshots(metadata),
+    List<AgentTranscriptToolCallSnapshot> toolCalls,
+  ) => (
+    toolCalls: toolCalls,
     latestCumulativeTokenCount: metadata?.usedTokens,
     isCompactionSummary: metadata?.isCompactionSummary ?? false,
     compactedThroughMessageId: metadata?.compactedThroughMessageId,
     excludedMessageIds: metadata?.compactedMessageIds ?? const [],
   );
-
-  static Iterable<MessageToolCallEntity> _toolCallsFor(
-    MessageMetadataEntity? metadata,
-  ) => metadata?.toolCalls ?? const <MessageToolCallEntity>[];
 
   static AgentTranscriptRole _roleFor(MessageEntity message) =>
       switch (message.messageType) {
@@ -80,7 +84,9 @@ abstract final class MessageTranscriptSnapshotMapper {
   static List<AgentTranscriptToolCallSnapshot> _toolCallSnapshots(
     MessageMetadataEntity? metadata,
   ) => [
-    for (final toolCall in _toolCallsFor(metadata)) _toolCallSnapshot(toolCall),
+    for (final toolCall
+        in metadata?.toolCalls ?? const <MessageToolCallEntity>[])
+      _toolCallSnapshot(toolCall),
   ];
 }
 
