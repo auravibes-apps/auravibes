@@ -19,9 +19,26 @@ class const WorkspaceReferenceVisibility(
     final table = await _table(data['tableId'] as String);
     if (table == null) return row;
     final restricted = await _restricted(_columns(table));
-    restricted.addAll(await _recordAttachments(table, data));
+    return _record(row, data, restricted, _allColumns(_data(table)));
+  }
 
-    return _project(row, data, restricted);
+  Future<List<WorkspaceResource>> recordsForAuthorizedTable(
+    WorkspaceResource table,
+    List<WorkspaceResource> rows,
+  ) async {
+    final restricted = await _restricted(_columns(table));
+    final columns = _allColumns(_data(table));
+    final visible = <WorkspaceResource>[];
+    for (final row in rows) {
+      if (row.workspaceId != member.workspaceId ||
+          row.resourceKind != .tableRecord) {
+        continue;
+      }
+      final data = _data(row);
+      if (data['tableId'] != table.resourceId) continue;
+      visible.add(await _record(row, data, restricted, columns));
+    }
+    return visible;
   }
 
   Future<WorkspaceResource> table(WorkspaceResource row) async {
@@ -33,10 +50,15 @@ class const WorkspaceReferenceVisibility(
     return row.copyWith(data: jsonEncode(data));
   }
 
-  Future<List<String>> _recordAttachments(
-    WorkspaceResource table,
+  Future<WorkspaceResource> _record(
+    WorkspaceResource row,
     Map<String, dynamic> data,
-  ) => _attachments.restricted(_allColumns(_data(table)), _values(data));
+    List<String> restricted,
+    List<Map<String, dynamic>> columns,
+  ) async => _project(row, data, [
+    ...restricted,
+    ...await _attachments.restricted(columns, _values(data)),
+  ]);
 
   Future<List<String>> _defaultAttachments(Map<String, dynamic> data) =>
       _attachments.restricted(_allColumns(data), _defaultValues(data));

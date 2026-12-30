@@ -766,6 +766,20 @@ void main() {
           ),
         ]);
         await deniedFilter(expectedCount: 56);
+        final revokedPage = await endpoints.workspaceState.queryRecords(
+          member,
+          workspace.id!,
+          'reference-source',
+          jsonEncode({'limit': 100}),
+        );
+        expect(revokedPage, hasLength(56));
+        for (final row in revokedPage) {
+          expect(row.data, isNot(contains('hidden-target-record')));
+          expect(
+            jsonDecode(row.data),
+            containsPair('restrictedReferenceColumns', ['link', 'links']),
+          );
+        }
         final revokedReference = await sourceQuery();
         expect(revokedReference.data, isNot(contains('hidden-target-record')));
         expect(
