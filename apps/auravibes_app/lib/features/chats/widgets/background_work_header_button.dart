@@ -215,10 +215,20 @@ class const _BackgroundWorkListSheet({
     );
 
     return _BackgroundWorkListSheetView(
-      worksAsync: worksAsync,
+      worksAsync: _details(ref, worksAsync, isCloud: isCloud),
       workspaceId: workspaceId,
       conversationId: conversationId,
     );
+  }
+
+  AsyncValue<List<AgentBackgroundWork>> _details(
+    WidgetRef ref,
+    AsyncValue<List<AgentBackgroundWork>> summary, {
+    required bool isCloud,
+  }) {
+    if (isCloud || summary.hasError || !summary.hasValue) return summary;
+
+    return ref.watch(backgroundWorkDetailsProvider(conversationId));
   }
 }
 
@@ -536,6 +546,7 @@ void _invalidateBackgroundWorks(
     return;
   }
   ref.invalidate(conversationBackgroundWorksProvider(conversationId));
+  ref.invalidate(backgroundWorkDetailsProvider(conversationId));
 }
 
 bool _isCloudWorkspace(WidgetRef ref, String workspaceId) =>

@@ -31,6 +31,22 @@ extension BackgroundWorksDaoOperations on BackgroundWorksDao {
   Stream<List<AgentBackgroundWork>> watchConversation(String conversationId) =>
       _conversationRows(conversationId).map(_toAgentBackgroundWorkList);
 
+  /// Only identities and lifecycle state. The details sheet loads outcomes.
+  Stream<List<AgentBackgroundWork>> watchSummaries(String conversationId) =>
+      customSelect(
+            '''
+SELECT id, created_at, updated_at, workspace_id, conversation_id,
+       child_conversation_id, originating_message_id, tool_call_id, tool_kind,
+       status, status_preview, NULL AS result_content, 0 AS result_byte_length,
+       NULL AS error_code
+FROM background_works WHERE conversation_id = ? ORDER BY created_at, id
+''',
+            variables: [Variable(conversationId)],
+            readsFrom: {backgroundWorks},
+          )
+          .map((row) => _toAgentBackgroundWork(backgroundWorks.map(row.data)))
+          .watch();
+
   Future<AgentBackgroundWork> create(
     AgentBackgroundWorkCreateRequest request,
   ) async {

@@ -8,8 +8,18 @@ import 'package:auravibes_server_client/auravibes_server_client.dart';
 import 'package:riverpod/misc.dart';
 import 'package:riverpod/riverpod.dart';
 
+/// Chat status and tool-call identities. Results, lengths and error codes
+/// are available only from [backgroundWorkDetailsProvider].
 final StreamProviderFamily<List<AgentBackgroundWork>, String>
 conversationBackgroundWorksProvider = StreamProvider.autoDispose
+    .family<List<AgentBackgroundWork>, String>(
+      (ref, conversationId) => ref
+          .watch(backgroundWorkRepositoryProvider)
+          .watchConversation(conversationId, includeResults: false),
+    );
+
+final StreamProviderFamily<List<AgentBackgroundWork>, String>
+backgroundWorkDetailsProvider = StreamProvider.autoDispose
     .family<List<AgentBackgroundWork>, String>(
       (ref, conversationId) => ref
           .watch(backgroundWorkRepositoryProvider)

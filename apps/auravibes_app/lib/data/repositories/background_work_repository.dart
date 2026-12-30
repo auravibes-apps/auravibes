@@ -18,8 +18,12 @@ class BackgroundWorkRepository implements AgentBackgroundWorkStore {
       _dao.reconcileInterrupted(startedAt: startedAt);
 
   @override
-  Stream<List<AgentBackgroundWork>> watchConversation(String conversationId) =>
-      _dao.watchConversation(conversationId);
+  Stream<List<AgentBackgroundWork>> watchConversation(
+    String conversationId, {
+    bool includeResults = true,
+  }) => includeResults
+      ? _dao.watchConversation(conversationId)
+      : _dao.watchSummaries(conversationId);
 
   @override
   Future<AgentBackgroundWork> create(
