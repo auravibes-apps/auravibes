@@ -84,11 +84,7 @@ class FilteredCloudConversationPageReader(
 
   bool _appendMatchingConversations(List<ConversationSummary> page) {
     for (final conversation in page) {
-      final isArchived = _archivedIds.contains(conversation.id);
-      if (isArchived != (_scope == .archived)) continue;
-      if (isArchived) {
-        final _ = _seenArchivedIds.add(conversation.id);
-      }
+      if (!_recordScopeMatch(conversation.id)) continue;
       if (_skipped < _pagination.offset) {
         _skipped++;
         continue;
@@ -99,6 +95,16 @@ class FilteredCloudConversationPageReader(
     }
 
     return false;
+  }
+
+  bool _recordScopeMatch(String id) {
+    final isArchived = _archivedIds.contains(id);
+    if (isArchived != (_scope == .archived)) return false;
+    if (isArchived) {
+      final _ = _seenArchivedIds.add(id);
+    }
+
+    return true;
   }
 
   _CloudConversationPageRequest _filteredPageRequest() => (
