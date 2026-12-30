@@ -13,7 +13,7 @@ workspace:
 
 dev_dependencies:
   analyzer: ^14.7.0
-  auravibes_app: ^0.1.1
+  auravibes_app: ^0.1.2
   dart_code_linter: ^4.4.5
   dependency_validator: ^5.1.1
   flutter_test:
