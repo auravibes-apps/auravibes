@@ -10,7 +10,7 @@ typedef WorkspaceReferenceSource = ({String tableId, String columnId});
 /// Successful reference labels may be shared within one rendered page.
 /// Repositories with per-read grants must not opt in.
 abstract interface class PageStableWorkspaceReferences
-    implements WorkspaceReferenceRepository {}
+    implements WorkspaceReferenceRepository;
 
 abstract interface class WorkspaceReferenceRepository {
   Future<WorkspaceRecord> record(String tableId, String id);

@@ -61,7 +61,7 @@ class _PageLabels(
   final OrganizeWorkspaceTablesUsecase tables,
   final BrowseWorkspaceReferencesUsecase references,
 ) {
-  final _labelsById = <(String, String), String>{};
+  final _labelsById = <({String tableId, String id}), String>{};
   final _labelColumns = <String, String>{};
 
   Future<String?> resolve(WorkspaceRecord row, WorkspaceColumn column) async {
@@ -80,7 +80,7 @@ class _PageLabels(
   }
 
   Future<String> _single(String tableId, String id) async {
-    final key = (tableId, id);
+    final key = (tableId: tableId, id: id);
     final existing = _labelsById[key];
     if (existing != null) return existing;
     final labelId =

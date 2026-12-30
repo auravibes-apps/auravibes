@@ -191,8 +191,8 @@ Future<void> _labels() async {
       WorkspaceRecord(
         id: id,
         tableId: tasks.id,
-        revision: 1,
         values: {owner: 'Ada'},
+        revision: 1,
         restrictedReferenceColumns: id == 'hidden' ? [owner] : const [],
       ),
   ];
@@ -205,7 +205,7 @@ Future<void> _labels() async {
 class _References(final String labelId)
     extends Fake
     implements PageStableWorkspaceReferences {
-  var reads = 0;
+  int reads = 0;
   @override
   Future<WorkspaceRecord> record(String tableId, String id) async {
     reads++;
@@ -214,8 +214,8 @@ class _References(final String labelId)
     return WorkspaceRecord(
       id: id,
       tableId: tableId,
-      revision: 1,
       values: {labelId: '$reads'},
+      revision: 1,
     );
   }
 }
