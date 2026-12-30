@@ -506,17 +506,9 @@ extension McpServersRepositoryOperations on McpServersRepository {
   Future<List<McpServerEntity>> _getEnabledMcpServers(
     String workspaceId,
   ) async {
-    final servers = await _mcpServersDao.getEnabledMcpServersForWorkspace(
-      workspaceId,
-    );
-    final enabledServers = <McpServersTable>[];
+    final servers = await _mcpServersDao.getConnectableServers(workspaceId);
 
-    for (final server in servers) {
-      final group = await _toolsGroupsDao.getToolsGroupByMcpServerId(server.id);
-      if (group?.isEnabled ?? false) enabledServers.add(server);
-    }
-
-    return enabledServers.map(_tableToEntity).toList();
+    return servers.map(_tableToEntity).toList();
   }
 
   Future<McpServersTable> _insertMcpServer(

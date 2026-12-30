@@ -37,6 +37,27 @@ class McpServersDao extends DatabaseAccessor<AppDatabase>
           ))
           .get();
 
+  Future<List<McpServersTable>> getConnectableServers(String workspaceId) =>
+      (select(mcpServers)..where(
+            (t) =>
+                t.workspaceId.equals(workspaceId) &
+                t.isEnabled.equals(true) &
+                _hasEnabledGroup(),
+          ))
+          .get();
+
+  Expression<bool> _hasEnabledGroup() {
+    final groups = attachedDatabase.toolsGroups;
+    final enabledGroup = selectOnly(groups)
+      ..addColumns([groups.mcpServerId])
+      ..where(
+        groups.mcpServerId.equalsExp(mcpServers.id) &
+            groups.isEnabled.equals(true),
+      );
+
+    return existsQuery(enabledGroup);
+  }
+
   /// Insert a new MCP server.
   ///
   /// Returns the inserted row.

@@ -502,14 +502,8 @@ void main() {
 
     group('getEnabledMcpServersForWorkspace', () {
       test('returns enabled servers', () async {
-        when(
-          () => fixture.mockMcpServersDao.getEnabledMcpServersForWorkspace(
-            'ws-1',
-          ),
-        ).thenAnswer((_) async => [createServerRow()]);
-        when(
-          () => fixture.mockToolsGroupsDao.getToolsGroupByMcpServerId('mcp-1'),
-        ).thenAnswer((_) async => createGroupRow(mcpServerId: 'mcp-1'));
+        when(() => fixture.mockMcpServersDao.getConnectableServers('ws-1'))
+            .thenAnswer((_) async => [createServerRow()]);
 
         final result = await fixture.repository
             .getEnabledMcpServersForWorkspace('ws-1');
@@ -517,17 +511,9 @@ void main() {
         expect(result, hasLength(1));
       });
 
-      test('excludes servers whose tools group is disabled', () async {
-        when(
-          () => fixture.mockMcpServersDao.getEnabledMcpServersForWorkspace(
-            'ws-1',
-          ),
-        ).thenAnswer((_) async => [createServerRow()]);
-        when(
-          () => fixture.mockToolsGroupsDao.getToolsGroupByMcpServerId('mcp-1'),
-        ).thenAnswer(
-          (_) async => createGroupRow(mcpServerId: 'mcp-1', isEnabled: false),
-        );
+      test('returns an empty list when no servers can connect', () async {
+        when(() => fixture.mockMcpServersDao.getConnectableServers('ws-1'))
+            .thenAnswer((_) async => []);
 
         final result = await fixture.repository
             .getEnabledMcpServersForWorkspace('ws-1');
