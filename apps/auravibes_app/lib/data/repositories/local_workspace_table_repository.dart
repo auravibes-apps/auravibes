@@ -991,8 +991,12 @@ class const LocalWorkspaceRecordBatchRepository(
     List<WorkspaceRecordChange> changes,
     List<WorkspaceRecord> previous,
   ) async {
+    // All writes are staged, so each table already has its final values.
+    final checkedTables = <String>{};
     for (var i = 0; i < changes.length; i++) {
-      await _validate(changes[i], previous[i].values);
+      final change = changes[i];
+      await _validate(change, previous[i].values);
+      if (checkedTables.add(change.table.id)) await _unique(change.table.id);
     }
   }
 
@@ -1028,7 +1032,6 @@ class const LocalWorkspaceRecordBatchRepository(
       values: Map<String, Object?>.of(change.values),
       previous: previous,
     ));
-    await _unique(change.table.id);
   }
 
   Future<void> _unique(String id) async {
