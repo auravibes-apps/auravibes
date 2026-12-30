@@ -70,7 +70,17 @@ void main() {
       final currentFirst = await tables.record(table.id, first.id);
       final currentSecond = await tables.record(table.id, second.id);
       expect(currentFirst.revision, 2);
+      final other = await tables.create(name: 'Other', labelName: 'Title');
+      final otherRecord = await tables.createRecord(
+        table: other,
+        values: {other.labelColumnId: 'Original'},
+      );
       final duplicates = [
+        WorkspaceRecordChange(
+          table: other,
+          record: otherRecord,
+          values: {other.labelColumnId: 'Changed'},
+        ),
         WorkspaceRecordChange(
           table: table,
           record: currentFirst,
@@ -86,6 +96,9 @@ void main() {
         batch.apply(duplicates, requestId: 'duplicate'),
         throwsA(isA<WorkspaceTableException>()),
       );
+      expect((await tables.record(other.id, otherRecord.id)).values, {
+        other.labelColumnId: 'Original',
+      });
       final stale = [
         WorkspaceRecordChange(
           table: table,
