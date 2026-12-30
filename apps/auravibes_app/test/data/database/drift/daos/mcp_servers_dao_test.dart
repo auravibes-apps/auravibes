@@ -67,6 +67,36 @@ void main() {
       await fixture.close();
     });
 
+    test('only servers with both switches enabled can connect', () async {
+      final db = fixture.database;
+      for (final groupEnabled in [true, false, null]) {
+        for (final serverEnabled in [true, false]) {
+          final server = await db.mcpServersDao.insertMcpServer(
+            _testServer(
+              workspaceId: workspaceId,
+              name: 'server-$serverEnabled-$groupEnabled',
+              isEnabled: serverEnabled,
+            ),
+          );
+          if (groupEnabled == null) continue;
+          final _ = await db.toolsGroupsDao.insertToolsGroup(
+            .insert(
+              workspaceId: workspaceId,
+              mcpServerId: Value(server.id),
+              name: server.name,
+              permissions: PermissionAccess.ask,
+              isEnabled: Value(groupEnabled),
+            ),
+          );
+        }
+      }
+
+      final dao = db.mcpServersDao;
+      final servers = await dao.getConnectableServers(workspaceId);
+      expect(servers.single.name, 'server-true-true');
+      expect(await dao.getConnectableServers('other-ws'), isEmpty);
+    });
+
     test('insertMcpServer creates and returns server', () async {
       final inserted = await fixture.database.mcpServersDao.insertMcpServer(
         _testServer(workspaceId: workspaceId),
