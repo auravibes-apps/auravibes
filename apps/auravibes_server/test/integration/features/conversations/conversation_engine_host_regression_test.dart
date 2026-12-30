@@ -1504,6 +1504,50 @@ void main() {
       },
     );
 
+    test('cloud tools respect selections and disabled groups', () async {
+      final fixture = await prepare();
+      final now = DateTime.now().toUtc();
+      WorkspaceResource resource(
+        WorkspaceResourceKind kind,
+        String id,
+        Map<String, Object?> data,
+      ) => .new(
+        workspaceId: fixture.workspaceId,
+        resourceKind: kind,
+        resourceId: id,
+        data: jsonEncode(data),
+        revision: 1,
+        createdAt: now,
+        updatedAt: now,
+      );
+      final _ = await WorkspaceResource.db.insert(fixture.database, [
+        resource(.toolGroup, 'blocked', {'isEnabled': false}),
+        for (final id in ['one', 'two', 'three'])
+          resource(.tool, id, {
+            'name': 'mcp_${id}_server_tool',
+            'isEnabled': true,
+            if (id == 'two') 'toolGroupId': 'blocked',
+          }),
+        for (final id in ['one', 'two'])
+          resource(.conversationToolSelection, id, {
+            'conversationId': 'conversation-1',
+            'toolId': id,
+          }),
+        resource(.tableRecord, 'ignored', {'name': 'mcp_other_server_tool'}),
+      ]);
+      final tools = await ServerToolRuntime().loadTools(
+        fixture.database,
+        workspaceId: fixture.workspaceId,
+        conversationStableId: 'conversation-1',
+      );
+      expect(
+        tools
+            .map((tool) => tool.spec.name)
+            .where((name) => name.startsWith('mcp_')),
+        ['mcp_one_server_tool'],
+      );
+    });
+
     test('agents activation preserves the conversation language', () async {
       const languageCode = 'es-MX';
       final fixture = await prepare(languageCode: languageCode);
