@@ -9,6 +9,7 @@ import 'domain/workspace_query_filter_validation.dart';
 import 'repositories/workspace_state_repository.dart';
 import 'workspace_record_query_reference_access.dart';
 import 'workspace_record_query_sql.dart';
+import 'workspace_reference_visibility.dart';
 import 'workspace_table_access.dart';
 
 typedef WorkspaceRecordQueryInput = ({
@@ -63,7 +64,7 @@ class const _QueryScope(
       session,
       input,
       transaction,
-      source.member,
+      source,
     ).read(query);
   }
 
@@ -153,7 +154,7 @@ class const _QueryReader(
   final Session session,
   final WorkspaceRecordQueryInput input,
   final Transaction transaction,
-  final WorkspaceMember member,
+  final _AuthorizedSource source,
 ) {
   Future<List<WorkspaceResource>> read(Map<String, Object?> query) async {
     final ids = await _ids(query);
@@ -183,15 +184,12 @@ class const _QueryReader(
     if (ids.isEmpty) return [];
     final rows = await _find(ids);
 
-    return await _visible(_ordered(rows, ids));
-  }
-
-  Future<List<WorkspaceResource>> _visible(List<WorkspaceResource> rows) async {
-    final access = WorkspaceTableAccess(transaction: transaction);
-
-    return [
-      for (final row in rows) ?await access.visible(session, member, row),
-    ];
+    // The workspace lock covers authorization and the whole page read.
+    return WorkspaceReferenceVisibility(
+      session,
+      source.member,
+      transaction,
+    ).recordsForAuthorizedTable(source.table, _ordered(rows, ids));
   }
 
   Future<List<WorkspaceResource>> _find(List<String> ids) async {
@@ -208,16 +206,10 @@ class const _QueryReader(
     List<WorkspaceResource> rows,
     List<String> ids,
   ) {
-    final byId = {
-      for (final row in rows.where(_matchesTable)) row.resourceId: row,
-    };
+    final byId = {for (final row in rows) row.resourceId: row};
 
     return [for (final id in ids) ?byId[id]];
   }
-
-  bool _matchesTable(WorkspaceResource row) =>
-      (jsonDecode(row.data) as Map<String, dynamic>)['tableId'] ==
-      input.tableId;
 }
 
 Expression _active(
