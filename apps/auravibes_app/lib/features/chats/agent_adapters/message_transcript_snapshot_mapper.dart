@@ -86,26 +86,41 @@ abstract final class MessageTranscriptSnapshotMapper {
 
 AgentTranscriptToolCallSnapshot _toolCallSnapshot(
   MessageToolCallEntity toolCall,
-) {
-  final response = toolCall.getResponseForAI();
-  final outputBounds = _toolCallOutputBounds(toolCall, response);
+) => _TranscriptToolCall(toolCall);
 
-  return AgentTranscriptToolCallSnapshot(
-    id: toolCall.id,
-    lifecycle: AgentToolStatusMapper.toLifecycle(toolCall.resultStatus),
-    argumentCharacterCount: toolCall.argumentsRaw.length,
-    resultCharacterCount: response.length,
-    resultTruncated: outputBounds.truncated,
-    originalResultBytes: outputBounds.originalBytes,
-  );
+// Safety checks only need lifecycle. A reported token count also makes the
+// fallback character estimate unnecessary.
+final class _TranscriptToolCall(final MessageToolCallEntity _call)
+    implements AgentTranscriptToolCallSnapshot {
+  late final _output = _measureOutput(_call);
+
+  @override
+  late final String id = _call.id;
+
+  @override
+  late final AgentToolCallLifecycle lifecycle =
+      AgentToolStatusMapper.toLifecycle(_call.resultStatus);
+
+  @override
+  late final int argumentCharacterCount = _call.argumentsRaw.length;
+
+  @override
+  late final int resultCharacterCount = _output.length;
+
+  @override
+  late final bool resultTruncated = _output.truncated;
+
+  @override
+  late final int? originalResultBytes = _output.originalBytes;
 }
 
-({bool truncated, int? originalBytes}) _toolCallOutputBounds(
+({int length, bool truncated, int? originalBytes}) _measureOutput(
   MessageToolCallEntity toolCall,
-  String response,
 ) {
+  final response = toolCall.getResponseForAI();
   if (toolCall.fullOutputForContext) {
     return (
+      length: response.length,
       truncated: toolCall.outputTruncated,
       originalBytes: toolCall.originalResponseBytes,
     );
@@ -114,6 +129,7 @@ AgentTranscriptToolCallSnapshot _toolCallSnapshot(
   final projection = projectToolOutput(response);
 
   return (
+    length: response.length,
     truncated: toolCall.outputTruncated || projection.truncated,
     originalBytes:
         toolCall.originalResponseBytes ??
