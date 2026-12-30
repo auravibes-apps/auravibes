@@ -244,16 +244,14 @@ class const _LocalRecordSummary(
     return summary.toJson();
   }
 
-  Future<int> _count() async {
+  Future<int> _count() {
     final db = repository.database;
     final total = countAll();
     final statement = db.selectOnly(db.workspaceTableRecords)
       ..addColumns([total])
       ..where(_liveRows);
 
-    final row = await statement.getSingle();
-
-    return row.read(total) ?? 0;
+    return statement.map((row) => row.read(total) ?? 0).getSingle();
   }
 
   Future<bool> _appendPage(A2uiDataSummary summary, int offset) async {
