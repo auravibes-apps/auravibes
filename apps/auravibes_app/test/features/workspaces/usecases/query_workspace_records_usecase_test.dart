@@ -11,6 +11,88 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('asset visibility stays scoped across record page batches', () async {
+    final database = AppDatabase(connection: NativeDatabase.memory());
+    addTearDown(database.close);
+    for (final id in ['one', 'other']) {
+      final _ = await database
+          .into(database.workspaces)
+          .insert(
+            WorkspacesCompanion.insert(id: .new(id), name: id, type: .local),
+          );
+    }
+    final tables = LocalWorkspaceTableRepository(database, 'one');
+    final table = await tables.create(name: 'List', labelName: 'Title');
+    final _ = await tables.saveColumn(
+      table: table,
+      column: const WorkspaceColumn(
+        id: 'files',
+        name: 'Files',
+        type: .attachment,
+      ),
+    );
+    final groups = [
+      for (var row = 0; row < 6; row++)
+        List.generate(90, (index) => 'file-$row-$index'),
+    ];
+    final shared = groups.last.last;
+    await database.batch((batch) {
+      for (final id in [
+        ...groups.expand((group) => group),
+        'other',
+        'pending',
+      ]) {
+        batch.insert(
+          database.workspaceAssets,
+          WorkspaceAssetsCompanion.insert(
+            id: .new(id),
+            workspaceId: id == 'other' ? 'other' : 'one',
+            name: id,
+            mimeType: 'image/png',
+            sizeBytes: 1,
+            checksum: id,
+            status: .new(id == 'pending' ? 'pending' : 'active'),
+          ),
+        );
+      }
+      final values = [
+        ...groups,
+        [shared],
+        for (final invalid in ['other', 'pending', 'missing', 42])
+          [shared, invalid],
+      ];
+      for (final (index, files) in values.indexed) {
+        batch.insert(
+          database.workspaceTableRecords,
+          WorkspaceTableRecordsCompanion.insert(
+            id: .new('row-$index'),
+            workspaceId: 'one',
+            tableId: table.id,
+            valuesJson: jsonEncode({
+              table.labelColumnId: 'Item $index',
+              'files': files,
+            }),
+          ),
+        );
+      }
+    });
+    final query = LocalWorkspaceRecordQueryRepository(database, 'one');
+    final page = await query.query(table.id, const WorkspaceRecordQuery());
+    final rows = {for (final record in page.records) record.id: record};
+    expect(rows, hasLength(11));
+    for (final (index, files) in [
+      ...groups,
+      [shared],
+    ].indexed) {
+      expect(rows['row-$index']!.values['files'], files);
+    }
+    for (var index = 7; index < 11; index++) {
+      final record = rows['row-$index']!;
+      expect(record.values.containsKey('files'), isFalse);
+      expect(record.restrictedReferenceColumns, ['files']);
+    }
+  });
+
   test('search and stable pages return only matching table records', () async {
     final database = AppDatabase(connection: NativeDatabase.memory());
     addTearDown(database.close);
