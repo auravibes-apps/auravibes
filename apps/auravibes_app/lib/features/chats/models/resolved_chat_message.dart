@@ -247,7 +247,7 @@ abstract final class ChatTimelineMessagePolicy {
       message.status == .unfinished && hasA2uiMessageState(message);
 
   static bool hasAssistantActivity(MessageEntity message) =>
-      message.metadata?.thinking?.trim().isNotEmpty == true ||
+      _hasText(message.metadata?.thinking) ||
       message.metadata?.toolCalls.isNotEmpty == true;
 
   static bool isTimelineBoundary(MessageEntity message) =>
@@ -255,6 +255,13 @@ abstract final class ChatTimelineMessagePolicy {
       message.messageType == .system ||
       message.status == .error ||
       message.metadata?.isCompactionSummary == true;
+
+  static bool _hasText(String? text) {
+    if (text == null || text.isEmpty) return false;
+
+    // A trailing newline can make trim copy an entire response on every chunk.
+    return text[0].trim().isNotEmpty || text.trim().isNotEmpty;
+  }
 
   static bool _hasFollowingAssistantActivity(
     List<ResolvedChatMessage?> messages,
@@ -270,7 +277,7 @@ abstract final class ChatTimelineMessagePolicy {
     MessageEntity message,
     Map<String, List<String>> replayPayloadsByMessageId,
   ) =>
-      message.content.trim().isNotEmpty ||
+      _hasText(message.content) ||
       _requiresMessageTimelineItem(message, replayPayloadsByMessageId);
 
   static bool _requiresMessageTimelineItem(
