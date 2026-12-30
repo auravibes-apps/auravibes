@@ -83,11 +83,17 @@ class _PageLabels(
     final key = (tableId: tableId, id: id);
     final existing = _labelsById[key];
     if (existing != null) return existing;
+    final label = await _readSingle(tableId, id);
+    _labelsById[key] = label;
+
+    return label;
+  }
+
+  Future<String> _readSingle(String tableId, String id) async {
     final labelId =
         _labelColumns[tableId] ?? (await tables.table(tableId)).labelColumnId;
     final label = await _label(tableId, labelId, id);
     _labelColumns[tableId] = labelId;
-    _labelsById[key] = label;
 
     return label;
   }
