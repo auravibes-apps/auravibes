@@ -12,7 +12,59 @@ import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:auravibes_server_client/auravibes_server_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+ApiModel _catalogEntry(String id, String name) => ApiModel(
+  providerId: 'provider',
+  modelId: id,
+  name: name,
+  limitContext: 8192,
+  limitOutput: 1024,
+  modalitiesInput: ['text'],
+  modalitiesOutput: ['text'],
+  costInput: 1,
+  costCacheRead: 1,
+  costOutput: 1,
+  openWeights: false,
+  supportsReasoning: true,
+  reasoningOptionsJson: '[{"type":"effort","values":["low","medium","high"]}]',
+  isCanonical: true,
+  supportsPriorityMode: false,
+  supportsToolCalls: true,
+  createdAt: .utc(2026),
+  updatedAt: .utc(2026),
+);
+
 void main() {
+  test(
+    'cloud catalog lookup keeps the first matching provider model',
+    () async {
+      final entries = [
+        _catalogEntry('other', 'Other'),
+        _catalogEntry('target', 'First'),
+        _catalogEntry('target', 'Second'),
+      ];
+      final gateway = CloudModelGateway.forTesting(
+        stateGateway: _stateGateway(),
+        listCatalogModels: ({providerId}) async {
+          expect(providerId, 'provider');
+
+          return entries;
+        },
+      );
+      final store = CloudModelCatalogStore(gateway);
+      final model = await store.getModelByProviderAndModelId(
+        'provider',
+        'target',
+      );
+
+      expect(model?.name, 'First');
+      expect(model?.reasoningOptions.single.values, ['low', 'medium', 'high']);
+      expect(
+        await store.getModelByProviderAndModelId('provider', 'missing'),
+        isNull,
+      );
+    },
+  );
+
   test('maps cloud selection tool sampling policy', () async {
     final now = DateTime.utc(2026);
     final gateway = CloudModelGateway.forTesting(
