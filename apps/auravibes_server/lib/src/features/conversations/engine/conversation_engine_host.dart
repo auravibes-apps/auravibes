@@ -117,6 +117,17 @@ List<Map<String, dynamic>> buildCloudSkillContextMessages({
     .map((message) => {'role': message.role.name, 'content': message.content})
     .toList(growable: false);
 
+Future<List<WorkspaceResource>> _skillContextResources(
+  Session session,
+  int workspaceId,
+) => WorkspaceResource.db.find(
+  session,
+  where: (table) =>
+      table.workspaceId.equals(workspaceId) &
+      table.deletedAt.equals(null) &
+      table.resourceKind.inSet({.skill, .skillSetting, .serviceConnection}),
+);
+
 Future<List<SkillCatalogEntry>> buildCloudSkillCatalog(
   Session session, {
   required int workspaceId,
@@ -125,11 +136,7 @@ Future<List<SkillCatalogEntry>> buildCloudSkillCatalog(
   Set<String>? a2uiSupportedComponents,
   String? languageCode,
 }) async {
-  final resources = await WorkspaceResource.db.find(
-    session,
-    where: (table) =>
-        table.workspaceId.equals(workspaceId) & table.deletedAt.equals(null),
-  );
+  final resources = await _skillContextResources(session, workspaceId);
   final userSkills = resources
       .where(
         (resource) =>
@@ -1273,11 +1280,7 @@ final class const ServerConversationEngineHost({
         ),
       );
     }
-    final appResources = await WorkspaceResource.db.find(
-      session,
-      where: (table) =>
-          table.workspaceId.equals(workspaceId) & table.deletedAt.equals(null),
-    );
+    final appResources = await _skillContextResources(session, workspaceId);
     final appSettings = appResources
         .where(
           (resource) =>

@@ -228,6 +228,41 @@ void main() {
         );
 
     test(
+      'cloud catalog respects skill settings alongside table rows',
+      () async {
+        final fixture = await prepare();
+        final now = DateTime.now().toUtc();
+        final _ = await WorkspaceResource.db.insert(fixture.database, [
+          for (final kind in [
+            WorkspaceResourceKind.skillSetting,
+            WorkspaceResourceKind.tableRecord,
+          ])
+            WorkspaceResource(
+              workspaceId: fixture.workspaceId,
+              resourceKind: kind,
+              resourceId: kind.name,
+              data: jsonEncode({
+                'skillId': agentsSkillSlug,
+                'isEnabled': kind == WorkspaceResourceKind.tableRecord,
+              }),
+              revision: 1,
+              createdAt: now,
+              updatedAt: now,
+            ),
+        ]);
+
+        final catalog = await buildCloudSkillCatalog(
+          fixture.database,
+          workspaceId: fixture.workspaceId,
+          activeSkillIds: const {},
+          isChildConversation: false,
+        );
+        expect(catalog.any((entry) => entry.slug == agentsSkillSlug), isFalse);
+        expect(catalog.any((entry) => entry.slug == a2uiSkillSlug), isTrue);
+      },
+    );
+
+    test(
       'user task brief is sent after system context and after compaction',
       () async {
         final fixture = await prepare();
