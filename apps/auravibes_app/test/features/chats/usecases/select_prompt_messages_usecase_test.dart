@@ -38,6 +38,42 @@ void main() {
     );
   }
 
+  test('checkpoint selection retains the original tool response', () async {
+    final toolMessage = _makeMessage(
+      id: 'tool',
+      isUser: false,
+      metadata: MessageMetadataEntity(
+        toolCalls: [
+          MessageToolCallEntity(
+            id: 'call',
+            name: 'native__url',
+            argumentsRaw: '{}',
+            responseRaw: 'x' * 65536,
+            resultStatus: .success,
+          ),
+        ],
+      ),
+    );
+    final messages = [
+      _makeMessage(id: 'before'),
+      _makeMessage(
+        id: 'summary',
+        isUser: false,
+        messageType: .system,
+        metadata: const MessageMetadataEntity(isCompactionSummary: true),
+      ),
+      _makeMessage(id: 'after'),
+      toolMessage,
+    ];
+    when(() => mockRepository.getMessagesByConversation('conv-1'))
+        .thenAnswer((_) async => messages);
+
+    final result = await usecase('conv-1');
+
+    expect(result.map((message) => message.id), ['summary', 'after', 'tool']);
+    expect(result.last, same(toolMessage));
+  });
+
   group('SelectPromptMessagesUsecase', () {
     test(
       'returns all eligible messages when no compaction summary exists',
