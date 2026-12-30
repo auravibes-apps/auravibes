@@ -172,7 +172,12 @@ extension LocalWorkspaceAssetPages on LocalWorkspaceAssetValues {
       ..addColumns([assets.id])
       ..where(_activeAsset(assets, workspaceId, batch));
 
-    return query.map((row) => row.read(assets.id)!).get();
+    return query
+        .map(
+          (row) =>
+              row.read(assets.id) ?? (throw const WorkspaceTableException()),
+        )
+        .get();
   }
 }
 
