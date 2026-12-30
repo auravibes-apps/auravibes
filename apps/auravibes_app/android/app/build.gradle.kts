@@ -68,9 +68,9 @@ android {
         getByName("release") {
             isMinifyEnabled = false
             isShrinkResources = false
-            val storeFileProp = keystoreProperties.getProperty("storeFile")
-            if (storeFileProp != null) {
-                signingConfig = signingConfigs.getByName("release")
+            val releaseSigning = signingConfigs.getByName("release")
+            if (releaseSigning.storeFile != null) {
+                signingConfig = releaseSigning
             }
         }
         getByName("debug") {
