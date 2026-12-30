@@ -738,7 +738,11 @@ jobs:
   platform-builds:
     name: platform builds
     needs: change
-    if: ${{ needs.change.outputs.platforms != '[]' }}
+    if: >-
+      ${{
+        needs.change.outputs.platforms != '[]' &&
+        !(github.event_name == 'push' && github.ref == 'refs/heads/main' && contains(github.event.head_commit.message, 'chore(release)'))
+      }}
     uses: ./.github/workflows/build-matrix.yml
     with:
       platforms: ${{ needs.change.outputs.platforms }}

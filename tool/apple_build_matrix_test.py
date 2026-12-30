@@ -8,6 +8,22 @@ import unittest
 
 
 class AppleBuildMatrixTest(unittest.TestCase):
+    def test_release_owns_platform_builds_on_release_push(self):
+        root = Path(__file__).resolve().parent.parent
+        ci = (root / '.github/workflows/ci.yml').read_text()
+        release = (root / '.github/workflows/release.yml').read_text()
+        platform_job = ci.split('  platform-builds:\n', 1)[1].split('\n\n  test-plan:', 1)[0]
+        release_build = release.split('  build-platforms:\n', 1)[1].split('\n  release:', 1)[0]
+        release_job = release.split('  release:\n', 1)[1]
+        self.assertIn(
+            "!(github.event_name == 'push' && github.ref == 'refs/heads/main' && "
+            "contains(github.event.head_commit.message, 'chore(release)'))",
+            platform_job,
+        )
+        self.assertIn("contains(github.event.head_commit.message, 'chore(release)')", release_build)
+        self.assertIn('uses: ./.github/workflows/build-matrix.yml', release_build)
+        self.assertIn('needs: build-platforms', release_job)
+
     def test_macos_failure_does_not_skip_ios_and_still_fails_job(self):
         workflow = (Path(__file__).resolve().parent.parent / '.github/workflows/build-matrix.yml').read_text()
         configure = workflow.split('      - name: 🏗️ Configure macOS Build\n', 1)[1].split('\n      - name:', 1)[0]

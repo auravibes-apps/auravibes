@@ -35,7 +35,7 @@ jobs:
     needs: plan
     name: Build ${{ matrix.platform }}
     # shortcut: Ubuntu archives lack the WPE API 2.0 dev package; build Linux in Debian stable until available.
-    runs-on: ${{ (matrix.platform == 'apple' || matrix.platform == 'ios' || matrix.platform == 'macos') && 'macos-latest' || (matrix.platform == 'windows' && 'windows-latest') || 'ubuntu-latest' }}
+    runs-on: ${{ (matrix.platform == 'apple' || matrix.platform == 'ios' || matrix.platform == 'macos') && 'macos-15-intel' || (matrix.platform == 'windows' && 'windows-latest') || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
