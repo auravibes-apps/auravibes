@@ -88,53 +88,56 @@ AgentTranscriptToolCallSnapshot _toolCallSnapshot(
   MessageToolCallEntity toolCall,
 ) => _TranscriptToolCall(toolCall);
 
+typedef _ToolOutputSize = ({int length, bool truncated, int? originalBytes});
+
 // Safety checks only need lifecycle. A reported token count also makes the
 // fallback character estimate unnecessary.
 final class _TranscriptToolCall(final MessageToolCallEntity _call)
     implements AgentTranscriptToolCallSnapshot {
-  late final _output = _measureOutput(_call);
+  @override
+  final String id = _call.id;
 
   @override
-  late final String id = _call.id;
+  final AgentToolCallLifecycle lifecycle = AgentToolStatusMapper.toLifecycle(
+    _call.resultStatus,
+  );
 
   @override
-  late final AgentToolCallLifecycle lifecycle =
-      AgentToolStatusMapper.toLifecycle(_call.resultStatus);
+  final int argumentCharacterCount = _call.argumentsRaw.length;
+
+  _ToolOutputSize? _output;
 
   @override
-  late final int argumentCharacterCount = _call.argumentsRaw.length;
+  int get resultCharacterCount => measure().length;
 
   @override
-  late final int resultCharacterCount = _output.length;
+  bool get resultTruncated => measure().truncated;
 
   @override
-  late final bool resultTruncated = _output.truncated;
+  int? get originalResultBytes => measure().originalBytes;
 
-  @override
-  late final int? originalResultBytes = _output.originalBytes;
-}
+  _ToolOutputSize measure() =>
+      _output ??= measureResponse(_call.getResponseForAI());
 
-({int length, bool truncated, int? originalBytes}) _measureOutput(
-  MessageToolCallEntity toolCall,
-) {
-  final response = toolCall.getResponseForAI();
-  if (toolCall.fullOutputForContext) {
+  _ToolOutputSize measureResponse(String response) {
+    if (_call.fullOutputForContext) {
+      return (
+        length: response.length,
+        truncated: _call.outputTruncated,
+        originalBytes: _call.originalResponseBytes,
+      );
+    }
+
+    final projection = projectToolOutput(response);
+
     return (
       length: response.length,
-      truncated: toolCall.outputTruncated,
-      originalBytes: toolCall.originalResponseBytes,
+      truncated: _call.outputTruncated || projection.truncated,
+      originalBytes:
+          _call.originalResponseBytes ??
+          (projection.truncated ? projection.originalBytes : null),
     );
   }
-
-  final projection = projectToolOutput(response);
-
-  return (
-    length: response.length,
-    truncated: toolCall.outputTruncated || projection.truncated,
-    originalBytes:
-        toolCall.originalResponseBytes ??
-        (projection.truncated ? projection.originalBytes : null),
-  );
 }
 
 typedef _SnapshotData = ({

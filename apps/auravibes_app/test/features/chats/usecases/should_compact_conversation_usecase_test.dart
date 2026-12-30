@@ -72,6 +72,8 @@ void main() {
     'reported usage avoids reading tool output but still checks safety',
     () async {
       final tool = _MockToolCall();
+      when(() => tool.id).thenReturn('call');
+      when(() => tool.argumentsRaw).thenReturn('{}');
       when(() => tool.resultStatus).thenReturn(.success);
       final message = _makeMessage(
         isUser: false,
@@ -99,7 +101,7 @@ void main() {
       expect((await decide()).estimate?.estimatedPromptTokens, 1234);
       when(() => tool.resultStatus).thenReturn(.running);
       expect((await decide()).reason, CompactionDecisionReason.unsafeState);
-      verifyNever(tool.getResponseForAI);
+      final _ = verifyNever(tool.getResponseForAI);
     },
   );
 
