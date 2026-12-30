@@ -594,6 +594,24 @@ typedef ServerToolExecutor = Future<Object?> Function(
   ServerToolRequest request,
 );
 
+Future<List<WorkspaceResource>> _toolResources(
+  Session session,
+  int workspaceId, {
+  required bool includeTools,
+}) => WorkspaceResource.db.find(
+  session,
+  where: (table) =>
+      table.workspaceId.equals(workspaceId) &
+      table.deletedAt.equals(null) &
+      table.resourceKind.inSet({
+        .conversationSkillSelection,
+        .agent,
+        .agentAssociation,
+        .skillSetting,
+        if (includeTools) ...{.conversationToolSelection, .toolGroup, .tool},
+      }),
+);
+
 /// Server-owned persistence and policy around deterministic engine tool names.
 class ServerToolRuntime({
   final AgentToolNameResolver _resolver = const AgentToolNameResolver(
@@ -610,10 +628,10 @@ class ServerToolRuntime({
     required String conversationStableId,
     String? languageCode,
   }) async {
-    final resources = await WorkspaceResource.db.find(
+    final resources = await _toolResources(
       session,
-      where: (table) =>
-          table.workspaceId.equals(workspaceId) & table.deletedAt.equals(null),
+      workspaceId,
+      includeTools: true,
     );
     final selectedIds = resources
         .where(
@@ -718,10 +736,10 @@ class ServerToolRuntime({
     required int workspaceId,
     required String conversationStableId,
   }) async {
-    final resources = await WorkspaceResource.db.find(
+    final resources = await _toolResources(
       session,
-      where: (table) =>
-          table.workspaceId.equals(workspaceId) & table.deletedAt.equals(null),
+      workspaceId,
+      includeTools: false,
     );
     final conversation = await Conversation.db.findFirstRow(
       session,
