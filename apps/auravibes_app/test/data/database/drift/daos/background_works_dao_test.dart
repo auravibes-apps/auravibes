@@ -158,6 +158,16 @@ void main() {
 
     final storedResult = finished?.state.resultContent;
     final storedPreview = finished?.state.statusPreview;
+    final dao = database.backgroundWorksDao;
+    final summaries = await dao.watchSummaries(conversationId).first;
+    final details = await dao.watchConversation(conversationId).first;
+    expect(summaries.single.identity.toolCallId, created.identity.toolCallId);
+    expect(summaries.single.state.status, AgentBackgroundWorkStatus.completed);
+    expect(summaries.single.state.statusPreview, storedPreview);
+    expect(summaries.single.state.resultContent, isNull);
+    expect(summaries.single.state.resultByteLength, 0);
+    expect(details.single.state.resultContent, storedResult);
+    expect(details.single.state.resultByteLength, utf8.encode(result).length);
     expect(
       utf8.encode(storedResult ?? '').length,
       lessThanOrEqualTo(AgentBackgroundWorkLimits.resultBytes),
