@@ -204,6 +204,40 @@ class ConversationRepository({ObjectReferenceService? objectReferenceService}) {
     );
   }
 
+  Future<Map<int, ({String? messageId, String? childId})>> backgroundWorkLinks(
+    Session session, {
+    required int workspaceId,
+    required int conversationId,
+    required Iterable<int> workIds,
+    required Transaction transaction,
+  }) async {
+    if (workIds.isEmpty) return const {};
+    final rows = await session.db.unsafeQuery(
+      '''
+      SELECT w.id, m."stableId", c."childConversationStableId"
+      FROM background_work_record w
+      LEFT JOIN conversation_message m ON m.id = w."originatingMessageId"
+      LEFT JOIN conversation_tool_call c ON c.id = w."conversationToolCallId"
+      WHERE w."workspaceId" = @workspaceId
+        AND w."conversationId" = @conversationId
+        AND w.id = ANY(CAST(@ids AS bigint[]))
+      ''',
+      parameters: QueryParameters.named({
+        'workspaceId': workspaceId,
+        'conversationId': conversationId,
+        'ids': workIds.toList(growable: false),
+      }),
+      transaction: transaction,
+    );
+    return {
+      for (final row in rows)
+        row[0]! as int: (
+          messageId: row[1] as String?,
+          childId: row[2] as String?,
+        ),
+    };
+  }
+
   Future<int> countActiveBackgroundWork(
     Session session, {
     required Transaction transaction,

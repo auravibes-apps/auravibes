@@ -1062,6 +1062,70 @@ void main() {
     );
 
     test(
+      'background work links stay paired when a message is absent',
+      () async {
+        final fixture = await prepare();
+        final now = DateTime.now().toUtc();
+        final message = fixture.messages.first;
+        Future<List<BackgroundWorkView>> list() =>
+            endpoints.conversation.listBackgroundWorks(
+              fixture.session,
+              ListBackgroundWorksRequest(
+                workspaceId: fixture.workspaceId,
+                conversationId: 'conversation-1',
+              ),
+            );
+        expect(await list(), isEmpty);
+        for (final index in [1, 0]) {
+          final call = await ConversationToolCall.db.insertRow(
+            fixture.database,
+            ConversationToolCall(
+              workspaceId: fixture.workspaceId,
+              conversationId: fixture.conversationId,
+              turnId: fixture.turn.id!,
+              messageId: message.id!,
+              stableId: 'call-$index',
+              name: 'lookup',
+              argumentsJson: '{}',
+              argumentsDigest: 'digest',
+              childConversationStableId: index == 0 ? 'child' : null,
+              status: 'success',
+              revision: 1,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+          final _ = await BackgroundWorkRecord.db.insertRow(
+            fixture.database,
+            BackgroundWorkRecord(
+              workspaceId: fixture.workspaceId,
+              conversationId: fixture.conversationId,
+              conversationToolCallId: call.id!,
+              originatingMessageId: index == 0 ? null : message.id,
+              stableId: 'work-$index',
+              toolCallId: call.stableId,
+              toolKind: 'skillNative',
+              status: 'success',
+              createdAt: now.add(Duration(seconds: index)),
+              updatedAt: now,
+            ),
+          );
+        }
+        final works = await list();
+        expect(
+          works.map(
+            (work) =>
+                (work.id, work.originatingMessageId, work.childConversationId),
+          ),
+          [
+            ('work-0', null, 'child'),
+            ('work-1', message.stableId, null),
+          ],
+        );
+      },
+    );
+
+    test(
       'cloud detachment is rejected at the global limit and recovers capacity',
       () async {
         final fixture = await prepare();
