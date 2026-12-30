@@ -275,6 +275,75 @@ void main() {
       );
     });
 
+    test('sends the active offset once and continues by cursor', () async {
+      final endpoint = _TestConversationEndpoint([
+        ConversationPage(
+          conversations: [_cloudConversationSummary(id: 'first')],
+          nextCursor: 'more',
+        ),
+        ConversationPage(
+          conversations: [_cloudConversationSummary(id: 'second')],
+        ),
+      ]);
+      final container = _cloudContainer(endpoint);
+      addTearDown(container.dispose);
+      final provider = conversationsStreamProvider((
+        workspaceId: 'cloud',
+        search: 'query',
+        labelIds: const {'label'},
+        scope: .active,
+        pagination: (limit: 21, offset: 1980),
+      ));
+      final subscription = container.listen(
+        provider,
+        (_, next) => next.toString(),
+      );
+      addTearDown(subscription.close);
+      final result = await container.read(provider.future);
+
+      expect(result.map((item) => item.id), ['first', 'second']);
+      expect(endpoint.requests.map((request) => request.offset), [1980, null]);
+      expect(endpoint.requests.map((request) => request.cursor), [
+        null,
+        'more',
+      ]);
+      expect(endpoint.requests.first.search, 'query');
+      expect(endpoint.requests.first.labelIds, ['label']);
+    });
+
+    test('skips active rows locally when archive markers exist', () async {
+      final endpoint = _TestConversationEndpoint([
+        ConversationPage(
+          conversations: [
+            _cloudConversationSummary(id: 'archived'),
+            _cloudConversationSummary(id: 'first'),
+            _cloudConversationSummary(id: 'second'),
+          ],
+        ),
+      ]);
+      final container = _cloudContainer(
+        endpoint,
+        archivedIds: const {'archived'},
+      );
+      addTearDown(container.dispose);
+      final provider = conversationsStreamProvider((
+        workspaceId: 'cloud',
+        search: '',
+        labelIds: const {},
+        scope: .active,
+        pagination: (limit: 1, offset: 1),
+      ));
+      final subscription = container.listen(
+        provider,
+        (_, next) => next.toString(),
+      );
+      addTearDown(subscription.close);
+      final result = await container.read(provider.future);
+
+      expect(result.single.id, 'second');
+      expect(endpoint.requests.single.offset, isNull);
+    });
+
     test('keeps regular cloud conversation listing to one page', () async {
       final endpoint = _TestConversationEndpoint([
         ConversationPage(
