@@ -63,7 +63,7 @@ String _toolResultForContext(ConversationToolCall call) {
   if (isWorkspaceToolName(call.name)) return workspaceContextUnavailable;
   final result = call.resultJson ?? call.status;
 
-  return projectToolOutput(result).text;
+  return toolOutputContextText(result);
 }
 
 bool _isDetachedBackgroundToolCall(

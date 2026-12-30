@@ -77,7 +77,7 @@ abstract class const MessageToolCallEntity._() with _$MessageToolCallEntity {
 
     if (fullOutputForContext) return responseContextRaw ?? response;
 
-    return projectToolOutput(responseContextRaw ?? response).text;
+    return toolOutputContextText(responseContextRaw ?? response);
   }
 }
 
