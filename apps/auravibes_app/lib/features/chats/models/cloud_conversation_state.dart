@@ -275,12 +275,11 @@ typedef _SnapshotMetadata = ({
   Map<String, List<String>> messageIssues,
 });
 
+_SnapshotMetadata _emptySnapshotMetadata() =>
+    (messages: {}, issues: {}, messageIssues: {});
+
 _SnapshotMetadata _snapshotMetadata(List<ConversationMessageView> messages) {
-  final result = (
-    messages: <String, List<String>>{},
-    issues: <String, Map<String, List<String>>>{},
-    messageIssues: <String, List<String>>{},
-  );
+  final result = _emptySnapshotMetadata();
   for (final message in messages) {
     final metadata = _decodeMetadata(message.metadataJson);
     if (metadata == null) continue;
