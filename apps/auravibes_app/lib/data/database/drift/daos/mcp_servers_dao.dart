@@ -46,18 +46,6 @@ class McpServersDao extends DatabaseAccessor<AppDatabase>
           ))
           .get();
 
-  Expression<bool> _hasEnabledGroup() {
-    final groups = attachedDatabase.toolsGroups;
-    final enabledGroup = selectOnly(groups)
-      ..addColumns([groups.mcpServerId])
-      ..where(
-        groups.mcpServerId.equalsExp(mcpServers.id) &
-            groups.isEnabled.equals(true),
-      );
-
-    return existsQuery(enabledGroup);
-  }
-
   /// Insert a new MCP server.
   ///
   /// Returns the inserted row.
@@ -99,5 +87,17 @@ class McpServersDao extends DatabaseAccessor<AppDatabase>
         );
 
     return count > 0;
+  }
+
+  Expression<bool> _hasEnabledGroup() {
+    final groups = attachedDatabase.toolsGroups;
+    final enabledGroup = selectOnly(groups)
+      ..addColumns([groups.mcpServerId])
+      ..where(
+        groups.mcpServerId.equalsExp(mcpServers.id) &
+            groups.isEnabled.equals(true),
+      );
+
+    return existsQuery(enabledGroup);
   }
 }
