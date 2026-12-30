@@ -441,12 +441,13 @@ void main() {
     );
 
     test('archive propagates a disconnect before all IDs are found', () async {
-      final endpoint = _TestConversationEndpoint([
+      final pages = [
         ConversationPage(
           conversations: [_cloudConversationSummary(id: 'first')],
           nextCursor: 'page-2',
         ),
-      ], disconnectAt: 'page-2');
+      ];
+      final endpoint = _TestConversationEndpoint(pages, disconnectAt: 'page-2');
       final container = _cloudContainer(
         endpoint,
         archivedIds: const {'first', 'second'},
