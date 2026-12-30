@@ -545,8 +545,9 @@ void _invalidateBackgroundWorks(
 
     return;
   }
-  ref.invalidate(conversationBackgroundWorksProvider(conversationId));
-  ref.invalidate(backgroundWorkDetailsProvider(conversationId));
+  ref
+    ..invalidate(conversationBackgroundWorksProvider(conversationId))
+    ..invalidate(backgroundWorkDetailsProvider(conversationId));
 }
 
 bool _isCloudWorkspace(WidgetRef ref, String workspaceId) =>
