@@ -13,11 +13,12 @@ void configurePlatformGoldens() {
 }
 
 class _MacGoldenComparator extends LocalFileComparator {
-  _MacGoldenComparator(Uri basedir) : super(basedir.resolve('test.dart'));
+  new(Uri basedir) : super(basedir.resolve('test.dart'));
 
   @override
   Uri getTestUri(Uri key, int? version) {
     final uri = super.getTestUri(key, version);
+
     return uri.replace(
       path: uri.path.replaceFirst(RegExp(r'\.png$'), '.macos.png'),
     );
