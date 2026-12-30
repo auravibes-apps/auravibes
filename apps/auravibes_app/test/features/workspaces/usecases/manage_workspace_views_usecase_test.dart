@@ -36,7 +36,8 @@ Future<void> _countRows() async {
   }
   await db.customStatement(
     'UPDATE workspace_table_records SET deleted_at = 1 '
-    'WHERE id = (SELECT id FROM workspace_table_records WHERE table_id = ? LIMIT 1)',
+    'WHERE id = (SELECT id FROM workspace_table_records '
+    'WHERE table_id = ? LIMIT 1)',
     [table.id],
   );
   expect(

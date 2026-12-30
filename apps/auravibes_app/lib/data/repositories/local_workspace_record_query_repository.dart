@@ -211,6 +211,17 @@ class const _LocalRecordSummary(
   final WorkspaceRecordQuery query,
   final List<String> columnIds,
 ) {
+  bool get _countOnly =>
+      columnIds.isEmpty && query.search.isEmpty && query.filterColumnId == null;
+
+  Expression<bool> get _liveRows {
+    final records = repository.database.workspaceTableRecords;
+
+    return records.workspaceId.equals(repository.workspaceId) &
+        records.tableId.equals(tableId) &
+        records.deletedAt.isNull();
+  }
+
   Future<Map<String, Object?>> read() async {
     final table = await repository._tables.table(tableId);
     _validateSummaryColumns(table, columnIds);
@@ -221,11 +232,8 @@ class const _LocalRecordSummary(
       return {...summary.toJson(), 'count': await _count()};
     }
 
-    return _summarizePages(summary);
+    return await _summarizePages(summary);
   }
-
-  bool get _countOnly =>
-      columnIds.isEmpty && query.search.isEmpty && query.filterColumnId == null;
 
   Future<Map<String, Object?>> _summarizePages(A2uiDataSummary summary) async {
     var offset = 0;
@@ -236,14 +244,6 @@ class const _LocalRecordSummary(
     return summary.toJson();
   }
 
-  Expression<bool> get _liveRows {
-    final records = repository.database.workspaceTableRecords;
-
-    return records.workspaceId.equals(repository.workspaceId) &
-        records.tableId.equals(tableId) &
-        records.deletedAt.isNull();
-  }
-
   Future<int> _count() async {
     final db = repository.database;
     final total = countAll();
@@ -251,7 +251,9 @@ class const _LocalRecordSummary(
       ..addColumns([total])
       ..where(_liveRows);
 
-    return (await statement.getSingle()).read(total) ?? 0;
+    final row = await statement.getSingle();
+
+    return row.read(total) ?? 0;
   }
 
   Future<bool> _appendPage(A2uiDataSummary summary, int offset) async {
