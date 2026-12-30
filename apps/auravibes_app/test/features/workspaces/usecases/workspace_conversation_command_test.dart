@@ -31,7 +31,64 @@ class _Views extends Mock implements ManageWorkspaceViewsUsecase;
 
 class _Files extends Mock implements OrganizeWorkspaceFilesUsecase;
 
+class _Tables extends Mock implements OrganizeWorkspaceTablesUsecase;
+
 void main() {
+  test('table reads project the returned rows and keep restrictions', () async {
+    final tables = _Tables();
+    const table = WorkspaceTable(
+      id: 'items',
+      name: 'Items',
+      labelColumnId: 'title',
+      columns: [
+        WorkspaceColumn(id: 'title', name: 'Title'),
+        WorkspaceColumn(id: 'files', name: 'Files', type: .attachment),
+      ],
+      revision: 1,
+      schemaRevision: 1,
+    );
+    const row = WorkspaceRecord(
+      id: 'one',
+      tableId: 'items',
+      values: {
+        'title': 'Visible',
+        'files': ['secret-asset'],
+      },
+      revision: 7,
+      restrictedReferenceColumns: ['files'],
+    );
+    when(() => tables.table('items')).thenAnswer((_) async => table);
+    when(() => tables.records('items')).thenAnswer((_) async => [row]);
+    when(() => tables.record('items', 'one')).thenAnswer((_) async => row);
+    final command = WorkspaceConversationCommandUsecase(tables: tables);
+    final selection = WorkspaceContextSelection(
+      workspaceId: 'one',
+      conversationId: 'chat',
+      itemId: 'items',
+      kind: 'table',
+    );
+    final listed = await command.call(
+      selection: selection,
+      arguments: {'action': 'read', 'tableId': 'items'},
+    );
+    final _ = verifyNever(() => tables.record('items', 'one'));
+    expect(listed['records'], [
+      {
+        'id': 'one',
+        'revision': 7,
+        'values': {'title': 'Visible'},
+        'restrictedReferenceColumns': ['files'],
+      },
+    ]);
+    final single = await command.call(
+      selection: selection,
+      arguments: {'action': 'read', 'tableId': 'items', 'id': 'one'},
+    );
+    expect(single['records'], listed['records']);
+    verify(() => tables.records('items')).called(1);
+    verify(() => tables.record('items', 'one')).called(1);
+  });
+
   test(
     'Directory resolves colliding IDs by kind and denies ambiguous items',
     () async {

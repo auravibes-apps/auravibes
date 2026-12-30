@@ -767,27 +767,19 @@ class const _TableRead(
     'records': await _rows(),
   };
 
-  Future<List<Map<String, Object?>>> _rows() async => [
-    for (final id in await _recordIds())
-      _RecordProjection(
-        table,
-        command.input.references,
-      ).read(await command.owner.tables.record(table.id, id)),
-  ];
+  Future<List<Map<String, Object?>>> _rows() async {
+    final projection = _RecordProjection(table, command.input.references);
 
-  Future<List<String>> _recordIds() async {
-    final id = command.input.arguments['id'];
-    if (id == null) return await _allRecordIds();
-    if (id is! String) _Arguments.denied();
-    final _ = await command.owner.tables.record(table.id, id);
-
-    return [id];
+    return (await _records()).map(projection.read).toList();
   }
 
-  Future<List<String>> _allRecordIds() async =>
-      (await command.owner.tables.records(table.id))
-          .map((record) => record.id)
-          .toList();
+  Future<List<WorkspaceRecord>> _records() async {
+    final id = command.input.arguments['id'];
+    if (id == null) return await command.owner.tables.records(table.id);
+    if (id is! String) _Arguments.denied();
+
+    return [await command.owner.tables.record(table.id, id)];
+  }
 }
 
 class const _RecordProjection(

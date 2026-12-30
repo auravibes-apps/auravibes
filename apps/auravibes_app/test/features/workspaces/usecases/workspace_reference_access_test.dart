@@ -6,6 +6,9 @@ import 'package:auravibes_app/features/workspaces/models/workspace_table_constra
 import 'package:auravibes_app/features/workspaces/services/cloud_workspace_resource_store.dart';
 import 'package:auravibes_app/features/workspaces/usecases/organize_workspace_tables_usecase.dart';
 import 'package:auravibes_app/features/workspaces/usecases/preview_workspace_column_usecase.dart';
+import 'package:auravibes_app/features/workspaces/usecases/workspace_conversation_command_usecase.dart';
+import 'package:auravibes_engine/auravibes_engine.dart'
+    show WorkspaceContextSelection;
 import 'package:auravibes_server_client/auravibes_server_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -152,6 +155,7 @@ void main() {
       'restrictedReferenceColumns': ['link'],
     });
     var sent = <String, dynamic>{};
+    var visible = true;
     final store = CloudWorkspaceResourceStore.forTesting(
       watch: (_) => const Stream.empty(),
       patch: ({required requestId, required operations}) async {
@@ -179,7 +183,7 @@ void main() {
                 resources: [
                   if (pages.single.resourceKind == .table)
                     tableRow
-                  else
+                  else if (visible)
                     recordRow,
                 ],
               ),
@@ -205,6 +209,25 @@ void main() {
     );
     expect(edited.values, {'label': 'After'});
     expect(sent['values'], {'label': 'After'});
+    final command = WorkspaceConversationCommandUsecase(tables: tables);
+    final selection = WorkspaceContextSelection(
+      workspaceId: '1',
+      conversationId: 'chat',
+      itemId: 'source',
+      kind: 'table',
+    );
+    final response = await command.call(
+      selection: selection,
+      arguments: {'action': 'read', 'tableId': 'source'},
+    );
+    expect(response['records'], [
+      {
+        'id': 'record',
+        'revision': 1,
+        'values': {'label': 'After'},
+        'restrictedReferenceColumns': ['link'],
+      },
+    ]);
     await expectLater(
       PreviewWorkspaceColumnUsecase(tables)
           .call(table: table, column: table.columns.last),
@@ -216,5 +239,11 @@ void main() {
         ),
       ),
     );
+    visible = false;
+    final revoked = await command.call(
+      selection: selection,
+      arguments: {'action': 'read', 'tableId': 'source'},
+    );
+    expect(revoked['records'], isEmpty);
   });
 }
