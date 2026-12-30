@@ -29,6 +29,80 @@ WorkspaceToolEntity _tool({
 );
 
 void main() {
+  test('reads each group once per build and preserves tool order', () async {
+    final reads = <String>[];
+    final lookups = <String>[];
+    var enabled = true;
+    final usecase = BuildCombinedToolSpecsUseCase(
+      getToolsGroupById: (id) async {
+        reads.add(id);
+        if (id == 'missing') return null;
+
+        return ToolsGroupEntity(
+          id: id,
+          workspaceId: 'w1',
+          name: id,
+          isEnabled: enabled && id != 'disabled',
+          permissions: .ask,
+          createdAt: .new(2025),
+          updatedAt: .new(2025),
+          mcpServerId: 'server-$id',
+        );
+      },
+      getMcpToolSpec: ({required mcpServerId, required toolName}) {
+        lookups.add('$mcpServerId/$toolName');
+
+        return ToolSpec(
+          name: toolName,
+          description: toolName,
+          inputJsonSchema: const {},
+        );
+      },
+    );
+    final tools = [
+      _tool(id: '1', toolId: 'first', groupId: 'a'),
+      _tool(id: '2', toolId: 'hidden', groupId: 'disabled'),
+      _tool(id: '3', toolId: 'gone', groupId: 'missing'),
+      _tool(id: '4', toolId: 'calculator'),
+      _tool(id: '5', toolId: 'second', groupId: 'b'),
+      _tool(id: '6', toolId: 'hidden2', groupId: 'disabled'),
+      _tool(id: '7', toolId: 'gone2', groupId: 'missing'),
+      _tool(id: '8', toolId: 'third', groupId: 'a'),
+    ];
+    final result = await usecase.call(tools);
+    expect(reads, ['a', 'disabled', 'missing', 'b']);
+    expect(result.map((item) => item.target.tableId), ['1', '4', '5', '8']);
+    expect(lookups, ['server-a/first', 'server-b/second', 'server-a/third']);
+
+    enabled = false;
+    reads.clear();
+    lookups.clear();
+    final refreshed = await usecase.call(tools);
+    expect(reads, ['a', 'disabled', 'missing', 'b']);
+    expect(refreshed.single.target.tableId, '4');
+    expect(lookups, isEmpty);
+  });
+
+  test('propagates group read failure and retries on the next build', () async {
+    var attempts = 0;
+    final failure = StateError('Disconnected');
+    final usecase = BuildCombinedToolSpecsUseCase(
+      getToolsGroupById: (_) async {
+        attempts++;
+        if (attempts == 1) throw failure;
+
+        return null;
+      },
+      getMcpToolSpec: ({required mcpServerId, required toolName}) =>
+          fail('Missing groups must not resolve tools'),
+    );
+    final tools = [_tool(id: '1', toolId: 'first', groupId: 'a')];
+
+    await expectLater(usecase.call(tools), throwsA(same(failure)));
+    expect(await usecase.call(tools), isEmpty);
+    expect(attempts, 2);
+  });
+
   test('includes mcp tool specs for grouped custom tools', () async {
     final usecase = BuildCombinedToolSpecsUseCase(
       getToolsGroupById: (groupId) async => ToolsGroupEntity(
