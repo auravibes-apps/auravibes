@@ -1684,20 +1684,30 @@ ToolCallResultStatus? _mergeToolCallResultStatus(
 
 extension MessageRepositoryStateOperations on MessageRepository {
   Future<bool> deleteMessage(String id, {String? conversationId}) async {
-    final message = await getMessageById(id);
-    if (message == null) {
-      return false; // Return false instead of throwing for delete operations.
-    }
+    final removed = await _database.transaction(
+      () => _deleteMessageInTransaction(id, conversationId),
+    );
+    if (removed == null) return false;
+    await _deletePersistedAttachmentFiles(removed);
+
+    return true;
+  }
+
+  Future<List<MessageAttachmentEntity>?> _deleteMessageInTransaction(
+    String id,
+    String? conversationId,
+  ) async {
     final existing = await _database.messageDao.getMessageById(id);
+    if (existing == null) return null;
     _validateDeleteOwnership(existing, conversationId);
+    final attachments = await _messageAttachmentRows([existing]);
+    final deleted = attachments.isEmpty
+        ? await _database.messageDao.deleteMessage(id)
+        : await LocalWorkspaceAssetMutation(
+            _database,
+          ).conversation(existing.conversationId, () => _deleteMessageRows(id));
 
-    final deleted = await LocalWorkspaceAssetMutation(_database)
-        .conversation(message.conversationId, () => _deleteMessageRows(id));
-    if (deleted) {
-      await _deletePersistedAttachmentFiles(message.attachments);
-    }
-
-    return deleted;
+    return deleted ? attachments.map(_mapToAttachment).toList() : null;
   }
 
   Future<bool> messageExists(String id) {
