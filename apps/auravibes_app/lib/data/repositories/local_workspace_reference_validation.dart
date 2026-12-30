@@ -187,9 +187,9 @@ class const _LocalDependencies(
   Future<void> _records(String tableId, List<WorkspaceColumn> columns) async {
     final query = _database.select(_database.workspaceTableRecords)
       ..where((row) => _activeRecord(row, tableId));
+    final links = _RetainedLinks(references, columns);
     for (final record in await query.get()) {
-      final values = _decode(record.valuesJson);
-      await references.values(columns, values, previous: values);
+      await links.validate(_decode(record.valuesJson));
     }
   }
 
@@ -242,6 +242,47 @@ WorkspaceColumn? _targetMatch(
   WorkspaceTableRow target,
   WorkspaceColumn column,
 ) => _find(_decodeColumns(target.columnsJson), column.targetMatchColumnId);
+
+// One read-only table scan. A different parent must still check the same link.
+class _RetainedLinks {
+  _RetainedLinks(this._references, this._columns)
+    : _hasAttachments = _columns.any((column) => column.type == .attachment);
+
+  final LocalWorkspaceReferenceValidation _references;
+  final List<WorkspaceColumn> _columns;
+  final bool _hasAttachments;
+  final _checked = <({WorkspaceColumn column, String id, Object? parent})>{};
+
+  Future<void> validate(Map<String, Object?> values) async {
+    if (_hasAttachments) {
+      await _references.attachmentValues(_columns, values, previous: values);
+    }
+    await _validateLinks(values);
+  }
+
+  Future<void> _validateLinks(Map<String, Object?> values) async {
+    for (final column in _referenceColumns(_columns)) {
+      final parent = values[column.dependsOnColumnId];
+      for (final id in WorkspaceReferenceValue.ids(values[column.id])) {
+        final key = (column: column, id: id, parent: parent);
+        if (_checked.contains(key)) continue;
+        await _check(column, values, id);
+        final _ = _checked.add(key);
+      }
+    }
+  }
+
+  Future<void> _check(
+    WorkspaceColumn column,
+    Map<String, Object?> values,
+    String id,
+  ) async {
+    const limit = 500;
+    if (_checked.length >= limit) _checked.clear();
+    await _LocalReferenceValues(_references)
+        ._value(column, (values: values, previous: values, id: id));
+  }
+}
 
 typedef _ReferenceValueInput = ({
   Map<String, Object?> values,
