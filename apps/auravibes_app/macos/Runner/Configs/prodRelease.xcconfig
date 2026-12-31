@@ -1,5 +1,6 @@
 #include "../../Flutter/prodRelease.xcconfig"
 #include "Warnings.xcconfig"
+#include "Signing.xcconfig"
 
 ASSET_PREFIX=prod
 BUNDLE_NAME=AuraVibes
