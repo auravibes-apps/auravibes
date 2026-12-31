@@ -230,8 +230,7 @@ mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
     ModelConnectionToUpdate update, {
     ModelProviderVerification? verification,
   }) async {
-    final existing = await _connectionById(id);
-    if (existing == null) throw StateError('Model connection not found: $id');
+    final existing = await _existingConnectionForUpdate(id);
 
     final verificationReceipt = await _verificationReceiptForUpdate(
       existing,
@@ -250,6 +249,13 @@ mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
       _workspaceId,
       hasKeyOverride: _updatedKeyOverride(update.key),
     );
+  }
+
+  Future<CloudModelConnection> _existingConnectionForUpdate(String id) async {
+    final existing = await _connectionById(id);
+    if (existing == null) throw StateError('Model connection not found: $id');
+
+    return existing;
   }
 
   Future<void> deleteModelConnection(String id) async {
