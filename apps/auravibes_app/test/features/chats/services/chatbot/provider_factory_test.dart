@@ -360,6 +360,19 @@ void main() {
       expect(ai, isA<Genkit>());
     });
 
+    test('resolves Codex OAuth destination to the OpenAI default URL', () {
+      final config = makeConfig(
+        type: .openai,
+        connectionModelId: ModelProviderOAuthProfiles.providerId,
+        authMode: .oauth2,
+      );
+
+      expect(
+        factory.destinationUrl(config),
+        providerProfile('openai').defaultUrl,
+      );
+    });
+
     test('resolves Codex OAuth model reference with Codex namespace', () {
       final config = makeConfig(
         type: .openai,

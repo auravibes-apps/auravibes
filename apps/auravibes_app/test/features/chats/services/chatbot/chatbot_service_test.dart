@@ -12,6 +12,7 @@ import 'package:auravibes_app/features/chats/services/chatbot/chat_result.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/chatbot_service.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/provider_factory.dart';
 import 'package:auravibes_app/features/chats/widgets/chat_sharing_dialog.dart';
+import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/utils/string_extensions.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:collection/collection.dart';
@@ -20,6 +21,13 @@ import 'package:genkit/genkit.dart' as genkit;
 
 void main() {
   group('ChatbotService', () {
+    test('denied exception exposes a localized error key', () {
+      const error = ChatSharingDeniedException();
+
+      expect(error.localizationKey, LocaleKeys.chat_sharing_denied);
+      expect(error.toString(), LocaleKeys.chat_sharing_denied);
+    });
+
     test('denial blocks history, attachments, tools and titles', () async {
       final factory = _FakeProviderFactory();
       final dialog = ChatSharingDialog(prompt: (_, _, _) async => false);
