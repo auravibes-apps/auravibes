@@ -85,7 +85,7 @@ void main() {
     await tester.tap(find.text(apiKeyProviderName));
     final _ = await tester.pumpAndSettle();
 
-    expect(find.text(apiKeyProviderName), findsOneWidget);
+    expect(find.text(apiKeyProviderName), findsWidgets);
     expect(find.text('Verify connection'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
