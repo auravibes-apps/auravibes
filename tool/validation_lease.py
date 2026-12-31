@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Serialize validation commands within one worktree."""
+"""Serialize validation commands across linked worktrees."""
 
-# shortcut: shared caches remain unlocked, add scoped locks if races recur.
+# shortcut: separate clones and shared caches remain unlocked, add scoped locks if races recur.
 from datetime import datetime, timezone
 import fcntl
 import json
@@ -11,9 +11,13 @@ import socket
 import subprocess
 import sys
 import tempfile
+import time
 
 
 LOCK_NAME = "codex-validation.lock"
+DEFAULT_WAIT_TIMEOUT_SECONDS = 30 * 60
+WAIT_REPORT_INTERVAL_SECONDS = 30
+WAIT_POLL_INTERVAL_SECONDS = 1.0
 # Keep headroom for compiler temp growth; prior run hit ENOSPC with 7 GiB free.
 MINIMUM_AVAILABLE_BYTES = 20 * 1024**3
 TEMP_DIRECTORY_SCAN_TIMEOUT_SECONDS = 10
@@ -229,9 +233,9 @@ def read_active_owner(lock_path):
         os.close(fd)
 
 
-def _worktree_git_dir():
+def _common_git_dir():
     result = subprocess.run(
-        ["git", "rev-parse", "--absolute-git-dir"],
+        ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
         check=True,
         capture_output=True,
         text=True,
@@ -240,7 +244,7 @@ def _worktree_git_dir():
 
 
 def _validation_lock_path():
-    return _worktree_git_dir() / LOCK_NAME
+    return _common_git_dir() / LOCK_NAME
 
 
 def _prepend_pinned_sdk_bin(environment, working_directory):
@@ -260,16 +264,37 @@ def _close_lock_fd(fd, *, release=False):
     os.close(fd)
 
 
-def _wait_for_lease(fd):
-    if try_acquire(fd):
-        return
-    owner = _read_owner(fd)
-    print(
-        f"Validation lease occupied by {_owner_summary(owner)}; waiting.",
-        file=sys.stderr,
-        flush=True,
-    )
-    fcntl.flock(fd, fcntl.LOCK_EX)
+def _wait_for_lease(fd, *, timeout_seconds=DEFAULT_WAIT_TIMEOUT_SECONDS):
+    started = time.monotonic()
+    last_report = None
+    while True:
+        if try_acquire(fd):
+            return True
+
+        now = time.monotonic()
+        remaining = started + timeout_seconds - now
+        if (
+            last_report is None
+            or now - last_report >= WAIT_REPORT_INTERVAL_SECONDS
+        ):
+            owner = _read_owner(fd)
+            print(
+                f"Validation lease occupied by {_owner_summary(owner)}; waiting "
+                f"(elapsed {int(now - started)}s, timeout {timeout_seconds}s).",
+                file=sys.stderr,
+                flush=True,
+            )
+            last_report = now
+        if remaining <= 0:
+            owner = _read_owner(fd)
+            print(
+                f"Validation lease timed out after {timeout_seconds}s waiting for "
+                f"{_owner_summary(owner)}.",
+                file=sys.stderr,
+                flush=True,
+            )
+            return False
+        time.sleep(min(WAIT_POLL_INTERVAL_SECONDS, remaining))
 
 
 def _is_safe_label(label):
@@ -295,28 +320,43 @@ def _parse_arguments(argv):
     options = argv[:separator]
     command = argv[separator + 1 :]
     label = None
-    if options:
-        if len(options) != 2 or options[0] != "--label" or not _is_safe_label(
-            options[1]
-        ):
+    wait_timeout_seconds = DEFAULT_WAIT_TIMEOUT_SECONDS
+    index = 0
+    while index < len(options):
+        option = options[index]
+        if index + 1 >= len(options):
             raise ValueError
-        label = options[1]
+        value = options[index + 1]
+        if option == "--label":
+            if not _is_safe_label(value):
+                raise ValueError
+            label = value
+        elif option == "--wait-timeout":
+            if not value.isascii() or not value.isdigit():
+                raise ValueError
+            wait_timeout_seconds = int(value)
+        else:
+            raise ValueError
+        index += 2
     if not command:
         raise ValueError
-    return label, command
+    return label, wait_timeout_seconds, command
 
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     try:
-        label, command = _parse_arguments(argv)
+        label, wait_timeout_seconds, command = _parse_arguments(argv)
     except ValueError:
         print(
             "Usage: python3 tool/validation_lease.py [--label <safe-label>] "
-            "-- <command> [args...]",
+            "[--wait-timeout <seconds>] -- <command> [args...]",
             file=sys.stderr,
         )
         return 2
+
+    if not _validation_preflight():
+        return 3
 
     try:
         lock_path = _validation_lock_path()
@@ -327,7 +367,9 @@ def main(argv=None):
         return 2
 
     try:
-        _wait_for_lease(lock_fd)
+        acquired = _wait_for_lease(
+            lock_fd, timeout_seconds=wait_timeout_seconds
+        )
     except KeyboardInterrupt:
         _close_lock_fd(lock_fd)
         return 130
@@ -335,10 +377,9 @@ def main(argv=None):
         _close_lock_fd(lock_fd)
         print(f"Cannot acquire repository validation lease: {error}", file=sys.stderr)
         return 2
-
-    if not _validation_preflight():
-        _close_lock_fd(lock_fd, release=True)
-        return 3
+    if not acquired:
+        _close_lock_fd(lock_fd)
+        return 4
 
     owner = {
         "pid": os.getpid(),

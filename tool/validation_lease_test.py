@@ -12,11 +12,22 @@ from types import SimpleNamespace
 from unittest.mock import patch
 import unittest
 
-from validation_lease import LOCK_NAME, MINIMUM_AVAILABLE_BYTES, _worktree_git_dir
-from validation_lease import _owner_summary, _parse_arguments, _temp_directory_usage
-from validation_lease import _prepend_pinned_sdk_bin, _validation_lock_path
-from validation_lease import _validation_preflight, _write_owner
-from validation_lease import read_active_owner, try_acquire
+from validation_lease import (
+    DEFAULT_WAIT_TIMEOUT_SECONDS,
+    LOCK_NAME,
+    MINIMUM_AVAILABLE_BYTES,
+    _owner_summary,
+    _parse_arguments,
+    _prepend_pinned_sdk_bin,
+    _temp_directory_usage,
+    _validation_lock_path,
+    _validation_preflight,
+    _wait_for_lease,
+    _write_owner,
+    main,
+    read_active_owner,
+    try_acquire,
+)
 
 
 class ValidationLeaseTest(unittest.TestCase):
@@ -25,17 +36,36 @@ class ValidationLeaseTest(unittest.TestCase):
             _parse_arguments(
                 ["--label", "validate:pr", "--", "fvm", "dart", "run"]
             ),
-            ("validate:pr", ["fvm", "dart", "run"]),
+            (
+                "validate:pr",
+                DEFAULT_WAIT_TIMEOUT_SECONDS,
+                ["fvm", "dart", "run"],
+            ),
+        )
+
+    def test_arguments_accept_wait_timeout(self):
+        self.assertEqual(
+            _parse_arguments(["--wait-timeout", "45", "--", "fvm"]),
+            (None, 45, ["fvm"]),
+        )
+        self.assertEqual(
+            _parse_arguments(["--wait-timeout", "0", "--", "fvm"]),
+            (None, 0, ["fvm"]),
         )
 
     def test_arguments_reject_unsafe_label(self):
         with self.assertRaises(ValueError):
             _parse_arguments(["--label", "run secret", "--", "fvm"])
 
+    def test_arguments_reject_invalid_wait_timeout(self):
+        for value in ("-1", "soon", "1.5"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                _parse_arguments(["--wait-timeout", value, "--", "fvm"])
+
     def test_arguments_keep_legacy_command_syntax(self):
         self.assertEqual(
             _parse_arguments(["--", "fvm", "dart"]),
-            (None, ["fvm", "dart"]),
+            (None, DEFAULT_WAIT_TIMEOUT_SECONDS, ["fvm", "dart"]),
         )
 
     def test_owner_summary_includes_label(self):
@@ -154,32 +184,71 @@ class ValidationLeaseTest(unittest.TestCase):
                 fcntl.flock(first_fd, fcntl.LOCK_UN)
                 os.close(first_fd)
 
-    def test_lock_paths_are_independent_per_worktree(self):
+    def test_lock_path_uses_shared_git_common_dir(self):
         with tempfile.TemporaryDirectory() as temp_dir:
-            first_git_dir = Path(temp_dir) / "common" / "worktrees" / "first"
-            second_git_dir = Path(temp_dir) / "common" / "worktrees" / "second"
-            first_git_dir.mkdir(parents=True)
-            second_git_dir.mkdir(parents=True)
+            common_dir = Path(temp_dir) / "common"
+            common_dir.mkdir()
             with patch(
-                "validation_lease._worktree_git_dir", return_value=first_git_dir
+                "validation_lease._common_git_dir", return_value=common_dir
             ):
-                first_path = _validation_lock_path()
-            with patch(
-                "validation_lease._worktree_git_dir", return_value=second_git_dir
-            ):
-                second_path = _validation_lock_path()
+                lock_path = _validation_lock_path()
 
-            self.assertEqual(first_path, first_git_dir / LOCK_NAME)
-            self.assertEqual(second_path, second_git_dir / LOCK_NAME)
-            self.assertNotEqual(first_path, second_path)
-            first_fd = os.open(first_path, os.O_CREAT | os.O_RDWR, 0o600)
-            second_path.touch()
+            self.assertEqual(lock_path, common_dir / LOCK_NAME)
+
+    def test_main_blocks_before_waiting_for_lease(self):
+        with (
+            patch("validation_lease._validation_preflight", return_value=False),
+            patch("validation_lease._wait_for_lease") as wait,
+        ):
+            result = main(["--", "true"])
+
+        self.assertEqual(result, 3)
+        wait.assert_not_called()
+
+    def test_main_returns_timeout_code_without_running_command(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            lock_path = Path(temp_dir) / "lease"
+            output = io.StringIO()
+            with (
+                patch(
+                    "validation_lease._validation_preflight", return_value=True
+                ),
+                patch(
+                    "validation_lease._validation_lock_path",
+                    return_value=lock_path,
+                ),
+                patch("validation_lease._wait_for_lease", return_value=False),
+                patch("validation_lease.os.execvpe") as execute,
+                redirect_stderr(output),
+            ):
+                result = main(["--wait-timeout", "0", "--", "true"])
+
+        self.assertEqual(result, 4)
+        execute.assert_not_called()
+
+    def test_wait_times_out_without_acquiring_lease(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            lock_path = Path(temp_dir) / "lease"
+            fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+            output = io.StringIO()
             try:
-                self.assertTrue(try_acquire(first_fd))
-                self.assertTrue(_try_acquire_in_child(second_path))
+                with (
+                    patch("validation_lease.try_acquire", return_value=False),
+                    patch("validation_lease._read_owner", return_value=None),
+                    patch(
+                        "validation_lease.time.monotonic",
+                        side_effect=[0.0, 0.0, 1.0],
+                    ),
+                    patch("validation_lease.time.sleep"),
+                    redirect_stderr(output),
+                ):
+                    acquired = _wait_for_lease(fd, timeout_seconds=1)
             finally:
-                fcntl.flock(first_fd, fcntl.LOCK_UN)
-                os.close(first_fd)
+                os.close(fd)
+
+        self.assertFalse(acquired)
+        self.assertIn("waiting (elapsed 0s, timeout 1s)", output.getvalue())
+        self.assertIn("timed out after 1s", output.getvalue())
 
     def test_read_active_owner_ignores_stale_metadata(self):
         with tempfile.TemporaryDirectory() as temp_dir:
