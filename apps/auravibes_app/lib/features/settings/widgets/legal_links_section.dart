@@ -23,16 +23,19 @@ class const LegalLinksSection({super.key}) extends StatelessWidget {
           titleKey: LocaleKeys.settings_screen_legal_terms,
         ),
         AuraSizedBox(height: .sm),
-        AuraText(
-          child: TextLocale(
-            LocaleKeys.settings_screen_legal_provider_attribution,
-          ),
-          style: .bodySmall,
-        ),
+        _ProviderAttributionNotice(),
       ],
       spacing: .none,
       crossAxisAlignment: .start,
     ),
+  );
+}
+
+class const _ProviderAttributionNotice() extends StatelessWidget {
+  @override
+  Widget build(BuildContext _) => const AuraText(
+    child: TextLocale(LocaleKeys.settings_screen_legal_provider_attribution),
+    style: .bodySmall,
   );
 }
 
