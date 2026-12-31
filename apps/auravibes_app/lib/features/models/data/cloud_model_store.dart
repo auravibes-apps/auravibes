@@ -62,21 +62,17 @@ mixin _CloudModelStoreVerificationMethods {
   Future<ModelProviderVerification> verifyModelConnection(
     ModelProviderVerificationRequest request,
   ) {
-    ProviderEligibility.requireConnection(
-      request.providerId,
-      request.url,
-      authMode: .forProviderId(request.providerId),
-    );
+    _requireStoredConnectionEligible(request.providerId, request.url);
     final key = request.key?.trim();
-    final connectionId = request.connectionId;
-    if (connectionId != null && (key == null || key.isEmpty)) {
-      return _verifyCloudDraftModelConnection(_usecases, request, connectionId);
+    if (key != null && key.isNotEmpty) {
+      return _verifyApiKeyModelConnection(_modelProviderServices, request, key);
     }
-    if (key == null || key.isEmpty) {
+    final connectionId = request.connectionId;
+    if (connectionId == null) {
       throw StateError('Model provider API key is required');
     }
 
-    return _verifyApiKeyModelConnection(_modelProviderServices, request, key);
+    return _verifyCloudDraftModelConnection(_usecases, request, connectionId);
   }
 
   Future<void> _requireCreateVerification(
@@ -186,22 +182,23 @@ mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
     ModelConnectionToCreate connection, {
     ModelProviderVerification? verification,
   }) async {
-    ProviderEligibility.requireConnection(
-      connection.modelId,
-      connection.url,
-      authMode: connection.authMode,
-    );
+    _requireModelConnectionEligible(connection);
     await _requireCreateVerification(connection, verification);
     final id = const Uuid().v4();
-    final created = await _createConnection(
-      _usecases,
-      id,
-      connection.copyWith(key: connection.key.trim()),
-    );
+    final created = await _createCloudModelConnection(id, connection);
     await _saveCloudOAuthCredential(id, connection, created);
 
     return _createdConnectionEntity(connection, created);
   }
+
+  Future<ModelConnectionView> _createCloudModelConnection(
+    String id,
+    ModelConnectionToCreate connection,
+  ) => _createConnection(
+    _usecases,
+    id,
+    connection.copyWith(key: connection.key.trim()),
+  );
 
   ModelConnectionEntity _createdConnectionEntity(
     ModelConnectionToCreate connection,
@@ -243,12 +240,19 @@ mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
   }) async {
     final existing = await _connectionById(id);
     if (existing == null) throw StateError('Model connection not found: $id');
-
-    ProviderEligibility.requireConnection(
+    _requireStoredConnectionEligible(
       existing.providerId,
       update.url ?? existing.url,
-      authMode: .forProviderId(existing.providerId),
     );
+
+    return _updateCloudModelConnection(existing, update, verification);
+  }
+
+  Future<ModelConnectionEntity> _updateCloudModelConnection(
+    CloudModelConnection existing,
+    ModelConnectionToUpdate update,
+    ModelProviderVerification? verification,
+  ) async {
     final verificationReceipt = await _verificationReceiptForUpdate(
       existing,
       update,
@@ -285,6 +289,22 @@ mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
 
     return items.where((item) => item.id == id).firstOrNull;
   }
+}
+
+void _requireModelConnectionEligible(ModelConnectionToCreate connection) {
+  ProviderEligibility.requireConnection(
+    connection.modelId,
+    connection.url,
+    authMode: connection.authMode,
+  );
+}
+
+void _requireStoredConnectionEligible(String providerId, String? url) {
+  ProviderEligibility.requireConnection(
+    providerId,
+    url,
+    authMode: .forProviderId(providerId),
+  );
 }
 
 Future<ModelProviderVerification> _verifyCloudDraftModelConnection(

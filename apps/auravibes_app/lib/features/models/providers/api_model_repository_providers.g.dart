@@ -216,7 +216,7 @@ final class ApiModelProvidersProvider
   }
 }
 
-String _$apiModelProvidersHash() => r'8682ea223f915fe2bb1f342896a760adb2816b86';
+String _$apiModelProvidersHash() => r'29ef3714bc23f60a613cf1395f1f31106086e59f';
 
 final class ApiModelProvidersFamily extends $Family
     with

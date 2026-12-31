@@ -828,21 +828,32 @@ mixin _ToolsGroupOperations on _CloudToolsRepositoryBase {
 
 extension on _CloudToolsRepositoryBase {
   void _validateCloudMcpServer(McpServerFormToCreate server) {
+    _requireEligibleMcpForm(server);
+    _requireSupportedCloudMcpTransport(server);
+    _requireSupportedCloudMcpAuthentication(server);
+  }
+
+  void _requireEligibleMcpForm(McpServerFormToCreate server) {
     ProviderEligibility.requireMcp(
       server.url,
       oauth: server.authenticationType == .oauth,
     );
-    WorkspaceCapabilities.cloud
-      ..require(
-        supported:
-            server.transport is McpTransportTypeStreamableHttp ||
-            server.transport is McpTransportTypeSSE,
-      )
-      ..require(
-        supported:
-            server.authenticationType != McpAuthenticationTypeOptions.oauth ||
-            server.oauthJson != null && server.bearerToken?.isNotEmpty == true,
-      );
+  }
+
+  void _requireSupportedCloudMcpTransport(McpServerFormToCreate server) {
+    WorkspaceCapabilities.cloud.require(
+      supported:
+          server.transport is McpTransportTypeStreamableHttp ||
+          server.transport is McpTransportTypeSSE,
+    );
+  }
+
+  void _requireSupportedCloudMcpAuthentication(McpServerFormToCreate server) {
+    WorkspaceCapabilities.cloud.require(
+      supported:
+          server.authenticationType != McpAuthenticationTypeOptions.oauth ||
+          server.oauthJson != null && server.bearerToken?.isNotEmpty == true,
+    );
   }
 
   Future<void> _saveToolPermission(

@@ -57,4 +57,4 @@ final class ConnectorToolCatalogProvider
 }
 
 String _$connectorToolCatalogHash() =>
-    r'63b36d946d4856416ec02a2afb5a84722568869d';
+    r'12db757e80ff9de16459cdeaf2a1e0e14978f788';

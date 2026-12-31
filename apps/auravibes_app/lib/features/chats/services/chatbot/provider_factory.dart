@@ -196,6 +196,20 @@ extension _ProviderFactoryGenerationConfig on ProviderFactory {
   }
 }
 
+_ProviderRequestContext _providerContext(
+  _ProviderRequestInput input,
+  _ProviderSamplingContext sampling,
+  String apiKey,
+) => (
+  apiKey: apiKey,
+  connectionUrl: sampling.connectionUrl,
+  sessionId: input.sessionId,
+  reasoningConfiguration: input.reasoningConfiguration,
+  toolSampling: sampling.toolSampling,
+  toolSamplingPolicy: sampling.policy,
+  transcriptContextEntries: input.transcriptContextEntries,
+);
+
 extension _ProviderFactoryRequest on ProviderFactory {
   Future<_ProviderRequest> _providerRequest(_ProviderRequestInput input) async {
     final context = await _providerRequestContext(input);
@@ -213,15 +227,7 @@ extension _ProviderFactoryRequest on ProviderFactory {
     final sampling = _providerSamplingContext(config);
     final apiKey = await _resolveCredential(config);
 
-    return (
-      apiKey: apiKey,
-      connectionUrl: sampling.connectionUrl,
-      sessionId: input.sessionId,
-      reasoningConfiguration: input.reasoningConfiguration,
-      toolSampling: sampling.toolSampling,
-      toolSamplingPolicy: sampling.policy,
-      transcriptContextEntries: input.transcriptContextEntries,
-    );
+    return _providerContext(input, sampling, apiKey);
   }
 
   _ProviderSamplingContext _providerSamplingContext(

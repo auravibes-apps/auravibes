@@ -879,16 +879,14 @@ class const _CredentialSaveAction({
   }
 }
 
-List<ConnectorDefinition> _connectorOptions() => ProviderEligibility.connectors
-    .where(
-      (item) => !ProviderEligibility.restricted || item.identifier == 'searxng',
-    )
-    .where(
-      (connector) => connector.tools.any(
-        (tool) => tool.requiresConnection && tool.urlTemplate != null,
-      ),
-    )
-    .toList();
+List<ConnectorDefinition> _connectorOptions() =>
+    ProviderEligibility.connectors.where(_isCredentialConnector).toList();
+
+bool _isCredentialConnector(ConnectorDefinition connector) =>
+    (!ProviderEligibility.restricted || connector.identifier == 'searxng') &&
+    connector.tools.any(
+      (tool) => tool.requiresConnection && tool.urlTemplate != null,
+    );
 
 ConnectorDefinition? _connectorOption(String? connectorId) {
   if (connectorId == null) return null;

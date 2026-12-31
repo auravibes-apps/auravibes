@@ -58,15 +58,21 @@ class const ListConnectorConnectionCandidatesUsecase(
 
     return [
       for (final candidate in candidates)
-        if (!ProviderEligibility.restricted ||
-            connector.identifier != 'codex' ||
-            candidate.kind == ServiceConnectionKindTable.modelProvider)
+        if (_isEligibleLocalCandidate(connector, candidate))
           ConnectorConnectionCandidate(
             id: _prefixedId(candidate),
             name: candidate.name,
           ),
     ];
   }
+
+  bool _isEligibleLocalCandidate(
+    ConnectorDefinition connector,
+    ServiceConnectionCandidate candidate,
+  ) =>
+      !ProviderEligibility.restricted ||
+      connector.identifier != 'codex' ||
+      candidate.kind == ServiceConnectionKindTable.modelProvider;
 
   List<ConnectorConnectionCandidate> _cloudConnectorCandidates(
     List<CloudServiceConnection> connections,

@@ -92,23 +92,11 @@ class ModelConnectionRepository({
   Future<ModelProviderVerification> verifyModelConnection(
     ModelProviderVerificationRequest request,
   ) async {
-    ProviderEligibility.requireKey(request.providerId, request.url);
     final provider = await _modelProviderForUpdate(request.providerId);
-    ProviderEligibility.requireKey(provider.type, request.url);
+    _requireEligibleVerification(request, provider);
     final key = await _verificationKey(request);
-    final models = await _modelSelectionsForVerification(
-      provider,
-      key,
-      request.url,
-    );
-    if (models == null) {
-      throw ModelConnectionNoModelsException(request.providerId);
-    }
 
-    return ModelProviderVerification.fromRequest(
-      request: request,
-      modelIds: _verificationModelIds(models),
-    );
+    return _verificationFromModels(request, provider, key);
   }
 
   @override
@@ -261,6 +249,26 @@ extension ModelConnectionRepositoryCloudOAuth on ModelConnectionRepository {
   }
 }
 
+void _requireEligibleVerification(
+  ModelProviderVerificationRequest request,
+  ({ApiModelProvidersTable provider, String type}) provider,
+) {
+  ProviderEligibility.requireKey(request.providerId, request.url);
+  ProviderEligibility.requireKey(provider.type, request.url);
+}
+
+void _requireEligibleSavedKey(
+  ServiceConnectionTable existing,
+  ModelProviderVerificationRequest request,
+) {
+  if (!ProviderEligibility.restricted) return;
+  final matches =
+      existing.workspaceId == request.workspaceId &&
+      existing.serviceId == request.providerId &&
+      ProviderEligibility.allowsKey(existing.serviceId, existing.url);
+  if (!matches) throw const ProviderVerificationMismatchException();
+}
+
 extension ModelConnectionRepositoryHelpers on ModelConnectionRepository {
   Future<ModelConnectionEntity> _createApiKeyModelConnection(
     ModelConnectionToCreate modelConnection,
@@ -331,6 +339,26 @@ extension ModelConnectionRepositoryHelpers on ModelConnectionRepository {
         ),
       );
 
+  Future<ModelProviderVerification> _verificationFromModels(
+    ModelProviderVerificationRequest request,
+    ({ApiModelProvidersTable provider, String type}) provider,
+    String key,
+  ) async {
+    final models = await _modelSelectionsForVerification(
+      provider,
+      key,
+      request.url,
+    );
+    if (models == null) {
+      throw ModelConnectionNoModelsException(request.providerId);
+    }
+
+    return ModelProviderVerification.fromRequest(
+      request: request,
+      modelIds: _verificationModelIds(models),
+    );
+  }
+
   Future<String> _verificationKey(
     ModelProviderVerificationRequest request,
   ) async {
@@ -344,12 +372,7 @@ extension ModelConnectionRepositoryHelpers on ModelConnectionRepository {
       );
     }
     final existing = await _editableModelConnection(connectionId);
-    if (ProviderEligibility.restricted &&
-        (existing.workspaceId != request.workspaceId ||
-            existing.serviceId != request.providerId ||
-            !ProviderEligibility.allowsKey(existing.serviceId, existing.url))) {
-      throw const ProviderVerificationMismatchException();
-    }
+    _requireEligibleSavedKey(existing, request);
 
     return await _existingApiKey(existing);
   }

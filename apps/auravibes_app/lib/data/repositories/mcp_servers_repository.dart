@@ -185,7 +185,7 @@ Future<_McpServerSettingsMutation> _prepareMcpServerSettingsMutation(
   McpServersRepository repository,
   McpServerSettingsUpdate update,
 ) async {
-  ProviderEligibility.requireMcp(update.url, oauth: update.authMode == .oauth);
+  _requireEligibleMcpSettings(update);
   final server = await repository.getMcpServerById(update.serverId);
   if (server == null) throw McpServerNotFoundException(update.serverId);
   final currentAuthMode = await _localAuthMode(
@@ -202,14 +202,24 @@ Future<_McpServerSettingsMutation> _prepareMcpServerSettingsMutation(
   );
 }
 
+void _requireEligibleMcpSettings(McpServerSettingsUpdate update) {
+  ProviderEligibility.requireMcp(update.url, oauth: update.authMode == .oauth);
+}
+
+void _requireFreshMcpCredentials(_McpServerSettingsMutation mutation) {
+  final server = mutation.server;
+  final update = mutation.update;
+  if (server.url != update.url &&
+      server.serviceConnectionId != null &&
+      update.secretChange == .preserve) {
+    throw const FormatException('A new MCP endpoint requires new credentials.');
+  }
+}
+
 Future<void> _applyMcpServerSettings(
   _McpServerSettingsMutation mutation,
 ) async {
-  if (mutation.server.url != mutation.update.url &&
-      mutation.server.serviceConnectionId != null &&
-      mutation.update.secretChange == .preserve) {
-    throw const FormatException('A new MCP endpoint requires new credentials.');
-  }
+  _requireFreshMcpCredentials(mutation);
   final identityChanged = _mcpSettingsAffectIdentity(mutation);
   final nextConnectionId = await _updateMcpCredential(mutation);
   await _writeMcpServerSettings(mutation, nextConnectionId, identityChanged);

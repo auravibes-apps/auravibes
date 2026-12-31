@@ -15,12 +15,7 @@ class const BuildMcpServerToCreateUseCase({
   final bool Function() isOAuthCancelled = _neverCancelOAuth,
 }) {
   Future<McpServerToCreate> call(McpServerFormToCreate serverToCreate) async {
-    ProviderEligibility.requireMcp(
-      serverToCreate.url,
-      oauth:
-          serverToCreate.authenticationType == .oauth &&
-          serverToCreate.transport is McpTransportTypeStreamableHttp,
-    );
+    _requireEligibleMcp(serverToCreate);
     final serverInfo = _serverInfo(serverToCreate);
 
     return switch (serverToCreate.authenticationType) {
@@ -37,6 +32,15 @@ class const BuildMcpServerToCreateUseCase({
       ),
       _ => serverInfo,
     };
+  }
+
+  void _requireEligibleMcp(McpServerFormToCreate server) {
+    ProviderEligibility.requireMcp(
+      server.url,
+      oauth:
+          server.authenticationType == .oauth &&
+          server.transport is McpTransportTypeStreamableHttp,
+    );
   }
 
   McpServerToCreate _serverInfo(McpServerFormToCreate serverToCreate) =>

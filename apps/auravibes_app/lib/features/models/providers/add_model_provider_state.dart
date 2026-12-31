@@ -116,10 +116,8 @@ extension AddModelProviderStateFields on AddModelProviderState {
       modelId: modelId,
       name: model?.name ?? _providerNameFor(modelId),
       authMode: authMode,
-      key: ProviderEligibility.restricted || _value.authMode != authMode
-          ? null
-          : _value.key,
-      url: ProviderEligibility.restricted ? null : _value.url,
+      key: _retainedKey(_value.key, _value.authMode, authMode),
+      url: _retainedUrl(_value.url),
     );
   }
 
@@ -498,6 +496,15 @@ extension on AddModelProviderState {
     return modelIds;
   }
 }
+
+String? _retainedKey(
+  String? key,
+  ModelProviderAuthMode previous,
+  ModelProviderAuthMode next,
+) => ProviderEligibility.restricted || previous != next ? null : key;
+
+String? _retainedUrl(String? url) =>
+    ProviderEligibility.restricted ? null : url;
 
 final addCredentialsModelMutationProvider = Mutation<void>();
 final verifyModelProviderMutationProvider = Mutation<void>();
