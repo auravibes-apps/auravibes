@@ -54,7 +54,6 @@ import 'package:drift/native.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -145,16 +144,6 @@ void main() {
     await (FontLoader(
       'MaterialIcons',
     )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
-    for (final id in const ['openai', 'anthropic']) {
-      final loader = SvgNetworkLoader('https://models.dev/logos/$id.svg');
-      final bytes = await SvgStringLoader(
-        File('test/marketing_screenshots/logos/$id.svg').readAsStringSync(),
-      ).loadBytes(null);
-      final _ = await svg.cache.putIfAbsent(
-        loader.cacheKey(null),
-        () async => bytes,
-      );
-    }
   });
 
   for (final locale in const ['en', 'es']) {
@@ -423,7 +412,7 @@ void main() {
 
           final detailBounds = switch (scene) {
             'approval' => tester.getRect(find.byType(ChatToolApprovalCard)),
-            'model' => _modelDetailBounds(tester, locale),
+            'model' => _modelDetailBounds(tester),
             _ => null,
           };
           final raw = await _png(tester, _appKey, density);
@@ -542,11 +531,8 @@ String _location(String scene) => switch (scene) {
   _ => '/workspaces/$_workspaceId/chats/$_chatId',
 };
 
-Rect _modelDetailBounds(WidgetTester tester, String locale) {
+Rect _modelDetailBounds(WidgetTester tester) {
   final sheet = tester.getRect(find.byType(BottomSheet));
-  final title = tester.getRect(
-    find.text(locale == 'es' ? 'Modelo' : 'Model').last,
-  );
   final lastOption = tester.getRect(
     find
         .ancestor(
@@ -556,7 +542,7 @@ Rect _modelDetailBounds(WidgetTester tester, String locale) {
         .first,
   );
 
-  return .fromLTRB(sheet.left, title.top, sheet.right, lastOption.bottom);
+  return .fromLTRB(sheet.left, sheet.top, sheet.right, lastOption.bottom);
 }
 
 Future<Uint8List> _png(

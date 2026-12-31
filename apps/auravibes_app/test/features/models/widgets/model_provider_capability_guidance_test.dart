@@ -6,7 +6,6 @@ import 'package:auravibes_app/features/models/widgets/add_model_provider_widget.
 import 'package:auravibes_app/features/workspaces/models/workspace_ref.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -31,16 +30,6 @@ void main() {
                 )
               : const LocalWorkspaceRef(localWorkspaceId: 'test-workspace');
           await tester.runAsync(() async {
-            final bytes = await const SvgStringLoader(
-              '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="8"/></svg>',
-            ).loadBytes(null);
-            const loader = SvgNetworkLoader(
-              'https://models.dev/logos/openai-codex.svg',
-            );
-            final _ = await svg.cache.putIfAbsent(
-              loader.cacheKey(null),
-              () async => bytes,
-            );
             await tester.pumpWidget(
               TestableApp(
                 child: const Scaffold(

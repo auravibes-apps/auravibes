@@ -50,7 +50,6 @@ import 'package:cryptography/cryptography.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -698,9 +697,6 @@ void main() {
   testWidgets(
     'first local use creates workspace provider model and persisted message',
     (tester) async {
-      svg.cache.clear();
-      addTearDown(svg.cache.clear);
-      await tester.runAsync(_cacheModelLogos);
       final f = await UxValidationFixture.create(empty: true);
       final _ = await f.database.apiModelProvidersDao.upsertProvider(
         .insert(id: 'openai', name: 'OpenAI', type: const Value(.openai)),
@@ -1152,17 +1148,3 @@ class _DisconnectedMcp extends McpConnectionNotifier {
 }
 
 class _CloudEndpoint extends Mock implements EndpointCloudWorkspace;
-
-Future<void> _cacheModelLogos() async {
-  final bytes = await const SvgStringLoader(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20">'
-    ' <circle cx="10" cy="10" r="8"/></svg>',
-  ).loadBytes(null);
-  for (final id in ['openai', 'openai-codex']) {
-    final loader = SvgNetworkLoader('https://models.dev/logos/$id.svg');
-    final _ = await svg.cache.putIfAbsent(
-      loader.cacheKey(null),
-      () async => bytes,
-    );
-  }
-}

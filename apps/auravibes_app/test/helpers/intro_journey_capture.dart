@@ -547,16 +547,6 @@ class _IntroCapture {
     );
     final fixture = await UxValidationFixture.create(empty: true);
     final journey = _IntroCapture(tester, fixture, locale, mobile: mobile);
-    final logo = await const SvgStringLoader(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="8"/></svg>',
-    ).loadBytes(null);
-    for (final provider in ['openai', ModelProviderOAuthProfiles.providerId]) {
-      final loader = SvgNetworkLoader('https://models.dev/logos/$provider.svg');
-      final _ = await svg.cache.putIfAbsent(
-        loader.cacheKey(null),
-        () async => logo,
-      );
-    }
     when(() => journey.catalog.getModelsByProvider('openai')).thenAnswer(
       (_) async => const [
         ApiModelEntity(

@@ -14,7 +14,6 @@ import 'package:auravibes_app/features/models/providers/add_model_provider_state
 import 'package:auravibes_app/features/models/providers/api_model_repository_providers.dart';
 import 'package:auravibes_app/features/models/widgets/enhanced_model_input.dart';
 import 'package:auravibes_app/features/models/widgets/model_choice_explanation.dart';
-import 'package:auravibes_app/features/models/widgets/model_logo.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_capabilities.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_ref.dart';
 import 'package:auravibes_app/features/workspaces/providers/workspace_session_provider.dart';
@@ -2601,8 +2600,6 @@ class const _ModelProviderListItemContent({
   @override
   Widget build(BuildContext _) => Row(
     children: [
-      ModelLogo(modelId: model.id),
-      const AuraSizedBox(width: .md),
       Expanded(
         child: AuraText(
           child: Text(model.name, overflow: .ellipsis, maxLines: 1),
@@ -2635,7 +2632,7 @@ class const _SelectedModelHeader({
   @override
   Widget build(BuildContext _, WidgetRef ref) {
     return _SelectedModelHeaderContent(
-      details: _selectedModelHeaderDetails(
+      modelName: _selectedModelHeaderName(
         _watchSelectedModelHeader(ref, workspaceId),
       ),
       onBack: onBack,
@@ -2644,17 +2641,13 @@ class const _SelectedModelHeader({
 }
 
 class const _SelectedModelHeaderContent({
-  required final _SelectedModelHeaderDetails? details,
+  required final String? modelName,
   required final VoidCallback onBack,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext _) {
-    if (details case final selected?) {
-      return _SelectedModelHeaderView(
-        modelId: selected.modelId,
-        modelName: selected.modelName,
-        onBack: onBack,
-      );
+    if (modelName case final name?) {
+      return _SelectedModelHeaderView(modelName: name, onBack: onBack);
     }
 
     return const SizedBox.shrink();
@@ -2676,21 +2669,12 @@ _SelectedModelHeaderState _watchSelectedModelHeader(
   models: ref.watch(apiModelProvidersProvider(workspaceId: workspaceId)).value,
 );
 
-typedef _SelectedModelHeaderDetails = ({String modelId, String modelName});
-
-_SelectedModelHeaderDetails? _selectedModelHeaderDetails(
-  _SelectedModelHeaderState state,
-) {
+String? _selectedModelHeaderName(_SelectedModelHeaderState state) {
   final input = _selectedModelHeaderInput(state);
   if (input == null) return null;
   final selectedModel = _findModelProvider(input.models, input.modelId);
-  final modelName = _selectedModelName(selectedModel, input.modelId);
-  if (modelName == null) return null;
 
-  return (
-    modelId: selectedModel?.id ?? ModelProviderOAuthProfiles.providerId,
-    modelName: modelName,
-  );
+  return _selectedModelName(selectedModel, input.modelId);
 }
 
 ({String modelId, List<ApiModelProviderEntity> models})?
@@ -2718,7 +2702,6 @@ String? _selectedModelName(
         : null);
 
 class const _SelectedModelHeaderView({
-  required final String modelId,
   required final String modelName,
   required final VoidCallback onBack,
 }) extends StatelessWidget {
@@ -2726,8 +2709,6 @@ class const _SelectedModelHeaderView({
   Widget build(BuildContext _) => Row(
     children: [
       _SelectedModelBackButton(onPressed: onBack),
-      const AuraSizedBox(width: .md),
-      ModelLogo(modelId: modelId, height: 24),
       const AuraSizedBox(width: .md),
       Expanded(
         child: AuraText(child: Text(modelName), style: .bodyLarge),

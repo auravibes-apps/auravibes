@@ -18,7 +18,6 @@ import 'package:auravibes_ui/ui.dart';
 import 'package:drift/drift.dart' hide isNotNull;
 import 'package:drift/native.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -169,14 +168,6 @@ _pumpEmbeddedProvider(WidgetTester tester, AppDatabase database) async {
     apiModelProvidersProvider(workspaceId: workspace.id).future,
   );
   await tester.runAsync(() async {
-    final bytes = await const SvgStringLoader(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20"><circle cx="10" cy="10" r="8"/></svg>',
-    ).loadBytes(null);
-    const loader = SvgNetworkLoader('https://models.dev/logos/openai.svg');
-    final _ = await svg.cache.putIfAbsent(
-      loader.cacheKey(null),
-      () async => bytes,
-    );
     await tester.pumpWidget(
       EasyLocalization(
         child: Builder(
