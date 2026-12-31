@@ -11,6 +11,7 @@ import 'package:auravibes_app/utils/open_system_browser.dart';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:jose/jose.dart';
 import 'package:logging/logging.dart';
@@ -391,23 +392,32 @@ Future<String> _loadOrCreateHostId(
   FlutterSecureStorage storage,
   Future<SharedPreferences> Function() loadPreferences,
 ) async {
-  String? existing;
-  try {
-    existing = await storage.read(key: OpenAISiwcService.hostIdStorageKey);
-  } catch (_) {
-    // Host ID is non-secret and sent in the authorize URL; keychain may be unavailable.
-  }
-  if (existing != null && existing.startsWith('urn:uuid:')) return existing;
+  final secureHostId = await _readSecureHostId(storage);
+  if (_isHostId(secureHostId)) return secureHostId!;
 
   final preferences = await loadPreferences();
   final stored = preferences.getString(OpenAISiwcService.hostIdStorageKey);
-  if (stored != null && stored.startsWith('urn:uuid:')) return stored;
+  if (_isHostId(stored)) return stored!;
 
+  return _createHostId(preferences);
+}
+
+Future<String?> _readSecureHostId(FlutterSecureStorage storage) async {
+  try {
+    return await storage.read(key: OpenAISiwcService.hostIdStorageKey);
+  } on PlatformException {
+    // Host ID is non-secret and sent in the authorize URL; keychain may be unavailable.
+    return null;
+  }
+}
+
+Future<String> _createHostId(SharedPreferences preferences) async {
   final hostId = 'urn:uuid:${const Uuid().v4()}';
   await preferences.setString(OpenAISiwcService.hostIdStorageKey, hostId);
-
   return hostId;
 }
+
+bool _isHostId(String? value) => value != null && value.startsWith('urn:uuid:');
 
 class _OpenAISiwcCallbackHandler {
   Future<_AuthorizationCallback> listen(
