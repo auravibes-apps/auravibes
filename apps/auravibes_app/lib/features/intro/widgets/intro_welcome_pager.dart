@@ -260,18 +260,24 @@ class const _FirstChatGuideButtons({
     children: [
       _QuickStartButton(onStart: onStart, pending: pending),
       _AdvancedSetupButton(onAdvancedSetup: onAdvancedSetup, pending: pending),
-      AuraButton(
-        onPressed: () => showDialog<void>(
-          context: context,
-          builder: (_) => const DemoWorkspaceDialog(),
-        ),
-        child: const TextLocale(LocaleKeys.intro_flow_demo_open),
-        variant: .ghost,
-        disabled: pending,
-      ),
+      _DemoWorkspaceButton(pending: pending),
     ],
     spacing: .md,
     crossAxisAlignment: .stretch,
+  );
+}
+
+class const _DemoWorkspaceButton({required final bool pending})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => AuraButton(
+    onPressed: () => showDialog<void>(
+      context: context,
+      builder: (_) => const DemoWorkspaceDialog(),
+    ),
+    child: const TextLocale(LocaleKeys.intro_flow_demo_open),
+    variant: .ghost,
+    disabled: pending,
   );
 }
 
