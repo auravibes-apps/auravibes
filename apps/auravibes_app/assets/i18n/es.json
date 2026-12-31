@@ -1524,7 +1524,8 @@
       "title": "Privacidad y términos",
       "privacy": "Política de privacidad",
       "terms": "Términos de uso",
-      "open_error": "No se pudo abrir esta página. Inténtalo de nuevo o visita auravibes.me en tu navegador."
+      "open_error": "No se pudo abrir esta página. Inténtalo de nuevo o visita auravibes.me en tu navegador.",
+      "provider_attribution": "Los nombres y las marcas comerciales de los proveedores identifican sus respectivos servicios. AuraVibes no está afiliada a ellos ni cuenta con su respaldo. Todas las marcas comerciales son propiedad de sus respectivos titulares."
     }
   },
   "more_screen": {

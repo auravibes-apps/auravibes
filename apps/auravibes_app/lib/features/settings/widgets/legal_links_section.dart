@@ -22,6 +22,13 @@ class const LegalLinksSection({super.key}) extends StatelessWidget {
           document: 'terms',
           titleKey: LocaleKeys.settings_screen_legal_terms,
         ),
+        AuraSizedBox(height: .sm),
+        AuraText(
+          child: TextLocale(
+            LocaleKeys.settings_screen_legal_provider_attribution,
+          ),
+          style: .bodySmall,
+        ),
       ],
       spacing: .none,
       crossAxisAlignment: .start,

@@ -2083,6 +2083,8 @@ abstract class LocaleKeys {
   static const settings_screen_legal_terms = 'settings_screen.legal.terms';
   static const settings_screen_legal_open_error =
       'settings_screen.legal.open_error';
+  static const settings_screen_legal_provider_attribution =
+      'settings_screen.legal.provider_attribution';
   static const more_screen_title = 'more_screen.title';
   static const more_screen_workspaces_title = 'more_screen.workspaces.title';
   static const more_screen_workspaces_subtitle =

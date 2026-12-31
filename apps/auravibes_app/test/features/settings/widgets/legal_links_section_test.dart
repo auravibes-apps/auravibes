@@ -68,6 +68,14 @@ void main() {
         ),
         findsOneWidget,
       );
+      expect(
+        find.text(
+          LocaleKeys.settings_screen_legal_provider_attribution.tr(
+            context: tester.element(find.byType(LegalLinksSection)),
+          ),
+        ),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const ValueKey<String>('settings_privacy')));
       final _ = await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey<String>('settings_terms')));
