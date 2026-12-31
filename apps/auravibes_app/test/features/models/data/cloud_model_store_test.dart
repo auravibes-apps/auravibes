@@ -10,6 +10,7 @@ import 'package:auravibes_app/services/model_provider_auth_mode.dart';
 import 'package:auravibes_app/services/model_provider_services/model_provider.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:auravibes_server_client/auravibes_server_client.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 ApiModel _catalogEntry(String id, String name) => ApiModel(
@@ -187,6 +188,59 @@ void main() {
 
     expect(providerServices.lastProvider?.key, 'valid-key');
     expect(savedKey, 'valid-key');
+    expect(createCalled, isTrue);
+    expect(result.hasKey, isTrue);
+  });
+
+  test('cloud OpenRouter API key works on iOS', () async {
+    debugDefaultTargetPlatformOverride = .iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    var createCalled = false;
+    String? savedKey;
+    final now = DateTime.utc(2026);
+    final gateway = CloudModelGateway.forTesting(
+      stateGateway: _stateGateway(
+        putSecret: (input) async {
+          savedKey = input.secret;
+
+          return PutWorkspaceSecretResponse(
+            configured: true,
+            displaySuffix: '4321',
+            revision: 1,
+            sequence: 1,
+          );
+        },
+      ),
+      create: (request) async {
+        createCalled = true;
+
+        return ModelConnectionView(
+          id: request.connectionId,
+          name: request.name,
+          providerId: request.providerId,
+          hasSecret: false,
+          revision: 1,
+          createdAt: now,
+          updatedAt: now,
+        );
+      },
+    );
+    final store = CloudModelStore(
+      'workspace',
+      .new(gateway),
+      modelProviderServices: _FakeModelProviderServices(result: const []),
+    );
+
+    final result = await store.createModelConnection(
+      const ModelConnectionToCreate(
+        name: 'OpenRouter',
+        workspaceId: 'workspace',
+        modelId: 'openrouter',
+        key: 'sk-or-cloud',
+      ),
+    );
+
+    expect(savedKey, 'sk-or-cloud');
     expect(createCalled, isTrue);
     expect(result.hasKey, isTrue);
   });

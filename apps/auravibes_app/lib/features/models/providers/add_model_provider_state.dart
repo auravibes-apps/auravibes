@@ -97,9 +97,16 @@ extension AddModelProviderStateFields on AddModelProviderState {
   }
 
   void setKey(String newKey) {
-    if (OpenRouterAuthorization.requires(_value.modelId)) return;
+    if (_value.useOpenRouterOAuth) return;
     if (_value.key == newKey) return;
     _value = _value.copyWith(key: newKey);
+    _invalidateConnectionVerification();
+  }
+
+  void setOpenRouterOAuth(bool enabled) {
+    if (!OpenRouterAuthorization.supportsOAuth(_value.modelId)) return;
+    if (_value.useOpenRouterOAuth == enabled) return;
+    _value = _value.copyWith(useOpenRouterOAuth: enabled, key: null, url: null);
     _invalidateConnectionVerification();
   }
 
@@ -107,12 +114,12 @@ extension AddModelProviderStateFields on AddModelProviderState {
     OpenRouterAuthorization attempt,
     String code,
   ) async {
-    if (!OpenRouterAuthorization.requires(_value.modelId)) return false;
+    if (!_hasOpenRouterOAuth(this)) return false;
     final version = _connectionVersion;
     final key = await attempt.exchange(code);
     if (key == null ||
         !_isCurrentModelProviderVerification(version) ||
-        !OpenRouterAuthorization.requires(_value.modelId)) {
+        !_hasOpenRouterOAuth(this)) {
       return false;
     }
     _value = _value.copyWith(key: key, url: null);
@@ -135,23 +142,14 @@ extension AddModelProviderStateFields on AddModelProviderState {
       modelId: modelId,
       name: _modelNameFor(this, modelId),
       authMode: authMode,
+      useOpenRouterOAuth: false,
       key: isolate || _value.authMode != authMode ? null : _value.key,
       url: isolate ? null : _value.url,
     );
   }
 
-  String? _providerNameFor(String? modelId) =>
-      ModelProviderOAuthProfiles.isCodexProvider(modelId)
-      ? ModelProviderOAuthProfiles.displayName
-      : null;
-
-  ApiModelProviderEntity? _modelForId(String? modelId) => _providerRef
-      .watch(apiModelProvidersProvider(workspaceId: _workspace))
-      .value
-      ?.firstWhereOrNull((model) => model.id == modelId);
-
   void setUrl(String? newUrl) {
-    if (OpenRouterAuthorization.requires(_value.modelId)) return;
+    if (_value.useOpenRouterOAuth) return;
     if (_value.url == newUrl) return;
     _value = _value.copyWith(url: newUrl);
     _invalidateConnectionVerification();
@@ -171,12 +169,29 @@ extension AddModelProviderStateFields on AddModelProviderState {
   }
 }
 
+bool _hasOpenRouterOAuth(AddModelProviderState state) =>
+    state._value.useOpenRouterOAuth &&
+    OpenRouterAuthorization.supportsOAuth(state._value.modelId);
+
 bool _isIsolatedModel(AddModelProviderState state, String? modelId) =>
-    OpenRouterAuthorization.requires(modelId) ||
-    OpenRouterAuthorization.requires(state._value.modelId);
+    OpenRouterAuthorization.isOpenRouter(modelId) ||
+    OpenRouterAuthorization.isOpenRouter(state._value.modelId);
 
 String? _modelNameFor(AddModelProviderState state, String? modelId) =>
-    state._modelForId(modelId)?.name ?? state._providerNameFor(modelId);
+    _modelForId(state, modelId)?.name ?? _providerNameFor(modelId);
+
+String? _providerNameFor(String? modelId) =>
+    ModelProviderOAuthProfiles.isCodexProvider(modelId)
+    ? ModelProviderOAuthProfiles.displayName
+    : null;
+
+ApiModelProviderEntity? _modelForId(
+  AddModelProviderState state,
+  String? modelId,
+) => state._providerRef
+    .watch(apiModelProvidersProvider(workspaceId: state._workspace))
+    .value
+    ?.firstWhereOrNull((model) => model.id == modelId);
 
 extension AddModelProviderVerificationActions on AddModelProviderState {
   Future<ModelProviderVerification?> verifyModelProvider() async {

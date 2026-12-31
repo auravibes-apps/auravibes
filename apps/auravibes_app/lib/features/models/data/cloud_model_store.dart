@@ -12,7 +12,6 @@ import 'package:auravibes_app/features/models/services/cloud_model_gateway.dart'
 import 'package:auravibes_app/features/models/usecases/cloud_model_connection_usecases.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
 import 'package:auravibes_app/services/model_provider_services/model_provider.dart';
-import 'package:auravibes_app/services/openrouter_authorization.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:auravibes_server_client/auravibes_server_client.dart';
 
@@ -63,7 +62,6 @@ mixin _CloudModelStoreVerificationMethods {
     ModelProviderVerificationRequest request,
   ) {
     final key = request.key?.trim();
-    _rejectOpenRouterAuthorization(request.providerId);
     final connectionId = request.connectionId;
     if (connectionId != null && (key == null || key.isEmpty)) {
       return _verifyCloudDraftModelConnection(_usecases, request, connectionId);
@@ -73,12 +71,6 @@ mixin _CloudModelStoreVerificationMethods {
     }
 
     return _verifyApiKeyModelConnection(_modelProviderServices, request, key);
-  }
-
-  void _rejectOpenRouterAuthorization(String providerId) {
-    if (OpenRouterAuthorization.requires(providerId)) {
-      throw const ProviderVerificationRequiredException();
-    }
   }
 
   Future<void> _requireCreateVerification(
@@ -188,7 +180,6 @@ mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
     ModelConnectionToCreate connection, {
     ModelProviderVerification? verification,
   }) async {
-    _rejectOpenRouterAuthorization(connection.modelId);
     await _requireCreateVerification(connection, verification);
     final id = const Uuid().v4();
     final created = await _createConnection(
@@ -239,7 +230,7 @@ mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
     ModelConnectionToUpdate update, {
     ModelProviderVerification? verification,
   }) async {
-    final existing = await _existingConnectionForUpdate(id, update);
+    final existing = await _existingConnectionForUpdate(id);
 
     final verificationReceipt = await _verificationReceiptForUpdate(
       existing,
@@ -260,27 +251,11 @@ mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
     );
   }
 
-  Future<CloudModelConnection> _existingConnectionForUpdate(
-    String id,
-    ModelConnectionToUpdate update,
-  ) async {
+  Future<CloudModelConnection> _existingConnectionForUpdate(String id) async {
     final existing = await _connectionById(id);
     if (existing == null) throw StateError('Model connection not found: $id');
-    _rejectOpenRouterUpdate(existing, update);
 
     return existing;
-  }
-
-  void _rejectOpenRouterUpdate(
-    CloudModelConnection existing,
-    ModelConnectionToUpdate update,
-  ) {
-    final changed =
-        update.key != null ||
-        (update.url != null && update.url != (existing.url ?? ''));
-    if (changed && OpenRouterAuthorization.requires(existing.providerId)) {
-      throw const ProviderVerificationRequiredException();
-    }
   }
 
   Future<void> deleteModelConnection(String id) async {

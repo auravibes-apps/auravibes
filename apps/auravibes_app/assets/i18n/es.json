@@ -187,7 +187,11 @@
       "openrouter_connect": "Autorizar con OpenRouter",
       "openrouter_code": "Pega el código de un solo uso de OpenRouter",
       "openrouter_failed": "La autorización falló o venció. Vuelve a empezar con OpenRouter.",
-      "openrouter_local": "En iOS, conecta OpenRouter en un espacio de trabajo local para que la clave se guarde en este dispositivo.",
+      "openrouter_local": "El inicio de sesión de OpenRouter solo está disponible en espacios de trabajo locales en las apps móviles y de escritorio. En espacios de trabajo en la nube o web, agrega una clave de API.",
+      "openrouter_method_label": "Método de conexión",
+      "openrouter_method_api_key": "Clave de API",
+      "openrouter_method_oauth": "Autorizar con OpenRouter",
+      "openrouter_auth_methods": "Clave de API u OAuth",
       "openrouter_ready": "Autorizado. Prueba la conexión para continuar.",
       "use_device_code": "Usar código de dispositivo",
       "oauth_waiting": "Esperando autorización...",
@@ -203,15 +207,15 @@
       "device_code_link_actions_title": "¿Abrir enlace de verificación?",
       "device_code_open_browser": "Abrir navegador",
       "device_code_copy_link": "Copiar enlace",
-"oauth_callback": {
-"success_title": "Autorización recibida",
-"success_message": "AuraVibes está terminando la conexión.",
-"error_title": "No se pudo completar la conexión",
-"error_message": "Vuelve a AuraVibes para ver el error e intentarlo de nuevo.",
-"return_button": "Volver a AuraVibes",
-"fallback": "Si AuraVibes no se abrió, selecciona el botón de arriba.",
-"manual_return": "Vuelve a AuraVibes para terminar la conexión."
-},
+      "oauth_callback": {
+        "success_title": "Autorización recibida",
+        "success_message": "AuraVibes está terminando la conexión.",
+        "error_title": "No se pudo completar la conexión",
+        "error_message": "Vuelve a AuraVibes para ver el error e intentarlo de nuevo.",
+        "return_button": "Volver a AuraVibes",
+        "fallback": "Si AuraVibes no se abrió, selecciona el botón de arriba.",
+        "manual_return": "Vuelve a AuraVibes para terminar la conexión."
+      },
       "sections": {
         "advanced": "Avanzado"
       },

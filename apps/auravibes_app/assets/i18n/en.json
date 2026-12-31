@@ -187,7 +187,11 @@
       "openrouter_connect": "Authorize with OpenRouter",
       "openrouter_code": "Paste the one-time code from OpenRouter",
       "openrouter_failed": "Authorization failed or expired. Start again with OpenRouter.",
-      "openrouter_local": "On iOS, connect OpenRouter in a local workspace so the key stays on this device.",
+      "openrouter_local": "OpenRouter sign-in is available only in local workspaces in the mobile and desktop apps. In cloud or web workspaces, add an API key.",
+      "openrouter_method_label": "Connection method",
+      "openrouter_method_api_key": "API key",
+      "openrouter_method_oauth": "Authorize with OpenRouter",
+      "openrouter_auth_methods": "API key or OAuth",
       "openrouter_ready": "Authorized. Test the connection to continue.",
       "use_device_code": "Use device code",
       "oauth_waiting": "Waiting for authorization...",
@@ -203,15 +207,15 @@
       "device_code_link_actions_title": "Open verification link?",
       "device_code_open_browser": "Open browser",
       "device_code_copy_link": "Copy link",
-"oauth_callback": {
-"success_title": "Authorization received",
-"success_message": "AuraVibes is finishing sign-in.",
-"error_title": "Sign-in could not continue",
-"error_message": "Return to AuraVibes to see the error and try again.",
-"return_button": "Return to AuraVibes",
-"fallback": "If AuraVibes did not open, select the button above.",
-"manual_return": "Switch back to AuraVibes to finish sign-in."
-},
+      "oauth_callback": {
+        "success_title": "Authorization received",
+        "success_message": "AuraVibes is finishing sign-in.",
+        "error_title": "Sign-in could not continue",
+        "error_message": "Return to AuraVibes to see the error and try again.",
+        "return_button": "Return to AuraVibes",
+        "fallback": "If AuraVibes did not open, select the button above.",
+        "manual_return": "Switch back to AuraVibes to finish sign-in."
+      },
       "sections": {
         "advanced": "Advanced"
       },

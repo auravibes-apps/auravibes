@@ -1,12 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:auravibes_app/domain/entities/model_connection_entity.dart';
-import 'package:auravibes_app/features/models/data/cloud_model_store.dart';
-import 'package:auravibes_app/features/models/models/model_provider_verification.dart';
 import 'package:auravibes_app/features/models/providers/add_model_provider_state.dart';
 import 'package:auravibes_app/features/models/providers/api_model_repository_providers.dart';
-import 'package:auravibes_app/features/models/usecases/cloud_model_connection_usecases.dart';
 import 'package:auravibes_app/services/openrouter_authorization.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
@@ -15,72 +11,113 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:riverpod/riverpod.dart';
 
-class _UnusedCloudActions extends Fake implements CloudModelConnectionUsecases;
+Future<ProviderContainer> _container() async {
+  final container = ProviderContainer.test(
+    overrides: [
+      apiModelProvidersProvider.overrideWith((_, _) async => const []),
+    ],
+  );
+  expect(
+    await container.read(
+      apiModelProvidersProvider(workspaceId: 'workspace').future,
+    ),
+    isEmpty,
+  );
+
+  return container;
+}
 
 void main() {
-  test('iOS rejects OpenRouter cloud creation before verification', () async {
-    debugDefaultTargetPlatformOverride = .iOS;
+  test('native mobile and desktop platforms support local OAuth', () {
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    final store = CloudModelStore('workspace', _UnusedCloudActions());
-    await expectLater(
-      store.createModelConnection(
-        const ModelConnectionToCreate(
-          name: 'OpenRouter',
-          workspaceId: 'workspace',
-          modelId: 'openrouter',
-          key: 'fake',
-        ),
-      ),
-      throwsA(isA<ProviderVerificationRequiredException>()),
-    );
+    expect(OpenRouterAuthorization.supportsOAuth('openrouter'), isTrue);
+    for (final platform in [
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+      TargetPlatform.linux,
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    ]) {
+      debugDefaultTargetPlatformOverride = platform;
+      expect(
+        OpenRouterAuthorization.supportsOAuth('openrouter'),
+        isTrue,
+        reason: '$platform',
+      );
+    }
+    expect(OpenRouterAuthorization.supportsOAuth('openai'), isFalse);
+    expect(OpenRouterAuthorization.isOpenRouter('openrouter'), isTrue);
+    expect(OpenRouterAuthorization.isOpenRouter('openai'), isFalse);
   });
 
-  test('iOS isolates authorized keys and rejects manual changes', () async {
-    debugDefaultTargetPlatformOverride = .iOS;
+  test('OpenRouter accepts manual API keys and edits on iOS', () async {
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    final container = ProviderContainer.test(
-      overrides: [
-        apiModelProvidersProvider.overrideWith((_, _) async => const []),
-      ],
-    );
-    expect(
-      await container.read(
-        apiModelProvidersProvider(workspaceId: 'workspace').future,
-      ),
-      isEmpty,
-    );
+    debugDefaultTargetPlatformOverride = .iOS;
+    final container = await _container();
     final provider = addModelProviderStateProvider('workspace');
-    var notifications = 0;
-    final subscription = container.listen(provider, (_, _) {
-      notifications++;
-    });
     final notifier = container.read(provider.notifier)
-      ..setKey('previous')
+      ..setKey('ignored')
       ..setUrl('https://example.org')
-      ..setModel('openrouter')
+      ..setModel('openrouter');
+    expect(container.read(provider).key, isNull);
+    expect(container.read(provider).url, isNull);
+    notifier
       ..setKey('manual')
       ..setUrl('https://example.org');
-    expect(subscription.read().key, isNull);
-    expect(notifications, greaterThan(0));
-    expect(subscription.read().url, isNull);
+    expect(container.read(provider).key, 'manual');
+    expect(container.read(provider).url, 'https://example.org');
+    expect(container.read(provider).useOpenRouterOAuth, isFalse);
+    notifier.setModel(null);
+    expect(container.read(provider).key, isNull);
+  });
+
+  test('OAuth method clears manual credentials and exchanges a key', () async {
+    final container = await _container();
+    final provider = addModelProviderStateProvider('workspace');
+    final notifier = container.read(provider.notifier)
+      ..setModel('openrouter')
+      ..setKey('manual')
+      ..setUrl('https://example.org')
+      ..setOpenRouterOAuth(true);
+    expect(container.read(provider).key, isNull);
+    expect(container.read(provider).url, isNull);
+    notifier
+      ..setKey('manual')
+      ..setUrl('https://example.org');
+    expect(container.read(provider).key, isNull);
+    expect(container.read(provider).url, isNull);
     final attempt = OpenRouterAuthorization(
       client: MockClient(
         (_) async => http.Response('{"key":"sk-or-fake"}', 200),
       ),
     );
     expect(await notifier.authorizeOpenRouter(attempt, 'code'), isTrue);
-    expect(subscription.read().key, 'sk-or-fake');
-    notifier.setModel(null);
-    expect(subscription.read().key, isNull);
+    expect(container.read(provider).key, 'sk-or-fake');
+    expect(container.read(provider).url, isNull);
+    notifier.setOpenRouterOAuth(false);
+    expect(container.read(provider).useOpenRouterOAuth, isFalse);
+    expect(container.read(provider).key, isNull);
+    notifier.setKey('manual');
+    expect(container.read(provider).key, 'manual');
   });
 
-  test('only native iOS OpenRouter uses this flow', () {
-    debugDefaultTargetPlatformOverride = .iOS;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    expect(OpenRouterAuthorization.requires('openrouter'), isTrue);
-    expect(OpenRouterAuthorization.requires('openai'), isFalse);
-    debugDefaultTargetPlatformOverride = .android;
-    expect(OpenRouterAuthorization.requires('openrouter'), isFalse);
+  test('late OAuth response does not overwrite method switch', () async {
+    final response = Completer<http.Response>();
+    final attempt = OpenRouterAuthorization(
+      client: MockClient((_) => response.future),
+    );
+    final container = await _container();
+    final provider = addModelProviderStateProvider('workspace');
+    final notifier = container.read(provider.notifier)
+      ..setModel('openrouter')
+      ..setOpenRouterOAuth(true);
+    final pending = notifier.authorizeOpenRouter(attempt, 'code');
+    notifier
+      ..setOpenRouterOAuth(false)
+      ..setKey('manual');
+    response.complete(http.Response('{"key":"sk-or-late"}', 200));
+    expect(await pending, isFalse);
+    expect(container.read(provider).key, 'manual');
   });
 
   test(

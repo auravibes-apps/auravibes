@@ -5,10 +5,18 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+final _invalidCode = RegExp('[^!-~]');
+
+bool _isUsableCode(String code, bool expired) =>
+    !expired &&
+    code.isNotEmpty &&
+    code.length <= 2048 &&
+    !code.startsWith('sk-') &&
+    !_invalidCode.hasMatch(code);
+
 // OpenRouter's no-callback flow binds the pasted code to this single verifier.
 final class OpenRouterAuthorization {
   static final _random = Random.secure();
-  static final _invalidCode = RegExp('[^!-~]');
   static final _keyPattern = RegExp(r'^sk-or-[!-~]+$');
 
   new({http.Client? client}) : _client = client ?? http.Client();
@@ -31,10 +39,10 @@ final class OpenRouterAuthorization {
 
   bool get _expired => _elapsed.elapsed >= const Duration(minutes: 10);
 
-  static bool requires(String? providerId) =>
-      providerId == 'openrouter' &&
-      !kIsWeb &&
-      defaultTargetPlatform == TargetPlatform.iOS;
+  static bool isOpenRouter(String? providerId) => providerId == 'openrouter';
+
+  static bool supportsOAuth(String? providerId) =>
+      isOpenRouter(providerId) && !kIsWeb;
 
   void cancel() {
     _cancelled = true;
@@ -56,15 +64,8 @@ final class OpenRouterAuthorization {
     }
   }
 
-  bool _isUsable(String code) =>
-      !_expired &&
-      code.isNotEmpty &&
-      code.length <= 2048 &&
-      !code.startsWith('sk-') &&
-      !_invalidCode.hasMatch(code);
-
   Future<String?> _requestKey(String code) async {
-    if (!_isUsable(code)) return null;
+    if (!_isUsableCode(code, _expired)) return null;
     final response = await _send(_request(code));
     if (response.statusCode != 200) return null;
     if (jsonDecode(response.body) case {'key': final String key}) {
