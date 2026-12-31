@@ -75,7 +75,7 @@ mixin _CloudModelStoreVerificationMethods {
     return _verifyApiKeyModelConnection(_modelProviderServices, request, key);
   }
 
-  void _rejectOpenRouterAuthorization(String? providerId) {
+  void _rejectOpenRouterAuthorization(String providerId) {
     if (OpenRouterAuthorization.requires(providerId)) {
       throw const ProviderVerificationRequiredException();
     }
