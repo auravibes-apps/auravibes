@@ -13,6 +13,7 @@ import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/router/draft_exit_guard.dart';
 import 'package:auravibes_app/router/task_return.dart';
 import 'package:auravibes_app/router/workspace_route.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:auravibes_app/widgets/app_screen.dart';
 import 'package:auravibes_app/widgets/aura_app_bar_with_drawer.dart';
 import 'package:auravibes_app/widgets/bottom_padding.dart';
@@ -878,7 +879,10 @@ class const _CredentialSaveAction({
   }
 }
 
-List<ConnectorDefinition> _connectorOptions() => connectorDefinitions
+List<ConnectorDefinition> _connectorOptions() => ProviderEligibility.connectors
+    .where(
+      (item) => !ProviderEligibility.restricted || item.identifier == 'searxng',
+    )
     .where(
       (connector) => connector.tools.any(
         (tool) => tool.requiresConnection && tool.urlTemplate != null,

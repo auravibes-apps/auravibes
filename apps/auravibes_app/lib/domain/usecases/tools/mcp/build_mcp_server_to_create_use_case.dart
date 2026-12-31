@@ -3,6 +3,7 @@ import 'package:auravibes_app/domain/entities/mcp_transport_type.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/services/mcp_service/o_auth_discovery_result.dart';
 import 'package:auravibes_app/services/mcp_service/oauth_authentication_canceled_exception.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:logging/logging.dart';
 
 final _mcpOAuthLogger = Logger('McpOAuth');
@@ -14,6 +15,12 @@ class const BuildMcpServerToCreateUseCase({
   final bool Function() isOAuthCancelled = _neverCancelOAuth,
 }) {
   Future<McpServerToCreate> call(McpServerFormToCreate serverToCreate) async {
+    ProviderEligibility.requireMcp(
+      serverToCreate.url,
+      oauth:
+          serverToCreate.authenticationType == .oauth &&
+          serverToCreate.transport is McpTransportTypeStreamableHttp,
+    );
     final serverInfo = _serverInfo(serverToCreate);
 
     return switch (serverToCreate.authenticationType) {

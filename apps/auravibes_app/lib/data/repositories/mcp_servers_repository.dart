@@ -16,6 +16,7 @@ import 'package:auravibes_app/domain/entities/mcp_server_settings_update.dart';
 import 'package:auravibes_app/domain/entities/mcp_transport_type.dart';
 import 'package:auravibes_app/domain/entities/service_connection_auth_status.dart';
 import 'package:auravibes_app/domain/models/mcp_tool_info.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:drift/drift.dart';
 
 export 'mcp_servers_repository_contract.dart';
@@ -184,6 +185,7 @@ Future<_McpServerSettingsMutation> _prepareMcpServerSettingsMutation(
   McpServersRepository repository,
   McpServerSettingsUpdate update,
 ) async {
+  ProviderEligibility.requireMcp(update.url, oauth: update.authMode == .oauth);
   final server = await repository.getMcpServerById(update.serverId);
   if (server == null) throw McpServerNotFoundException(update.serverId);
   final currentAuthMode = await _localAuthMode(
@@ -203,6 +205,11 @@ Future<_McpServerSettingsMutation> _prepareMcpServerSettingsMutation(
 Future<void> _applyMcpServerSettings(
   _McpServerSettingsMutation mutation,
 ) async {
+  if (mutation.server.url != mutation.update.url &&
+      mutation.server.serviceConnectionId != null &&
+      mutation.update.secretChange == .preserve) {
+    throw const FormatException('A new MCP endpoint requires new credentials.');
+  }
   final identityChanged = _mcpSettingsAffectIdentity(mutation);
   final nextConnectionId = await _updateMcpCredential(mutation);
   await _writeMcpServerSettings(mutation, nextConnectionId, identityChanged);

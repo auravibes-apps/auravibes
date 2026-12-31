@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:auravibes_app/features/service_connections/usecases/list_connector_connection_candidates_usecase.dart';
 import 'package:auravibes_app/features/service_connections/usecases/run_connector_tool_usecase.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:collection/collection.dart';
 import 'package:riverpod/riverpod.dart';
@@ -586,7 +587,7 @@ final connectorCommandUsecaseProvider = Provider<ConnectorCommandUsecase>((
             ..remove('_connectorOperationId'),
           operationId: arguments['_connectorOperationId'] as String? ?? '',
         )),
-    connectors: connectorDefinitions,
+    connectors: ProviderEligibility.connectors,
   );
 });
 

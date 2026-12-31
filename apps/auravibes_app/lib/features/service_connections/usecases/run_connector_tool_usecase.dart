@@ -9,6 +9,7 @@ import 'package:auravibes_app/features/service_connections/usecases/list_connect
 import 'package:auravibes_app/features/service_connections/usecases/sync_connector_tool_permissions_usecase.dart';
 import 'package:auravibes_app/providers/app_providers.dart';
 import 'package:auravibes_app/services/oauth_credential_service.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:auravibes_app/services/url/url_service.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:collection/collection.dart';
@@ -66,7 +67,8 @@ extension on RunConnectorToolUsecase {
     return (connector: connector, tool: tool);
   }
 
-  ConnectorDefinition? _connector(String connectorId) => connectorDefinitions
+  ConnectorDefinition? _connector(String connectorId) => ProviderEligibility
+      .connectors
       .where((item) => item.identifier == connectorId)
       .firstOrNull;
 

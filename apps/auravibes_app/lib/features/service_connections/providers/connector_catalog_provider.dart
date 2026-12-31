@@ -3,6 +3,7 @@ import 'package:auravibes_app/features/models/providers/api_model_repository_pro
 import 'package:auravibes_app/features/service_connections/models/connector_capability_filter.dart';
 import 'package:auravibes_app/features/service_connections/models/connector_catalog_item.dart';
 import 'package:auravibes_app/features/service_connections/providers/service_connections_provider.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -45,7 +46,7 @@ List<ConnectorCatalogOffering> _modelProviderOfferings(
 }
 
 Map<String, ConnectorDefinition> _modelProviderConnectorsById() => {
-  for (final connector in connectorDefinitions)
+  for (final connector in ProviderEligibility.connectors)
     for (final providerId in connector.compatibleModelProviderIds)
       providerId: connector,
 };
@@ -62,7 +63,7 @@ ConnectorCatalogOffering _modelProviderOffering(
 );
 
 List<ConnectorCatalogOffering> _toolSkillOfferings() => [
-  for (final connector in connectorDefinitions.where(
+  for (final connector in ProviderEligibility.connectors.where(
     (connector) => connector.tools.isNotEmpty,
   ))
     ConnectorCatalogOffering(

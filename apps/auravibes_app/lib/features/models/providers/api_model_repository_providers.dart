@@ -3,11 +3,13 @@
 import 'package:auravibes_app/data/repositories/api_model_repository.dart';
 import 'package:auravibes_app/domain/entities/api_model_entity.dart';
 import 'package:auravibes_app/domain/entities/model_providers_type.dart';
+import 'package:auravibes_app/features/models/data/cloud_model_store.dart';
 import 'package:auravibes_app/features/models/providers/model_store_providers.dart';
 import 'package:auravibes_app/features/models/services/model_sync_service.dart';
 import 'package:auravibes_app/providers/app_providers.dart';
 import 'package:auravibes_app/services/model_api_service.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -54,6 +56,16 @@ Future<List<ApiModelProviderEntity>> apiModelProviders(
   );
   final realProviders = _realProviders(await catalog.getAllProviders());
   final openAIProvider = _openAIProvider(realProviders);
+  if (ProviderEligibility.restricted) {
+    return [
+      if (catalog is! CloudModelCatalogStore && openAIProvider != null)
+        _codexProvider(openAIProvider),
+      for (final provider in realProviders)
+        if (provider.type == .openrouter &&
+            ProviderEligibility.allowsKey(provider.id, null))
+          provider,
+    ];
+  }
   if (kIsWeb || openAIProvider == null) {
     return realProviders;
   }

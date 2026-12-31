@@ -13,6 +13,7 @@ import 'package:auravibes_app/services/encryption_service.dart';
 import 'package:auravibes_app/services/legacy_api_key_storage.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
 import 'package:auravibes_app/services/model_provider_services/model_provider.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:auravibes_app/utils/string_extensions.dart';
 import 'package:drift/drift.dart';
 
@@ -91,7 +92,9 @@ class ModelConnectionRepository({
   Future<ModelProviderVerification> verifyModelConnection(
     ModelProviderVerificationRequest request,
   ) async {
+    ProviderEligibility.requireKey(request.providerId, request.url);
     final provider = await _modelProviderForUpdate(request.providerId);
+    ProviderEligibility.requireKey(provider.type, request.url);
     final key = await _verificationKey(request);
     final models = await _modelSelectionsForVerification(
       provider,
@@ -113,6 +116,11 @@ class ModelConnectionRepository({
     ModelConnectionToCreate modelConnection, {
     ModelProviderVerification? verification,
   }) async {
+    ProviderEligibility.requireConnection(
+      modelConnection.modelId,
+      modelConnection.url,
+      authMode: modelConnection.authMode,
+    );
     if (modelConnection.authMode == ModelProviderAuthMode.oauth2) {
       return await _createOAuthModelConnection(modelConnection);
     }
@@ -138,6 +146,10 @@ class ModelConnectionRepository({
     ModelProviderVerification? verification,
   }) async {
     final existing = await _editableModelConnection(modelConnectionId);
+    ProviderEligibility.requireKey(
+      existing.serviceId,
+      modelConnection.url ?? existing.url,
+    );
     final payload = await _updatePayload(
       existing,
       modelConnection,
@@ -332,6 +344,12 @@ extension ModelConnectionRepositoryHelpers on ModelConnectionRepository {
       );
     }
     final existing = await _editableModelConnection(connectionId);
+    if (ProviderEligibility.restricted &&
+        (existing.workspaceId != request.workspaceId ||
+            existing.serviceId != request.providerId ||
+            !ProviderEligibility.allowsKey(existing.serviceId, existing.url))) {
+      throw const ProviderVerificationMismatchException();
+    }
 
     return await _existingApiKey(existing);
   }

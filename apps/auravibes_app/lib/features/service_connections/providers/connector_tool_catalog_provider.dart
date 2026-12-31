@@ -1,4 +1,5 @@
 import 'package:auravibes_app/features/service_connections/models/connector_tool_catalog_item.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -6,7 +7,7 @@ part 'connector_tool_catalog_provider.g.dart';
 
 @riverpod
 List<ConnectorToolCatalogItem> connectorToolCatalog(Ref _) {
-  return _connectorToolCatalog(connectorDefinitions);
+  return _connectorToolCatalog(ProviderEligibility.connectors);
 }
 
 List<ConnectorToolCatalogItem> _connectorToolCatalog(

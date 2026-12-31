@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:auravibes_app/domain/entities/workspace_model_selection_entity.dart';
 import 'package:auravibes_app/domain/enums/credentials_model_type.dart';
 import 'package:auravibes_app/services/model_provider_services/models/antropic_response_models_item.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:auravibes_app/services/url/public_url_guard.dart';
 import 'package:http/http.dart' as http;
 import 'package:openai_dart/openai_dart.dart';
@@ -18,12 +19,16 @@ class const ModelProvider({
 class ModelProviderServices {
   Future<List<WorkspaceModelSelectionToCreate>?> getWorkspaceModelSelections(
     ModelProvider provider,
-  ) => switch (provider.type) {
-    .openai => _openAiSelections(provider),
-    .openrouter => _openRouterSelections(provider),
-    .anthropic => _anthropicSelections(provider),
-    _ => Future.value(),
-  };
+  ) {
+    ProviderEligibility.requireKey(provider.type.value, provider.url);
+
+    return switch (provider.type) {
+      .openai => _openAiSelections(provider),
+      .openrouter => _openRouterSelections(provider),
+      .anthropic => _anthropicSelections(provider),
+      _ => Future.value(),
+    };
+  }
 }
 
 Future<List<WorkspaceModelSelectionToCreate>> _openAiSelections(

@@ -1,4 +1,5 @@
 import 'package:auravibes_app/i18n/locale_keys.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 
 class const AppSkillRegistry() {
@@ -7,7 +8,8 @@ class const AppSkillRegistry() {
     _localizedSkillsManagerDefinition(),
     _agentsSkillDefinition(),
     _browserSkillDefinition(),
-    ...serviceSkillDefinitions,
+    for (final skill in serviceSkillDefinitions)
+      if (ProviderEligibility.allowsConnector(skill.slug)) skill,
   ];
 
   List<AppSkillDefinition> getRuntimeAll() => [

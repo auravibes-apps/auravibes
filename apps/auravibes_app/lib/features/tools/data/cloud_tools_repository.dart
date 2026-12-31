@@ -17,6 +17,7 @@ import 'package:auravibes_app/features/workspaces/services/cloud_resource_mapper
 import 'package:auravibes_app/features/workspaces/services/cloud_workspace_resource_store.dart';
 import 'package:auravibes_app/features/workspaces/services/cloud_workspace_state_gateway.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:auravibes_app/services/tools/native_tool_service.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:auravibes_server_client/auravibes_server_client.dart';
@@ -320,6 +321,12 @@ mixin _McpServerOperations on _CloudToolsRepositoryBase {
 
   @override
   Future<DiscoverMcpServerResult> discoverMcpServer(String id) async {
+    final resource = await _find(.mcpServer, id);
+    if (resource != null && !_cloudMcpAllowed(resource)) {
+      throw const FormatException(
+        'Unsupported MCP endpoint or authentication.',
+      );
+    }
     final discover = _discover;
     if (discover != null) return await discover(mcpServerId: id);
 
@@ -348,12 +355,13 @@ mixin _McpServerOperations on _CloudToolsRepositoryBase {
           .toList();
 
   Future<List<McpServerEntity>> getMcpServersForWorkspace(String _) async =>
-      (await _read(.mcpServer)).map(_server).toList();
+      (await _read(.mcpServer)).where(_cloudMcpAllowed).map(_server).toList();
 
   Future<McpServerEntity?> getMcpServerById(String id) async {
     final resource = await _find(.mcpServer, id);
+    if (resource == null || !_cloudMcpAllowed(resource)) return null;
 
-    return resource == null ? null : _server(resource);
+    return _server(resource);
   }
 }
 
@@ -511,6 +519,12 @@ void _validateCloudMcpSettings(
   McpServerSettingsUpdate update,
   _CloudMcpCurrentSettings current,
 ) {
+  ProviderEligibility.requireMcp(update.url, oauth: update.authMode == .oauth);
+  if (current.hasSecret &&
+      current.url != update.url &&
+      update.secretChange == .preserve) {
+    throw const FormatException('A new MCP endpoint requires new credentials.');
+  }
   _validateCloudMcpRevision(resource, update, current.secretRevision);
   _validateMcpSettingsUpdate(update, current.authMode, current.hasSecret);
 }
@@ -814,6 +828,10 @@ mixin _ToolsGroupOperations on _CloudToolsRepositoryBase {
 
 extension on _CloudToolsRepositoryBase {
   void _validateCloudMcpServer(McpServerFormToCreate server) {
+    ProviderEligibility.requireMcp(
+      server.url,
+      oauth: server.authenticationType == .oauth,
+    );
     WorkspaceCapabilities.cloud
       ..require(
         supported:
@@ -943,6 +961,15 @@ extension on _CloudToolsRepositoryBase {
 
   Map<String, dynamic> _data(WorkspaceResource value) =>
       CloudResourceMapper.decode(value);
+
+  bool _cloudMcpAllowed(WorkspaceResource resource) {
+    final data = _data(resource);
+
+    return ProviderEligibility.allowsMcp(
+      data['url'] as String? ?? '',
+      oauth: _mcpAuthMode(data['authType']) == .oauth,
+    );
+  }
 }
 
 extension on _CloudToolsRepositoryBase {

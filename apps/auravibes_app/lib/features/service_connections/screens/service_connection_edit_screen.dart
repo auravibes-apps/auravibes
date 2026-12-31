@@ -17,6 +17,7 @@ import 'package:auravibes_app/features/workspaces/providers/workspace_repository
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/router/draft_exit_guard.dart';
 import 'package:auravibes_app/router/workspace_route.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:auravibes_app/widgets/app_screen.dart';
 import 'package:auravibes_app/widgets/aura_app_bar_with_drawer.dart';
 import 'package:auravibes_app/widgets/bottom_padding.dart';
@@ -1440,7 +1441,8 @@ class const _ModelProviderEditFields({
       children: [
         _ModelProviderNameInput(owner: owner),
         _ModelProviderKeyInput(owner: owner, suffix: suffix),
-        _ModelProviderUrlInput(owner: owner, state: state),
+        if (!ProviderEligibility.restricted)
+          _ModelProviderUrlInput(owner: owner, state: state),
       ],
       spacing: .md,
       crossAxisAlignment: .start,

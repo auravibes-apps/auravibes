@@ -10,6 +10,7 @@ import 'package:auravibes_app/services/mcp_service/mcp_streamable_http_response_
 import 'package:auravibes_app/services/mcp_service/mcp_verification_session.dart';
 import 'package:auravibes_app/services/mcp_service/mcp_web_sse_client_transport.dart';
 import 'package:auravibes_app/services/oauth_credential_service.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
@@ -719,17 +720,26 @@ Future<mcp.ClientTransport> _createTransportConfig(
   McpServerToCreate server, {
   required OAuthCredentialService? oauthCredentialService,
   http.Client? httpClient,
-}) => switch (server.transport) {
-  McpTransportTypeSSE() => _createSseTransportConfig(
-    server,
-    oauthCredentialService: oauthCredentialService,
-  ),
-  McpTransportTypeStreamableHttp() => _createHttpTransportConfig(
-    server,
-    oauthCredentialService: oauthCredentialService,
-    httpClient: httpClient,
-  ),
-};
+}) {
+  ProviderEligibility.requireMcp(
+    server.url,
+    oauth:
+        server.authenticationType is McpAuthenticationTypeOAuth &&
+        server.transport is McpTransportTypeStreamableHttp,
+  );
+
+  return switch (server.transport) {
+    McpTransportTypeSSE() => _createSseTransportConfig(
+      server,
+      oauthCredentialService: oauthCredentialService,
+    ),
+    McpTransportTypeStreamableHttp() => _createHttpTransportConfig(
+      server,
+      oauthCredentialService: oauthCredentialService,
+      httpClient: httpClient,
+    ),
+  };
+}
 
 Future<mcp.ClientTransport> _createSseTransportConfig(
   McpServerToCreate server, {

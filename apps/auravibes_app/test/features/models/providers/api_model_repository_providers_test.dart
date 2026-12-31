@@ -125,6 +125,38 @@ void main() {
   });
 
   group('apiModelProvidersProvider', () {
+    test('iOS offers local ChatGPT without exposing key providers', () async {
+      debugDefaultTargetPlatformOverride = .iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      final container = ProviderContainer(
+        overrides: [
+          modelCatalogStoreProvider.overrideWith(
+            (_, _) async => _FakeApiModelRepository(
+              providers: const [
+                ApiModelProviderEntity(id: 'openai', name: 'AI', type: .openai),
+                ApiModelProviderEntity(
+                  id: 'anthropic',
+                  name: 'A',
+                  type: .anthropic,
+                ),
+                ApiModelProviderEntity(id: 'proxy', name: 'P', type: .openai),
+                ApiModelProviderEntity(
+                  id: 'openrouter',
+                  name: 'R',
+                  type: .openrouter,
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      final result = await container.read(
+        apiModelProvidersProvider(workspaceId: 'workspace').future,
+      );
+      expect(result.map((item) => item.id), ['openai-codex', 'openrouter']);
+    });
+
     test('returns providers from repository', () async {
       final providers = [
         const ApiModelProviderEntity(

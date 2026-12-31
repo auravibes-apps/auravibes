@@ -10,6 +10,7 @@ import 'package:auravibes_app/domain/entities/service_connection_auth_status.dar
 import 'package:auravibes_app/domain/entities/workspace_model_selection_entity.dart';
 import 'package:auravibes_app/features/models/models/model_stores.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 
 typedef _ModelProviderInput = ({
@@ -105,7 +106,10 @@ class WorkspaceModelSelectionRepository(final AppDatabase _database)
           workspaceIds: filter.workspaces,
         );
 
-    return tableResults.map(_withProviderTableToEntity).toList();
+    return tableResults
+        .map(_withProviderTableToEntity)
+        .where(ProviderEligibility.allowsSelection)
+        .toList();
   }
 
   Stream<List<WorkspaceModelSelectionWithConnectionEntity>>
@@ -115,8 +119,10 @@ class WorkspaceModelSelectionRepository(final AppDatabase _database)
           workspaceIds: filter.workspaces,
         )
         .map(
-          (tableResults) =>
-              tableResults.map(_withProviderTableToEntity).toList(),
+          (tableResults) => tableResults
+              .map(_withProviderTableToEntity)
+              .where(ProviderEligibility.allowsSelection)
+              .toList(),
         );
   }
 
@@ -127,7 +133,11 @@ class WorkspaceModelSelectionRepository(final AppDatabase _database)
         .getWorkspaceModelSelectionById(id);
     if (workspaceModelSelectionWithConnection == null) return null;
 
-    return _withProviderTableToEntity(workspaceModelSelectionWithConnection);
+    final item = _withProviderTableToEntity(
+      workspaceModelSelectionWithConnection,
+    );
+
+    return ProviderEligibility.allowsSelection(item) ? item : null;
   }
 
   @override

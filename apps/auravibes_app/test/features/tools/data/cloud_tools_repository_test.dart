@@ -241,8 +241,8 @@ void main() {
         url: 'https://new.example.com/mcp',
         transport: const McpTransportTypeSSE(),
         authMode: .bearerToken,
-        secretChange: .preserve,
-        secret: null,
+        secretChange: .replace,
+        secret: 'rotated-secret',
         expectedRevision: current?.revision,
         expectedSecretRevision: current?.secretRevision,
       ),
@@ -265,7 +265,7 @@ void main() {
     expect(request.resourceOperation.expectedRevision, 9);
     expect(request.secretKind, WorkspaceSecretKind.mcp);
     expect(request.scope, WorkspaceSecretScope.workspace);
-    expect(request.secret, isNull);
+    expect(request.secret, 'rotated-secret');
     expect(request.clearSecret, isFalse);
     expect(request.expectedSecretRevision, 4);
     expect(data['name'], 'Renamed Catalog');

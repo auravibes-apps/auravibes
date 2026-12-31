@@ -701,6 +701,24 @@ void main() {
         expect(updatedTool.permissions, PermissionAccess.granted);
       });
 
+      test('cannot move a saved OAuth credential to another URL', () async {
+        final server = (await seedServer(oauth: true)).server;
+        await expectLater(
+          fixture.repository.updateMcpServerSettings(
+            .new(
+              serverId: server.id,
+              name: server.name,
+              url: 'https://other.example/mcp',
+              transport: server.transport,
+              authMode: .oauth,
+              secretChange: .preserve,
+              secret: null,
+            ),
+          ),
+          throwsFormatException,
+        );
+      });
+
       test('marks OAuth for reauth when transport changes', () async {
         final server = (await seedServer(oauth: true)).server;
 

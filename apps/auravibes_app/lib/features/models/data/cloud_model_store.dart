@@ -12,6 +12,7 @@ import 'package:auravibes_app/features/models/services/cloud_model_gateway.dart'
 import 'package:auravibes_app/features/models/usecases/cloud_model_connection_usecases.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
 import 'package:auravibes_app/services/model_provider_services/model_provider.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:auravibes_server_client/auravibes_server_client.dart';
 
@@ -61,6 +62,11 @@ mixin _CloudModelStoreVerificationMethods {
   Future<ModelProviderVerification> verifyModelConnection(
     ModelProviderVerificationRequest request,
   ) {
+    ProviderEligibility.requireConnection(
+      request.providerId,
+      request.url,
+      authMode: .forProviderId(request.providerId),
+    );
     final key = request.key?.trim();
     final connectionId = request.connectionId;
     if (connectionId != null && (key == null || key.isEmpty)) {
@@ -180,6 +186,11 @@ mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
     ModelConnectionToCreate connection, {
     ModelProviderVerification? verification,
   }) async {
+    ProviderEligibility.requireConnection(
+      connection.modelId,
+      connection.url,
+      authMode: connection.authMode,
+    );
     await _requireCreateVerification(connection, verification);
     final id = const Uuid().v4();
     final created = await _createConnection(
@@ -233,6 +244,11 @@ mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
     final existing = await _connectionById(id);
     if (existing == null) throw StateError('Model connection not found: $id');
 
+    ProviderEligibility.requireConnection(
+      existing.providerId,
+      update.url ?? existing.url,
+      authMode: .forProviderId(existing.providerId),
+    );
     final verificationReceipt = await _verificationReceiptForUpdate(
       existing,
       update,
@@ -315,8 +331,10 @@ mixin _CloudModelStoreSelectionMethods {
 
   Stream<List<WorkspaceModelSelectionWithConnectionEntity>> watch(String _) =>
       _usecases.watchSelections().map(
-        (items) =>
-            items.map((item) => _selectionEntity(item, _workspaceId)).toList(),
+        (items) => items
+            .map((item) => _selectionEntity(item, _workspaceId))
+            .where(ProviderEligibility.allowsSelection)
+            .toList(),
       );
 
   Future<WorkspaceModelSelectionWithConnectionEntity?> getById(

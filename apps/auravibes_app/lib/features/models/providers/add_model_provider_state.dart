@@ -18,6 +18,7 @@ import 'package:auravibes_app/features/workspaces/providers/workspace_session_pr
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
 import 'package:auravibes_app/services/openai_siwc_service.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:collection/collection.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:logging/logging.dart';
@@ -115,7 +116,10 @@ extension AddModelProviderStateFields on AddModelProviderState {
       modelId: modelId,
       name: model?.name ?? _providerNameFor(modelId),
       authMode: authMode,
-      key: _value.authMode == authMode ? _value.key : null,
+      key: ProviderEligibility.restricted || _value.authMode != authMode
+          ? null
+          : _value.key,
+      url: ProviderEligibility.restricted ? null : _value.url,
     );
   }
 

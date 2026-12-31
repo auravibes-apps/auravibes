@@ -8,6 +8,7 @@ import 'package:auravibes_app/features/service_connections/models/connector_conn
 import 'package:auravibes_app/features/service_connections/providers/service_connection_repository_provider.dart';
 import 'package:auravibes_app/features/service_connections/usecases/cloud_service_connection_usecases.dart';
 import 'package:auravibes_app/features/workspaces/providers/workspace_session_provider.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:riverpod/riverpod.dart';
 
@@ -27,8 +28,13 @@ class const ListConnectorConnectionCandidatesUsecase(
     required String workspaceId,
     required ConnectorDefinition connector,
   }) async {
+    if (!ProviderEligibility.allowsConnector(connector.identifier)) return [];
     final connections = await _cloudServiceConnectionsReader?.call(workspaceId);
     if (connections != null) {
+      if (ProviderEligibility.restricted && connector.identifier == 'codex') {
+        return [];
+      }
+
       return _cloudConnectorCandidates(
         connections,
         await _cloudModelConnectionsReader?.call(workspaceId) ?? const [],
@@ -52,10 +58,13 @@ class const ListConnectorConnectionCandidatesUsecase(
 
     return [
       for (final candidate in candidates)
-        ConnectorConnectionCandidate(
-          id: _prefixedId(candidate),
-          name: candidate.name,
-        ),
+        if (!ProviderEligibility.restricted ||
+            connector.identifier != 'codex' ||
+            candidate.kind == ServiceConnectionKindTable.modelProvider)
+          ConnectorConnectionCandidate(
+            id: _prefixedId(candidate),
+            name: candidate.name,
+          ),
     ];
   }
 

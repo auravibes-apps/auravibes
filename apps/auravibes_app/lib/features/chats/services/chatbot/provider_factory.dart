@@ -10,6 +10,7 @@ import 'package:auravibes_app/features/chats/services/chatbot/app_open_ai_plugin
 import 'package:auravibes_app/features/chats/services/chatbot/chat_completions_plugin.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/openai_codex_plugin.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
+import 'package:auravibes_app/services/provider_eligibility.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:genkit/genkit.dart';
@@ -206,6 +207,9 @@ extension _ProviderFactoryRequest on ProviderFactory {
     _ProviderRequestInput input,
   ) async {
     final config = input.config;
+    if (!ProviderEligibility.allowsSelection(config)) {
+      throw const FormatException('Unsupported model connection.');
+    }
     final sampling = _providerSamplingContext(config);
     final apiKey = await _resolveCredential(config);
 
