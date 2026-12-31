@@ -92,10 +92,7 @@ class ModelConnectionRepository({
   Future<ModelProviderVerification> verifyModelConnection(
     ModelProviderVerificationRequest request,
   ) async {
-    if (requiresOpenRouterAuthorization(request.providerId) &&
-        (request.url != null || request.connectionId != null)) {
-      throw const ProviderVerificationRequiredException();
-    }
+    _rejectOpenRouterVerification(request);
     final provider = await _modelProviderForUpdate(request.providerId);
     final key = await _verificationKey(request);
     final models = await _modelSelectionsForVerification(
@@ -118,12 +115,7 @@ class ModelConnectionRepository({
     ModelConnectionToCreate modelConnection, {
     ModelProviderVerification? verification,
   }) async {
-    if (requiresOpenRouterAuthorization(modelConnection.modelId) &&
-        (verification == null ||
-            modelConnection.url != null ||
-            modelConnection.authMode != ModelProviderAuthMode.apiKey)) {
-      throw const ProviderVerificationRequiredException();
-    }
+    _rejectOpenRouterCreate(modelConnection, verification);
     if (modelConnection.authMode == ModelProviderAuthMode.oauth2) {
       return await _createOAuthModelConnection(modelConnection);
     }
@@ -149,12 +141,7 @@ class ModelConnectionRepository({
     ModelProviderVerification? verification,
   }) async {
     final existing = await _editableModelConnection(modelConnectionId);
-    if (requiresOpenRouterAuthorization(existing.serviceId) &&
-        (modelConnection.key != null ||
-            _nextUpdateUrl(existing.url, modelConnection.url) !=
-                existing.url)) {
-      throw const ProviderVerificationRequiredException();
-    }
+    _rejectOpenRouterUpdate(existing, modelConnection);
     final payload = await _updatePayload(
       existing,
       modelConnection,
@@ -233,6 +220,39 @@ extension ModelConnectionRepositoryCloudOAuth on ModelConnectionRepository {
     } on Object {
       await _encryptionService.deleteCredential(data.encryptedToken);
       rethrow;
+    }
+  }
+
+  void _rejectOpenRouterVerification(ModelProviderVerificationRequest request) {
+    final changesRoute = request.url != null || request.connectionId != null;
+    if (changesRoute && OpenRouterAuthorization.requires(request.providerId)) {
+      throw const ProviderVerificationRequiredException();
+    }
+  }
+
+  void _rejectOpenRouterCreate(
+    ModelConnectionToCreate modelConnection,
+    ModelProviderVerification? verification,
+  ) {
+    final invalid =
+        verification == null ||
+        modelConnection.url != null ||
+        modelConnection.authMode != ModelProviderAuthMode.apiKey;
+    if (invalid && OpenRouterAuthorization.requires(modelConnection.modelId)) {
+      throw const ProviderVerificationRequiredException();
+    }
+  }
+
+  void _rejectOpenRouterUpdate(
+    ServiceConnectionTable existing,
+    ModelConnectionToUpdate modelConnection,
+  ) {
+    final changesUrl =
+        _nextUpdateUrl(existing.url, modelConnection.url) != existing.url;
+    final changesCredentials = modelConnection.key != null || changesUrl;
+    if (changesCredentials &&
+        OpenRouterAuthorization.requires(existing.serviceId)) {
+      throw const ProviderVerificationRequiredException();
     }
   }
 

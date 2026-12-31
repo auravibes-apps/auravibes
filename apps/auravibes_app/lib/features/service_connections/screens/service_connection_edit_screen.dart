@@ -1410,6 +1410,9 @@ class const _ModelProviderEditForm({
   required final _ModelProviderEditState state,
   required final _ServiceConnectionEditScreenState owner,
 }) extends StatelessWidget {
+  bool get _isIOSOpenRouter =>
+      OpenRouterAuthorization.requires(state.connection.modelId);
+
   @override
   Widget build(BuildContext context) {
     final connection = state.connection;
@@ -1423,7 +1426,7 @@ class const _ModelProviderEditForm({
           suffix: connection.keySuffix,
         ),
         _ModelProviderVerificationError(owner: owner),
-        if (!requiresOpenRouterAuthorization(connection.modelId))
+        if (!_isIOSOpenRouter)
           _ModelProviderVerifyButton(state: state, owner: owner),
         _ModelProviderEditSaveButton(state: state, owner: owner),
       ],
@@ -1441,7 +1444,7 @@ class const _ModelProviderEditFields({
     return AuraColumn(
       children: [
         _ModelProviderNameInput(owner: owner),
-        if (!requiresOpenRouterAuthorization(state.connection.modelId)) ...[
+        if (!OpenRouterAuthorization.requires(state.connection.modelId)) ...[
           _ModelProviderKeyInput(owner: owner, suffix: suffix),
           _ModelProviderUrlInput(owner: owner, state: state),
         ],

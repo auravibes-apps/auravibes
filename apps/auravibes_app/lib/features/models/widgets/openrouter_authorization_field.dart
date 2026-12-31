@@ -34,51 +34,16 @@ class _AuthorizationState extends ConsumerState<OpenRouterAuthorizationField> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(addModelProviderStateProvider(widget.workspaceId));
-    if (state.key != null) {
-      return const TextLocale(
-        LocaleKeys.models_screens_add_provider_openrouter_ready,
-      );
-    }
-    final attempt = _attempt;
+    if (state.key != null) return const _ReadyMessage();
 
-    return AuraColumn(
-      children: [
-        if (_failed)
-          const TextLocale(
-            LocaleKeys.models_screens_add_provider_openrouter_failed,
-          ),
-        if (attempt == null)
-          AuraButton(
-            onPressed: () => unawaited(_start()),
-            child: const TextLocale(
-              LocaleKeys.models_screens_add_provider_openrouter_connect,
-            ),
-          )
-        else ...[
-          AuraInput(
-            controller: _code,
-            label: const TextLocale(
-              LocaleKeys.models_screens_add_provider_openrouter_code,
-            ),
-            obscureText: true,
-          ),
-          AuraButton(
-            onPressed: () => unawaited(_finish(attempt)),
-            child: const TextLocale(LocaleKeys.common_confirm),
-            isLoading: _busy,
-            disabled: _busy,
-          ),
-          AuraButton(
-            onPressed: _reset,
-            child: const TextLocale(
-              LocaleKeys.models_screens_add_provider_cancel_connection,
-            ),
-            variant: .outlined,
-          ),
-        ],
-      ],
-      spacing: .sm,
-      crossAxisAlignment: .stretch,
+    return _AuthorizationForm(
+      failed: _failed,
+      attempt: _attempt,
+      controller: _code,
+      busy: _busy,
+      onStart: _start,
+      onFinish: _finish,
+      onCancel: _reset,
     );
   }
 
@@ -117,4 +82,117 @@ class _AuthorizationState extends ConsumerState<OpenRouterAuthorizationField> {
     if (!mounted || _attempt != attempt) return;
     _reset(failed: !accepted);
   }
+}
+
+class const _AuthorizationForm({
+  required final bool failed,
+  required final OpenRouterAuthorization? attempt,
+  required final TextEditingController controller,
+  required final bool busy,
+  required final Future<void> Function() onStart,
+  required final Future<void> Function(OpenRouterAuthorization) onFinish,
+  required final VoidCallback onCancel,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final attempt = this.attempt;
+
+    return AuraColumn(
+      children: [
+        if (failed) const _FailedMessage(),
+        if (attempt == null)
+          _ConnectButton(onPressed: onStart)
+        else
+          _CodeEntry(
+            attempt: attempt,
+            controller: controller,
+            busy: busy,
+            onFinish: onFinish,
+            onCancel: onCancel,
+          ),
+      ],
+      spacing: .sm,
+      crossAxisAlignment: .stretch,
+    );
+  }
+}
+
+class const _ReadyMessage() extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) =>
+      const TextLocale(LocaleKeys.models_screens_add_provider_openrouter_ready);
+}
+
+class const _FailedMessage() extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => const TextLocale(
+    LocaleKeys.models_screens_add_provider_openrouter_failed,
+  );
+}
+
+class const _ConnectButton({required final Future<void> Function() onPressed})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => AuraButton(
+    onPressed: () => unawaited(onPressed()),
+    child: const TextLocale(
+      LocaleKeys.models_screens_add_provider_openrouter_connect,
+    ),
+  );
+}
+
+class const _CodeEntry({
+  required final OpenRouterAuthorization attempt,
+  required final TextEditingController controller,
+  required final bool busy,
+  required final Future<void> Function(OpenRouterAuthorization) onFinish,
+  required final VoidCallback onCancel,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => AuraColumn(
+    children: [
+      _CodeInput(controller: controller),
+      _ConfirmButton(busy: busy, onPressed: () => unawaited(onFinish(attempt))),
+      _CancelButton(onPressed: onCancel),
+    ],
+    spacing: .sm,
+    crossAxisAlignment: .stretch,
+  );
+}
+
+class const _CodeInput({required final TextEditingController controller})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => AuraInput(
+    controller: controller,
+    label: const TextLocale(
+      LocaleKeys.models_screens_add_provider_openrouter_code,
+    ),
+    obscureText: true,
+  );
+}
+
+class const _ConfirmButton({
+  required final bool busy,
+  required final VoidCallback onPressed,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => AuraButton(
+    onPressed: onPressed,
+    child: const TextLocale(LocaleKeys.common_confirm),
+    isLoading: busy,
+    disabled: busy,
+  );
+}
+
+class const _CancelButton({required final VoidCallback onPressed})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => AuraButton(
+    onPressed: onPressed,
+    child: const TextLocale(
+      LocaleKeys.models_screens_add_provider_cancel_connection,
+    ),
+    variant: .outlined,
+  );
 }

@@ -97,7 +97,7 @@ extension AddModelProviderStateFields on AddModelProviderState {
   }
 
   void setKey(String newKey) {
-    if (requiresOpenRouterAuthorization(_value.modelId)) return;
+    if (OpenRouterAuthorization.requires(_value.modelId)) return;
     if (_value.key == newKey) return;
     _value = _value.copyWith(key: newKey);
     _invalidateConnectionVerification();
@@ -107,12 +107,12 @@ extension AddModelProviderStateFields on AddModelProviderState {
     OpenRouterAuthorization attempt,
     String code,
   ) async {
-    if (!requiresOpenRouterAuthorization(_value.modelId)) return false;
+    if (!OpenRouterAuthorization.requires(_value.modelId)) return false;
     final version = _connectionVersion;
     final key = await attempt.exchange(code);
     if (key == null ||
         !_isCurrentModelProviderVerification(version) ||
-        !requiresOpenRouterAuthorization(_value.modelId)) {
+        !OpenRouterAuthorization.requires(_value.modelId)) {
       return false;
     }
     _value = _value.copyWith(key: key, url: null);
@@ -128,17 +128,14 @@ extension AddModelProviderStateFields on AddModelProviderState {
   }
 
   AddModelProviderModel _stateForModel(String? modelId) {
-    final model = _modelForId(modelId);
     final authMode = ModelProviderAuthMode.forProviderId(modelId);
-    final isolate =
-        requiresOpenRouterAuthorization(modelId) ||
-        requiresOpenRouterAuthorization(_value.modelId);
+    final isolate = _isIsolatedModel(this, modelId);
 
     return _value.copyWith(
       modelId: modelId,
-      name: model?.name ?? _providerNameFor(modelId),
+      name: _modelNameFor(this, modelId),
       authMode: authMode,
-      key: !isolate && _value.authMode == authMode ? _value.key : null,
+      key: isolate || _value.authMode != authMode ? null : _value.key,
       url: isolate ? null : _value.url,
     );
   }
@@ -154,7 +151,7 @@ extension AddModelProviderStateFields on AddModelProviderState {
       ?.firstWhereOrNull((model) => model.id == modelId);
 
   void setUrl(String? newUrl) {
-    if (requiresOpenRouterAuthorization(_value.modelId)) return;
+    if (OpenRouterAuthorization.requires(_value.modelId)) return;
     if (_value.url == newUrl) return;
     _value = _value.copyWith(url: newUrl);
     _invalidateConnectionVerification();
@@ -173,6 +170,13 @@ extension AddModelProviderStateFields on AddModelProviderState {
     );
   }
 }
+
+bool _isIsolatedModel(AddModelProviderState state, String? modelId) =>
+    OpenRouterAuthorization.requires(modelId) ||
+    OpenRouterAuthorization.requires(state._value.modelId);
+
+String? _modelNameFor(AddModelProviderState state, String? modelId) =>
+    state._modelForId(modelId)?.name ?? state._providerNameFor(modelId);
 
 extension AddModelProviderVerificationActions on AddModelProviderState {
   Future<ModelProviderVerification?> verifyModelProvider() async {

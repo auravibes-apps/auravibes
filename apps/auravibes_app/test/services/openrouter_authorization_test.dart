@@ -43,8 +43,11 @@ void main() {
         apiModelProvidersProvider.overrideWith((_, _) async => const []),
       ],
     );
-    await container.read(
-      apiModelProvidersProvider(workspaceId: 'workspace').future,
+    expect(
+      await container.read(
+        apiModelProvidersProvider(workspaceId: 'workspace').future,
+      ),
+      isEmpty,
     );
     final provider = addModelProviderStateProvider('workspace');
     var notifications = 0;
@@ -74,10 +77,10 @@ void main() {
   test('only native iOS OpenRouter uses this flow', () {
     debugDefaultTargetPlatformOverride = .iOS;
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    expect(requiresOpenRouterAuthorization('openrouter'), isTrue);
-    expect(requiresOpenRouterAuthorization('openai'), isFalse);
+    expect(OpenRouterAuthorization.requires('openrouter'), isTrue);
+    expect(OpenRouterAuthorization.requires('openai'), isFalse);
     debugDefaultTargetPlatformOverride = .android;
-    expect(requiresOpenRouterAuthorization('openrouter'), isFalse);
+    expect(OpenRouterAuthorization.requires('openrouter'), isFalse);
   });
 
   test(

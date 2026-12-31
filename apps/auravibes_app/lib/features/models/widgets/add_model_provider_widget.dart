@@ -1219,10 +1219,14 @@ class const _ModelProviderSecretFieldsVisibility({
   required final _AddModelProviderFormValues values,
   required final VoidCallback onSubmit,
 }) extends StatelessWidget {
+  bool get _isIOSOpenRouter => OpenRouterAuthorization.requires(
+    values.request.runtime.selection.modelId,
+  );
+
   @override
   Widget build(BuildContext _) {
     final request = values.request;
-    if (requiresOpenRouterAuthorization(request.runtime.selection.modelId)) {
+    if (_isIOSOpenRouter) {
       if (request.capabilities != WorkspaceCapabilities.local) {
         return const TextLocale(
           LocaleKeys.models_screens_add_provider_openrouter_local,
@@ -1724,14 +1728,17 @@ class const _CreateButtonActions({
   ({bool isSubmitting, bool disabled}) get _oauthState =>
       (isSubmitting: isSubmitting, disabled: disabled);
 
+  bool get _hideForOpenRouter =>
+      OpenRouterAuthorization.requires(
+        values.request.runtime.selection.modelId,
+      ) &&
+      disabled &&
+      !isSubmitting &&
+      !isTesting;
+
   @override
   Widget build(BuildContext _) {
-    if (requiresOpenRouterAuthorization(
-          values.request.runtime.selection.modelId,
-        ) &&
-        disabled &&
-        !isSubmitting &&
-        !isTesting) {
+    if (_hideForOpenRouter) {
       return const SizedBox.shrink();
     }
     if (!values.request.runtime.selection.isOAuth) {
@@ -2607,7 +2614,7 @@ class const _ModelProviderListItem({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext _) {
-    final authMode = requiresOpenRouterAuthorization(model.id)
+    final authMode = OpenRouterAuthorization.requires(model.id)
         ? ModelProviderAuthMode.oauth2
         : ModelProviderAuthMode.forProviderId(model.id);
 
