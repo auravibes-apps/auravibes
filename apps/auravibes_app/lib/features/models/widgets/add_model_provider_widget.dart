@@ -2355,12 +2355,13 @@ class const _ModelProviderSelectionContent({
   required final bool showHeading,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => state.models == null
+  Widget build(BuildContext context) => state.hasLoadFailed
       ? _ReloadModelProvidersButton(
           onPressed: () => _reloadModelProviders(ref, workspaceId),
         )
       : _SelectModelProviderView(
           searchQuery: state.searchQuery,
+          isLoading: state.models == null,
           filteredModels: state.filteredModels,
           onSearchChanged: state.onSearchChanged,
           onModelSelected: state.onModelSelected,
@@ -2370,6 +2371,7 @@ class const _ModelProviderSelectionContent({
 
 class const _ModelProviderSelectionState({
   required final List<ApiModelProviderEntity>? models,
+  required final bool hasLoadFailed,
   required final String searchQuery,
   required final List<ApiModelProviderEntity> filteredModels,
   required final ValueChanged<String> onSearchChanged,
@@ -2386,6 +2388,7 @@ _ModelProviderSelectionState _useModelProviderSelection(
 
   return _buildModelProviderSelectionState(
     models,
+    _watchModelProvidersFailed(ref, workspaceId),
     searchQuery,
     addModelProvider,
   );
@@ -2393,6 +2396,7 @@ _ModelProviderSelectionState _useModelProviderSelection(
 
 _ModelProviderSelectionState _buildModelProviderSelectionState(
   List<ApiModelProviderEntity>? models,
+  bool hasLoadFailed,
   ValueNotifier<String> searchQuery,
   AddModelProviderState addModelProvider,
 ) {
@@ -2400,6 +2404,7 @@ _ModelProviderSelectionState _buildModelProviderSelectionState(
 
   return _ModelProviderSelectionState(
     models: models,
+    hasLoadFailed: hasLoadFailed,
     searchQuery: searchQuery.value,
     filteredModels: filteredModels,
     onSearchChanged: (value) => searchQuery.value = value,
@@ -2419,6 +2424,11 @@ List<ApiModelProviderEntity>? _watchModelProviders(
   WidgetRef ref,
   String workspaceId,
 ) => ref.watch(apiModelProvidersProvider(workspaceId: workspaceId)).value;
+
+bool _watchModelProvidersFailed(WidgetRef ref, String workspaceId) => ref.watch(
+  apiModelProvidersProvider(workspaceId: workspaceId)
+      .select((providers) => providers.hasError && !providers.hasValue),
+);
 
 AddModelProviderState _watchAddModelProviderNotifier(
   WidgetRef ref,
@@ -2454,6 +2464,7 @@ List<ApiModelProviderEntity> _filterModelProviders(
 
 class const _SelectModelProviderView({
   required final String searchQuery,
+  required final bool isLoading,
   required final List<ApiModelProviderEntity> filteredModels,
   required final ValueChanged<String> onSearchChanged,
   required final ValueChanged<String> onModelSelected,
@@ -2468,10 +2479,12 @@ class const _SelectModelProviderView({
         showHeading: showHeading,
       ),
       Expanded(
-        child: _ModelProviderResults(
-          models: filteredModels,
-          onModelSelected: onModelSelected,
-        ),
+        child: isLoading
+            ? const Center(child: AuraSpinner())
+            : _ModelProviderResults(
+                models: filteredModels,
+                onModelSelected: onModelSelected,
+              ),
       ),
     ],
   );
