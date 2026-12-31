@@ -9,6 +9,7 @@ import 'package:auravibes_app/features/chats/agent_adapters/chat_a2ui_genui_adap
 import 'package:auravibes_app/features/chats/models/chat_a2ui_message_state.dart';
 import 'package:auravibes_app/features/chats/notifiers/chat_a2ui_runtime.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/provider_factory.dart';
+import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/services/oauth_credential_service.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:genkit/genkit.dart' hide FinishReason;
@@ -18,6 +19,12 @@ class ChatbotService({
   required ServiceConnectionRepository serviceConnectionRepository,
   OAuthCredentialService? oauthCredentialService,
   ProviderFactory? providerFactory,
+  final Future<bool> Function(
+    WorkspaceModelSelectionWithConnectionEntity,
+    String, {
+    required bool interactive,
+  })?
+  authorizeSharing,
 }) {
   final ProviderFactory _providerFactory =
       providerFactory ??
@@ -31,16 +38,32 @@ class ChatbotService({
     List<ChatMessage> history, {
     ChatbotMessageOptions options = const ChatbotMessageOptions(),
     ChatA2uiRuntime? a2uiRuntime,
-  }) => _sendMessage((
-    service: this,
-    chatProvider: chatProvider,
-    history: history,
-    tools: options.tools,
-    transcriptContextEntries: options.transcriptContextEntries,
-    sessionId: options.sessionId,
-    reasoningConfiguration: options.reasoningConfiguration,
-    a2uiRuntime: a2uiRuntime,
-  ));
+  }) =>
+      Stream.fromFuture(_authorize(chatProvider, interactive: true))
+          .asyncExpand(
+            (_) => _sendMessage((
+              service: this,
+              chatProvider: chatProvider,
+              history: history,
+              tools: options.tools,
+              transcriptContextEntries: options.transcriptContextEntries,
+              sessionId: options.sessionId,
+              reasoningConfiguration: options.reasoningConfiguration,
+              a2uiRuntime: a2uiRuntime,
+            )),
+          );
+
+  Future<void> _authorize(
+    WorkspaceModelSelectionWithConnectionEntity config, {
+    required bool interactive,
+  }) async {
+    final allowed = await authorizeSharing?.call(
+      config,
+      _providerFactory.destinationUrl(config),
+      interactive: interactive,
+    );
+    if (allowed != true) throw const ChatSharingDeniedException();
+  }
 
   Future<String> generateTitle(
     WorkspaceModelSelectionWithConnectionEntity chatProvider,
@@ -94,6 +117,13 @@ class ChatbotService({
       _streamA2uiIssue(runtime, issue, wireSurfaceId, diagnosticPayloadJson),
     ChatA2uiTextEvent(:final text) => _streamTextEvent(text, pendingThinking),
   };
+}
+
+final class const ChatSharingDeniedException() implements Exception {
+  String get localizationKey => LocaleKeys.chat_sharing_denied;
+
+  @override
+  String toString() => localizationKey;
 }
 
 class const ChatbotMessageOptions({
@@ -277,6 +307,7 @@ String? _requestThinking(GenerateResponseChunk<Object?> chunk) {
 
 Stream<String> _streamTitle(_TitleRequest request) async* {
   try {
+    await request.service._authorize(request.chatProvider, interactive: false);
     final responseStream = await _titleStream(request);
     yield* _streamTitleEvents(responseStream, request.firstMessage);
     yield* _titleFallbackIfError(responseStream.onResult, request.firstMessage);

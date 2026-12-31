@@ -11,6 +11,7 @@ import 'package:auravibes_app/features/chats/notifiers/chat_a2ui_runtime.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/chat_result.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/chatbot_service.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/provider_factory.dart';
+import 'package:auravibes_app/features/chats/widgets/chat_sharing_dialog.dart';
 import 'package:auravibes_app/utils/string_extensions.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:collection/collection.dart';
@@ -19,6 +20,136 @@ import 'package:genkit/genkit.dart' as genkit;
 
 void main() {
   group('ChatbotService', () {
+    test('denial blocks history, attachments, tools and titles', () async {
+      final factory = _FakeProviderFactory();
+      final dialog = ChatSharingDialog(prompt: (_, _, _) async => false);
+      final service = ChatbotService(
+        serviceConnectionRepository: const _FakeServiceConnectionRepository(),
+        providerFactory: factory,
+        authorizeSharing: dialog.authorize,
+      );
+      final config = _makeConfig();
+      final history = [
+        ChatMessage.user(
+          'private',
+          parts: [
+            genkit.MediaPart(
+              media: .new(
+                contentType: 'audio/wav',
+                url: 'data:audio/wav;base64,aGk=',
+              ),
+            ),
+          ],
+        ),
+        const ChatMessage(role: .tool, content: 'private result'),
+      ];
+      await expectLater(
+        service.sendMessage(config, history).drain<void>(),
+        throwsA(isA<ChatSharingDeniedException>()),
+      );
+      expect(await service.generateTitle(config, 'private'), 'private');
+      expect(factory.creations, 0);
+    });
+
+    test(
+      'only explicit approval permits reuse for the same destination',
+      () async {
+        final prompts = <String>[];
+        final dialog = ChatSharingDialog(
+          prompt: (provider, origin, model) async {
+            prompts.add(origin);
+            return prompts.length == 1;
+          },
+        );
+        final factory = _FakeProviderFactory();
+        final service = ChatbotService(
+          serviceConnectionRepository: const _FakeServiceConnectionRepository(),
+          providerFactory: factory,
+          authorizeSharing: dialog.authorize,
+        );
+        final config = _makeConfig();
+        final history = [ChatMessage.user('private')];
+        await service.sendMessage(config, history).drain<void>();
+        await service.sendMessage(config, history).drain<void>();
+        for (final changed in [
+          _makeConfig(type: .anthropic),
+          _makeConfig(modelId: 'another'),
+          config.copyWith.modelConnection(
+            url: 'https://example.org/path?token=private',
+          ),
+          config.copyWith.modelConnection(url: 'https://example.org/other'),
+        ]) {
+          await expectLater(
+            service.sendMessage(changed, history).drain<void>(),
+            throwsA(isA<ChatSharingDeniedException>()),
+          );
+        }
+        expect(factory.creations, 2);
+        expect(prompts, [
+          'https://api.openai.com',
+          'https://api.anthropic.com',
+          'https://api.openai.com',
+          'https://example.org',
+          'https://example.org',
+        ]);
+      },
+    );
+
+    test('cloud consent is keyed by workspace and origin', () async {
+      final prompts = <(String, String, String?)>[];
+      final dialog = ChatSharingDialog(
+        prompt: (provider, origin, model) async {
+          prompts.add((provider, origin, model));
+          return origin != 'https://other.example.com';
+        },
+      );
+      expect(
+        await dialog.authorizeCloud(
+          '7',
+          'https://cloud.example.com/workspaces/7',
+          interactive: true,
+        ),
+        isTrue,
+      );
+      expect(
+        await dialog.authorizeCloud(
+          '7',
+          'https://cloud.example.com/workspaces/7',
+          interactive: true,
+        ),
+        isTrue,
+      );
+      expect(
+        await dialog.authorizeCloud(
+          '8',
+          'https://cloud.example.com/workspaces/8',
+          interactive: true,
+        ),
+        isTrue,
+      );
+      expect(
+        await dialog.authorizeCloud(
+          '8',
+          'https://other.example.com',
+          interactive: true,
+        ),
+        isFalse,
+      );
+      expect(
+        await dialog.authorizeCloud(
+          '8',
+          'https://other.example.com',
+          interactive: false,
+        ),
+        isFalse,
+      );
+      expect(prompts, [
+        ('cloud.example.com', 'https://cloud.example.com', null),
+        ('cloud.example.com', 'https://cloud.example.com', null),
+        ('other.example.com', 'https://other.example.com', null),
+      ]);
+    });
+
     test('can be constructed with required dependencies', () {
       expect(
         () => ChatbotService(
@@ -922,6 +1053,7 @@ String _processTitle(String title) {
 
 ChatbotService _createService({ProviderFactory? providerFactory}) {
   return ChatbotService(
+    authorizeSharing: (_, _, {required interactive}) async => true,
     serviceConnectionRepository: const _FakeServiceConnectionRepository(),
     providerFactory: providerFactory,
   );
@@ -986,6 +1118,7 @@ class _FakeProviderFactory extends ProviderFactory {
   final bool throwsOnGenerate;
   final Object? generateError;
   final bool throwsOnCreateGenkit;
+  int creations = 0;
 
   @override
   Future<genkit.Genkit> createGenkit(
@@ -994,6 +1127,7 @@ class _FakeProviderFactory extends ProviderFactory {
     ReasoningConfiguration? reasoningConfiguration,
     List<AgentTranscriptContextEntry> transcriptContextEntries = const [],
   }) async {
+    creations++;
     if (throwsOnCreateGenkit) throw Exception('failed to create Genkit');
     return genkit.Genkit(isDevEnv: false)..defineModel(
       name: 'test/model',

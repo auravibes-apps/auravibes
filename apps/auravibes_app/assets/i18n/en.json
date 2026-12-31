@@ -1366,6 +1366,13 @@
     "running": "Running...",
     "pending": "Awaiting confirmation"
   },
+  "chat_sharing": {
+    "title": "Share chats with {}?",
+    "body": "Destination: {}\nModel: {}\n\nTo generate replies, summaries and titles, AuraVibes sends your messages, chat history, attachments and tool results to this AI service. These may contain personal information. The service may forward them to the model provider.\n\nAllow this for all chats using this connection and model until you restart the app?",
+    "allow": "Allow sharing",
+    "cloud_model": "Model configured in this cloud workspace",
+    "denied": "Sharing canceled. Nothing was sent to the AI service."
+  },
   "common": {
     "enable_named": "Enable {}",
     "enable_all_tools_named": "Enable all tools in {}",

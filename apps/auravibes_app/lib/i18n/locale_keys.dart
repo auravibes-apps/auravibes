@@ -1929,6 +1929,11 @@ abstract class LocaleKeys {
       'tool_call_status.execution_error';
   static const tool_call_status_running = 'tool_call_status.running';
   static const tool_call_status_pending = 'tool_call_status.pending';
+  static const chat_sharing_title = 'chat_sharing.title';
+  static const chat_sharing_body = 'chat_sharing.body';
+  static const chat_sharing_allow = 'chat_sharing.allow';
+  static const chat_sharing_cloud_model = 'chat_sharing.cloud_model';
+  static const chat_sharing_denied = 'chat_sharing.denied';
   static const common_enable_named = 'common.enable_named';
   static const common_enable_all_tools_named = 'common.enable_all_tools_named';
   static const common_message_status_sending = 'common.message_status_sending';

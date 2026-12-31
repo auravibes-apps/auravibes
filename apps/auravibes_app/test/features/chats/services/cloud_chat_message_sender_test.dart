@@ -1,4 +1,5 @@
 import 'package:auravibes_app/features/chats/models/chat_draft.dart';
+import 'package:auravibes_app/features/chats/services/chatbot/chatbot_service.dart';
 import 'package:auravibes_app/features/chats/services/cloud_chat_gateway.dart';
 import 'package:auravibes_app/features/chats/services/cloud_chat_message_sender.dart';
 import 'package:auravibes_app/features/chats/usecases/cloud_chat_attachment_usecase.dart';
@@ -78,6 +79,7 @@ void main() {
         gateway: () async => gateway,
         attachments: () async => null,
         capabilities: .cloud,
+        authorizeSharing: () async => true,
         invalidateMessages: events.add,
       );
 
@@ -141,6 +143,7 @@ void main() {
       gateway: () async => gateway,
       attachments: () async => attachments,
       capabilities: .cloud,
+      authorizeSharing: () async => true,
       invalidateMessages: invalidated.add,
     );
 
@@ -157,4 +160,34 @@ void main() {
       ),
     );
   });
+
+  test(
+    'denied sharing sends no history, attachments or queue request',
+    () async {
+      final gateway = _Gateway();
+      final attachments = _Attachments();
+      var loaded = false;
+      final sender = CloudChatMessageSender(
+        gateway: () async {
+          loaded = true;
+          return gateway;
+        },
+        attachments: () async {
+          loaded = true;
+          return attachments;
+        },
+        capabilities: .cloud,
+        authorizeSharing: () async => false,
+        invalidateMessages: (_) => fail('must not invalidate'),
+      );
+
+      await expectLater(
+        sender.call('conversation-1', const ChatDraft(text: 'private')),
+        throwsA(isA<ChatSharingDeniedException>()),
+      );
+      expect(loaded, isFalse);
+      verifyZeroInteractions(gateway);
+      verifyZeroInteractions(attachments);
+    },
+  );
 }

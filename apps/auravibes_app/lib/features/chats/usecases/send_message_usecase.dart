@@ -19,6 +19,7 @@ import 'package:auravibes_app/features/chats/services/cloud_chat_gateway.dart';
 import 'package:auravibes_app/features/chats/services/cloud_chat_message_sender.dart';
 import 'package:auravibes_app/features/chats/usecases/conversation_busy_state.dart';
 import 'package:auravibes_app/features/chats/usecases/message_persisted_exception.dart';
+import 'package:auravibes_app/features/chats/widgets/chat_sharing_dialog.dart';
 import 'package:auravibes_app/features/workspaces/providers/workspace_session_provider.dart';
 import 'package:auravibes_engine/auravibes_engine.dart'
     show
@@ -352,7 +353,8 @@ sendMessageUsecaseProvider = Provider.family<SendMessageUsecase, String>(
     session.capabilities.require(
       supported: session.capabilities.agentExecution,
     );
-    if (session.cloud != null) {
+    final cloud = session.cloud;
+    if (cloud != null) {
       final sender = CloudChatMessageSender(
         gateway: () async {
           final stateGateway = await ref.read(
@@ -364,6 +366,13 @@ sendMessageUsecaseProvider = Provider.family<SendMessageUsecase, String>(
         attachments: () =>
             ref.read(cloudChatAttachmentUsecaseProvider(workspaceId).future),
         capabilities: session.capabilities,
+        authorizeSharing: () => ref
+            .read(chatSharingDialogProvider)
+            .authorizeCloud(
+              '${cloud.cloudWorkspaceId}',
+              cloud.serverUrl,
+              interactive: true,
+            ),
         invalidateMessages: (conversationId) => ref.invalidate(
           chatMessagesByConversationProvider(workspaceId, conversationId),
         ),

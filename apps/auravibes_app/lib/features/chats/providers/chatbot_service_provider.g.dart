@@ -55,4 +55,4 @@ final class ChatbotServiceProvider
   }
 }
 
-String _$chatbotServiceHash() => r'f7a70c0dc8e6dc72b04893f2066c028aa77a3521';
+String _$chatbotServiceHash() => r'982b20d6d6572efd55d0ad052faeb8fdbfe39dac';

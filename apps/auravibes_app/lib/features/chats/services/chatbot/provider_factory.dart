@@ -115,6 +115,17 @@ class const ProviderFactory({
     return _generationConfigFor<T>(config, runtime, selectedConfiguration);
   }
 
+  String destinationUrl(WorkspaceModelSelectionWithConnectionEntity config) {
+    final runtime = _runtimeSelection(config, config.modelConnection.url);
+    if (runtime.runtime == ProviderRuntime.codexOAuth) {
+      return providerProfile('openai').defaultUrl;
+    }
+
+    return resolvedBaseUrl(config) ??
+        providerProfile(config.modelsProvider.type?.name ?? 'openai')
+            .defaultUrl;
+  }
+
   @visibleForTesting
   String? resolvedBaseUrl(WorkspaceModelSelectionWithConnectionEntity config) {
     final connectionUrl = _blankToNull(config.modelConnection.url);
