@@ -9,19 +9,19 @@ void main() {
     tester,
   ) async {
     await tester.runAsync(
-      () => tester.pumpWidget(_localizedApp(const Locale('es'))),
+      () => tester.pumpWidget(const _LocalizedApp(locale: .new('es'))),
     );
-    await tester.pumpAndSettle();
+    final _ = await tester.pumpAndSettle();
     final dialog = ChatSharingDialog();
     final result = dialog.authorizeCloud(
       '7',
       'https://cloud.example.com/workspaces/7',
       interactive: true,
     );
-    await tester.pumpAndSettle();
+    final _ = await tester.pumpAndSettle();
 
     expect(
-      find.textContaining('¿Compartir chats con cloud.example.com?'),
+      find.textContaining('Compartir chats con cloud.example.com?'),
       findsOneWidget,
     );
     expect(find.textContaining('https://cloud.example.com'), findsOneWidget);
@@ -30,7 +30,7 @@ void main() {
       findsOneWidget,
     );
     await tester.tap(find.text('Cancelar'));
-    await tester.pumpAndSettle();
+    final _ = await tester.pumpAndSettle();
     expect(await result, isFalse);
   });
 
@@ -38,16 +38,16 @@ void main() {
     tester,
   ) async {
     await tester.runAsync(
-      () => tester.pumpWidget(_localizedApp(const Locale('en'))),
+      () => tester.pumpWidget(const _LocalizedApp(locale: .new('en'))),
     );
-    await tester.pumpAndSettle();
+    final _ = await tester.pumpAndSettle();
     final dialog = ChatSharingDialog();
     final result = dialog.authorizeCloud(
       '7',
       'https://cloud.example.com/workspaces/7',
       interactive: true,
     );
-    await tester.pumpAndSettle();
+    final _ = await tester.pumpAndSettle();
 
     expect(
       find.textContaining('Share chats with cloud.example.com?'),
@@ -58,27 +58,31 @@ void main() {
       findsOneWidget,
     );
     await tester.tap(find.text('Allow sharing'));
-    await tester.pumpAndSettle();
+    final _ = await tester.pumpAndSettle();
     expect(await result, isTrue);
   });
 }
 
-Widget _localizedApp(Locale locale) => EasyLocalization(
-  supportedLocales: const [Locale('en'), Locale('es')],
-  path: 'assets/i18n',
-  fallbackLocale: const Locale('en'),
-  startLocale: locale,
-  useOnlyLangCode: true,
-  child: Builder(
-    builder: (context) => MaterialApp(
-      navigatorKey: rootNavigatorKey,
-      locale: context.locale,
-      localizationsDelegates: [
-        ...GlobalMaterialLocalizations.delegates,
-        ...context.localizationDelegates,
-      ],
-      supportedLocales: context.supportedLocales,
-      home: const SizedBox(),
+class const _LocalizedApp({required final Locale locale})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => EasyLocalization(
+    child: Builder(
+      builder: (context) => MaterialApp(
+        navigatorKey: rootNavigatorKey,
+        home: const SizedBox(),
+        locale: context.locale,
+        localizationsDelegates: [
+          ...GlobalMaterialLocalizations.delegates,
+          ...context.localizationDelegates,
+        ],
+        supportedLocales: context.supportedLocales,
+      ),
     ),
-  ),
-);
+    supportedLocales: const [Locale('en'), Locale('es')],
+    path: 'assets/i18n',
+    fallbackLocale: const Locale('en'),
+    startLocale: locale,
+    useOnlyLangCode: true,
+  );
+}

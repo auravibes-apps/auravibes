@@ -10,11 +10,21 @@ final chatSharingDialogProvider = Provider<ChatSharingDialog>(
   (_) => ChatSharingDialog(),
 );
 
-class ChatSharingDialog({
-  final Future<bool> Function(String provider, String origin, String? model)
-      prompt =
-      _prompt,
-}) {
+typedef _ChatSharingPrompt = Future<bool> Function(
+  String provider,
+  String origin,
+  String? model,
+);
+
+typedef _SharingAuthorization = ({
+  bool interactive,
+  Object key,
+  String? model,
+  String origin,
+  String provider,
+});
+
+class ChatSharingDialog({final _ChatSharingPrompt prompt = _prompt}) {
   final _approved = <Object>{};
   bool _showing = false;
 
@@ -24,15 +34,15 @@ class ChatSharingDialog({
     required bool interactive,
   }) {
     final origin = _origin(destination);
-    if (origin == null) return Future.value(false);
+    if (origin == null) return Future.syncValue(false);
 
-    return _authorize(
-      key: (config, destination),
-      provider: config.modelsProvider.name,
-      origin: origin,
-      model: config.workspaceModelSelection.modelId,
+    return _authorize((
       interactive: interactive,
-    );
+      key: (config: config, destination: destination, kind: 'local'),
+      model: config.workspaceModelSelection.modelId,
+      origin: origin,
+      provider: config.modelsProvider.name,
+    ));
   }
 
   Future<bool> authorizeCloud(
@@ -41,31 +51,31 @@ class ChatSharingDialog({
     required bool interactive,
   }) {
     final origin = _origin(destination);
-    if (origin == null) return Future.value(false);
+    if (origin == null) return Future.syncValue(false);
 
-    return _authorize(
-      key: ('cloud', workspaceId, origin),
-      provider: Uri.parse(origin).host,
-      origin: origin,
-      model: null,
+    return _authorize((
       interactive: interactive,
-    );
+      key: (kind: 'cloud', origin: origin, workspaceId: workspaceId),
+      model: null,
+      origin: origin,
+      provider: Uri.parse(origin).host,
+    ));
   }
 
-  Future<bool> _authorize({
-    required Object key,
-    required String provider,
-    required String origin,
-    required String? model,
-    required bool interactive,
-  }) async {
-    if (_approved.contains(key)) return true;
-    if (!interactive || _showing) return false;
+  Future<bool> _authorize(_SharingAuthorization request) async {
+    if (_approved.contains(request.key)) return true;
+    if (!request.interactive || _showing) return false;
 
     _showing = true;
     try {
-      final allowed = await prompt(provider, origin, model);
-      if (allowed) _approved.add(key);
+      final allowed = await prompt(
+        request.provider,
+        request.origin,
+        request.model,
+      );
+      if (allowed) {
+        final _ = _approved.add(request.key);
+      }
 
       return allowed;
     } finally {
@@ -85,32 +95,71 @@ String? _origin(String destination) {
   return uri.origin;
 }
 
-Future<bool> _prompt(String provider, String origin, String? model) async {
+Future<bool> _prompt(String provider, String origin, String? model) {
   final context = rootNavigatorKey.currentContext;
-  if (context == null || !context.mounted) return false;
-  final modelLabel =
-      model ?? LocaleKeys.chat_sharing_cloud_model.tr(context: context);
+  if (context == null || !context.mounted) return Future.syncValue(false);
 
-  return await showDialog<bool>(
-        context: context,
-        builder: (context) => AlertDialog(
-          scrollable: true,
-          title: TextLocale(LocaleKeys.chat_sharing_title, args: [provider]),
-          content: TextLocale(
-            LocaleKeys.chat_sharing_body,
-            args: [origin, modelLabel],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const TextLocale(LocaleKeys.common_cancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const TextLocale(LocaleKeys.chat_sharing_allow),
-            ),
-          ],
-        ),
-      ) ??
-      false;
+  return _showPrompt(context, provider, origin, model);
+}
+
+Future<bool> _showPrompt(
+  BuildContext context,
+  String provider,
+  String origin,
+  String? model,
+) async {
+  final allowed = await showDialog<bool>(
+    context: context,
+    builder: (_) => _ChatSharingPromptDialog(
+      provider: provider,
+      origin: origin,
+      model: model,
+    ),
+  );
+
+  return allowed ?? false;
+}
+
+class const _ChatSharingPromptDialog({
+  required final String provider,
+  required final String origin,
+  required final String? model,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: TextLocale(LocaleKeys.chat_sharing_title, args: [provider]),
+    content: _ChatSharingPromptBody(origin: origin, model: model),
+    actions: const [_ChatSharingCancelButton(), _ChatSharingAllowButton()],
+    scrollable: true,
+  );
+}
+
+class const _ChatSharingPromptBody({
+  required final String origin,
+  required final String? model,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => TextLocale(
+    LocaleKeys.chat_sharing_body,
+    args: [
+      origin,
+      model ?? LocaleKeys.chat_sharing_cloud_model.tr(context: context),
+    ],
+  );
+}
+
+class const _ChatSharingCancelButton() extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: () => Navigator.pop(context, false),
+    child: const TextLocale(LocaleKeys.common_cancel),
+  );
+}
+
+class const _ChatSharingAllowButton() extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => FilledButton(
+    onPressed: () => Navigator.pop(context, true),
+    child: const TextLocale(LocaleKeys.chat_sharing_allow),
+  );
 }

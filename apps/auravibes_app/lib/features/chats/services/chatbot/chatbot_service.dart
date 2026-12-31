@@ -38,32 +38,10 @@ class ChatbotService({
     List<ChatMessage> history, {
     ChatbotMessageOptions options = const ChatbotMessageOptions(),
     ChatA2uiRuntime? a2uiRuntime,
-  }) =>
-      Stream.fromFuture(_authorize(chatProvider, interactive: true))
-          .asyncExpand(
-            (_) => _sendMessage((
-              service: this,
-              chatProvider: chatProvider,
-              history: history,
-              tools: options.tools,
-              transcriptContextEntries: options.transcriptContextEntries,
-              sessionId: options.sessionId,
-              reasoningConfiguration: options.reasoningConfiguration,
-              a2uiRuntime: a2uiRuntime,
-            )),
-          );
-
-  Future<void> _authorize(
-    WorkspaceModelSelectionWithConnectionEntity config, {
-    required bool interactive,
-  }) async {
-    final allowed = await authorizeSharing?.call(
-      config,
-      _providerFactory.destinationUrl(config),
-      interactive: interactive,
-    );
-    if (allowed != true) throw const ChatSharingDeniedException();
-  }
+  }) => _authorizedSend(
+    chatProvider,
+    _messageRequest(chatProvider, history, options, a2uiRuntime),
+  );
 
   Future<String> generateTitle(
     WorkspaceModelSelectionWithConnectionEntity chatProvider,
@@ -83,6 +61,41 @@ class ChatbotService({
 
   static String generateFallbackTitle(String message) =>
       fallbackConversationTitle(message);
+
+  Future<void> _authorize(
+    WorkspaceModelSelectionWithConnectionEntity config, {
+    required bool interactive,
+  }) async {
+    final allowed = await authorizeSharing?.call(
+      config,
+      _providerFactory.destinationUrl(config),
+      interactive: interactive,
+    );
+    if (allowed != true) throw const ChatSharingDeniedException();
+  }
+
+  Stream<ChatResult<ChatMessage>> _authorizedSend(
+    WorkspaceModelSelectionWithConnectionEntity config,
+    _SendMessageRequest request,
+  ) =>
+      Stream.fromFuture(_authorize(config, interactive: true))
+          .asyncExpand((_) => _sendMessage(request));
+
+  _SendMessageRequest _messageRequest(
+    WorkspaceModelSelectionWithConnectionEntity chatProvider,
+    List<ChatMessage> history,
+    ChatbotMessageOptions options,
+    ChatA2uiRuntime? a2uiRuntime,
+  ) => (
+    service: this,
+    chatProvider: chatProvider,
+    history: history,
+    tools: options.tools,
+    transcriptContextEntries: options.transcriptContextEntries,
+    sessionId: options.sessionId,
+    reasoningConfiguration: options.reasoningConfiguration,
+    a2uiRuntime: a2uiRuntime,
+  );
 
   Stream<ChatResult<ChatMessage>> _streamGenerationEvents(
     Stream<ChatA2uiGenerationEvent> events,

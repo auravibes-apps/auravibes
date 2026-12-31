@@ -170,10 +170,12 @@ void main() {
       final sender = CloudChatMessageSender(
         gateway: () async {
           loaded = true;
+
           return gateway;
         },
         attachments: () async {
           loaded = true;
+
           return attachments;
         },
         capabilities: .cloud,

@@ -12,8 +12,8 @@ part 'chatbot_service_provider.g.dart';
 @Riverpod(keepAlive: true)
 ChatbotService chatbotService(Ref ref) {
   return ChatbotService(
-    authorizeSharing: ref.watch(chatSharingDialogProvider).authorize,
     serviceConnectionRepository: ref.watch(serviceConnectionRepositoryProvider),
     oauthCredentialService: ref.watch(oauthCredentialServiceProvider),
+    authorizeSharing: ref.watch(chatSharingDialogProvider).authorize,
   );
 }

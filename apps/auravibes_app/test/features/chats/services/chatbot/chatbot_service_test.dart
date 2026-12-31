@@ -1053,9 +1053,9 @@ String _processTitle(String title) {
 
 ChatbotService _createService({ProviderFactory? providerFactory}) {
   return ChatbotService(
-    authorizeSharing: (_, _, {required interactive}) async => true,
     serviceConnectionRepository: const _FakeServiceConnectionRepository(),
     providerFactory: providerFactory,
+    authorizeSharing: (_, _, {required interactive}) async => true,
   );
 }
 
