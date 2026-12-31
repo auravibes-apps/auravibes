@@ -13,12 +13,16 @@ class const DemoWorkspaceDialog({super.key}) extends StatefulWidget {
 class _DemoWorkspaceDialogState extends State<DemoWorkspaceDialog> {
   _Turn _turn = .draft;
 
-  void _changeTurn(_Turn turn) => setState(() => _turn = turn);
+  String get _reply => switch (_turn) {
+    .draft => LocaleKeys.intro_flow_demo_hello,
+    .approval => LocaleKeys.intro_flow_demo_request,
+    .allowed => LocaleKeys.intro_flow_demo_answer,
+    .declined => LocaleKeys.intro_flow_demo_denied,
+  };
 
   @override
   Widget build(BuildContext context) => AuraAlertDialog(
     title: const TextLocale(LocaleKeys.intro_flow_demo_title),
-    dismissLabel: const TextLocale(LocaleKeys.intro_flow_demo_exit),
     message: AuraColumn(
       children: [
         const TextLocale(LocaleKeys.intro_flow_demo_notice),
@@ -38,14 +42,10 @@ class _DemoWorkspaceDialogState extends State<DemoWorkspaceDialog> {
       spacing: .md,
       crossAxisAlignment: .stretch,
     ),
+    dismissLabel: const TextLocale(LocaleKeys.intro_flow_demo_exit),
   );
 
-  String get _reply => switch (_turn) {
-    .draft => LocaleKeys.intro_flow_demo_hello,
-    .approval => LocaleKeys.intro_flow_demo_request,
-    .allowed => LocaleKeys.intro_flow_demo_answer,
-    .declined => LocaleKeys.intro_flow_demo_denied,
-  };
+  void _changeTurn(_Turn turn) => setState(() => _turn = turn);
 }
 
 class const _DemoActions({
