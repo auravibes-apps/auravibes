@@ -1,5 +1,7 @@
 import 'package:auravibes_app/features/chats/models/chat_draft.dart';
 import 'package:auravibes_app/features/chats/widgets/empty_conversation_starter_choices.dart';
+import 'package:auravibes_app/features/intro/widgets/demo_workspace_dialog.dart';
+import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/widgets/text_locale.dart';
 import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart';
@@ -258,6 +260,15 @@ class const _FirstChatGuideButtons({
     children: [
       _QuickStartButton(onStart: onStart, pending: pending),
       _AdvancedSetupButton(onAdvancedSetup: onAdvancedSetup, pending: pending),
+      AuraButton(
+        onPressed: () => showDialog<void>(
+          context: context,
+          builder: (_) => const DemoWorkspaceDialog(),
+        ),
+        child: const TextLocale(LocaleKeys.intro_flow_demo_open),
+        variant: .ghost,
+        disabled: pending,
+      ),
     ],
     spacing: .md,
     crossAxisAlignment: .stretch,

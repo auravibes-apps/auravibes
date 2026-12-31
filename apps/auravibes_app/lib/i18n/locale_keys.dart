@@ -104,6 +104,20 @@ abstract class LocaleKeys {
   static const quick_switcher_new_conversation =
       'quick_switcher.new_conversation';
   static const quick_switcher_settings = 'quick_switcher.settings';
+  static const intro_flow_demo_open = 'intro_flow.demo.open';
+  static const intro_flow_demo_title = 'intro_flow.demo.title';
+  static const intro_flow_demo_notice = 'intro_flow.demo.notice';
+  static const intro_flow_demo_agent = 'intro_flow.demo.agent';
+  static const intro_flow_demo_hello = 'intro_flow.demo.hello';
+  static const intro_flow_demo_send = 'intro_flow.demo.send';
+  static const intro_flow_demo_question = 'intro_flow.demo.question';
+  static const intro_flow_demo_request = 'intro_flow.demo.request';
+  static const intro_flow_demo_allow = 'intro_flow.demo.allow';
+  static const intro_flow_demo_deny = 'intro_flow.demo.deny';
+  static const intro_flow_demo_answer = 'intro_flow.demo.answer';
+  static const intro_flow_demo_denied = 'intro_flow.demo.denied';
+  static const intro_flow_demo_retry = 'intro_flow.demo.retry';
+  static const intro_flow_demo_exit = 'intro_flow.demo.exit';
   static const intro_flow_welcome_title = 'intro_flow.welcome.title';
   static const intro_flow_welcome_body = 'intro_flow.welcome.body';
   static const intro_flow_welcome_ai_title = 'intro_flow.welcome.ai_title';

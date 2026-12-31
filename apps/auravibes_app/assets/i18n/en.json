@@ -71,6 +71,22 @@
     "settings": "Settings"
   },
   "intro_flow": {
+    "demo": {
+      "open": "Try the offline demo",
+      "title": "Demo workspace",
+      "notice": "Local simulation with fictional data. Exiting clears this chat.",
+      "agent": "Luna · Planning agent",
+      "hello": "I can find time for a walk. Send me the example question.",
+      "send": "Send question",
+      "question": "When do I have 30 minutes free today?",
+      "request": "May I use the sample calendar tool once to check today’s events?",
+      "allow": "Allow once",
+      "deny": "Decline",
+      "answer": "Your meeting ends at 10 AM and class starts at 11 AM. You can walk from 10 to 10:30 AM.",
+      "denied": "I didn’t check the calendar. Try a 30-minute walk after lunch.",
+      "retry": "Try again",
+      "exit": "Exit demo"
+    },
     "welcome": {
       "title": "What would you like help with today?",
       "body": "Choose an example. It opens as an editable draft; send it when you're ready.",

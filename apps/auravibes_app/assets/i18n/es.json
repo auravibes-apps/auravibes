@@ -71,6 +71,22 @@
     "settings": "Configuración"
   },
   "intro_flow": {
+    "demo": {
+      "open": "Probar la demo sin conexión",
+      "title": "Espacio de prueba",
+      "notice": "Simulación local con datos ficticios. Al salir se borra el chat.",
+      "agent": "Luna · Agente de planificación",
+      "hello": "Puedo buscar un momento para dar un paseo. Envíame la pregunta de ejemplo.",
+      "send": "Enviar pregunta",
+      "question": "¿Cuándo tengo 30 minutos libres hoy?",
+      "request": "¿Me permites consultar los eventos de hoy en el calendario de ejemplo una sola vez?",
+      "allow": "Permitir una vez",
+      "deny": "Rechazar",
+      "answer": "La reunión termina a las 10:00 y la clase empieza a las 11:00. Puedes caminar de 10:00 a 10:30.",
+      "denied": "No consulté el calendario. Puedes dar un paseo de 30 minutos después de comer.",
+      "retry": "Volver a probar",
+      "exit": "Salir de la demo"
+    },
     "welcome": {
       "title": "¿Qué te gustaría hacer hoy?",
       "body": "Elige un ejemplo. Se abrirá como borrador editable; envíalo cuando quieras.",

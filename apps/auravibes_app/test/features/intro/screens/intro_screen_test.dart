@@ -115,6 +115,54 @@ void main() {
     }
   });
 
+  testWidgets('offline demo scopes approval and discards chat on exit', (
+    tester,
+  ) async {
+    final fixture = _IntroFixture();
+    addTearDown(fixture.dispose);
+    await tester.runAsync(() => tester.pumpWidget(fixture.buildApp()));
+    await _pumpUntilFound(tester, find.byKey(_quickStartKey));
+
+    Finder demo(String key) => find.text('intro_flow.demo.$key'.tr());
+    Future<void> tap(String key) => _tapVisible(tester, demo(key));
+
+    await tap('open');
+    expect(demo('notice'), findsOneWidget);
+    await tap('send');
+    expect(demo('request'), findsOneWidget);
+    expect(demo('answer'), findsNothing);
+    await tap('deny');
+    expect(demo('denied'), findsOneWidget);
+    expect(demo('answer'), findsNothing);
+    await tap('retry');
+    await tap('send');
+    await tap('allow');
+    expect(demo('answer'), findsOneWidget);
+    await tap('exit');
+    await tap('open');
+    expect(demo('send'), findsOneWidget);
+    expect(demo('answer'), findsNothing);
+    await tap('send');
+    expect(demo('request'), findsOneWidget);
+    final _ = await tester.binding.handlePopRoute();
+    final _ = await tester.pumpAndSettle();
+    expect(demo('title'), findsNothing);
+    expect(find.byKey(_quickStartKey), findsOneWidget);
+    expect(
+      await tester.runAsync(
+        () => fixture.database.workspaceDao.getAllWorkspaces(),
+      ),
+      isEmpty,
+    );
+    expect(
+      await tester.runAsync(
+        () => fixture.database.select(fixture.database.conversations).get(),
+      ),
+      isEmpty,
+    );
+    await _closeIntroWidget(tester);
+  });
+
   testWidgets('keyboard can select a task and reach advanced setup', (
     tester,
   ) async {
