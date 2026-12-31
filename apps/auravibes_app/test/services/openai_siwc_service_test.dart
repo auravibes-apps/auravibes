@@ -237,7 +237,7 @@ void main() {
   );
 }
 
-class _FakeSecureStorage extends Mock implements FlutterSecureStorage {}
+class _FakeSecureStorage extends Mock implements FlutterSecureStorage;
 
 Future<String> _hostIdUsedByAuthorize({
   required FlutterSecureStorage storage,
@@ -245,7 +245,7 @@ Future<String> _hostIdUsedByAuthorize({
 }) async {
   final client = HttpClient();
   addTearDown(client.close);
-  late String hostId;
+  var hostId = '';
   final service = OpenAISiwcService(
     storage: storage,
     loadPreferences: loadPreferences,

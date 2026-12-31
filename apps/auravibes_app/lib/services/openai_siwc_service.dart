@@ -392,32 +392,40 @@ Future<String> _loadOrCreateHostId(
   FlutterSecureStorage storage,
   Future<SharedPreferences> Function() loadPreferences,
 ) async {
-  final secureHostId = await _readSecureHostId(storage);
-  if (_isHostId(secureHostId)) return secureHostId!;
+  final secureHostId = _validHostId(await _readSecureHostId(storage));
+  if (secureHostId != null) return secureHostId;
 
   final preferences = await loadPreferences();
-  final stored = preferences.getString(OpenAISiwcService.hostIdStorageKey);
-  if (_isHostId(stored)) return stored!;
+  final storedHostId = _validHostId(
+    preferences.getString(OpenAISiwcService.hostIdStorageKey),
+  );
+  if (storedHostId != null) return storedHostId;
 
-  return _createHostId(preferences);
+  return await _createHostId(preferences);
 }
 
 Future<String?> _readSecureHostId(FlutterSecureStorage storage) async {
   try {
     return await storage.read(key: OpenAISiwcService.hostIdStorageKey);
   } on PlatformException {
-    // Host ID is non-secret and sent in the authorize URL; keychain may be unavailable.
+    // Host ID is non-secret and sent in the authorize URL; keychain may be
+    // unavailable.
     return null;
   }
 }
 
 Future<String> _createHostId(SharedPreferences preferences) async {
   final hostId = 'urn:uuid:${const Uuid().v4()}';
-  await preferences.setString(OpenAISiwcService.hostIdStorageKey, hostId);
+  final _ = await preferences.setString(
+    OpenAISiwcService.hostIdStorageKey,
+    hostId,
+  );
+
   return hostId;
 }
 
-bool _isHostId(String? value) => value != null && value.startsWith('urn:uuid:');
+String? _validHostId(String? value) =>
+    value != null && value.startsWith('urn:uuid:') ? value : null;
 
 class _OpenAISiwcCallbackHandler {
   Future<_AuthorizationCallback> listen(
