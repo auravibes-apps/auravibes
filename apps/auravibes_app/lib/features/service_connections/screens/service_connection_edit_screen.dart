@@ -17,6 +17,7 @@ import 'package:auravibes_app/features/workspaces/providers/workspace_repository
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/router/draft_exit_guard.dart';
 import 'package:auravibes_app/router/workspace_route.dart';
+import 'package:auravibes_app/services/openrouter_authorization.dart';
 import 'package:auravibes_app/widgets/app_screen.dart';
 import 'package:auravibes_app/widgets/aura_app_bar_with_drawer.dart';
 import 'package:auravibes_app/widgets/bottom_padding.dart';
@@ -1422,7 +1423,8 @@ class const _ModelProviderEditForm({
           suffix: connection.keySuffix,
         ),
         _ModelProviderVerificationError(owner: owner),
-        _ModelProviderVerifyButton(state: state, owner: owner),
+        if (!requiresOpenRouterAuthorization(connection.modelId))
+          _ModelProviderVerifyButton(state: state, owner: owner),
         _ModelProviderEditSaveButton(state: state, owner: owner),
       ],
     );
@@ -1439,8 +1441,10 @@ class const _ModelProviderEditFields({
     return AuraColumn(
       children: [
         _ModelProviderNameInput(owner: owner),
-        _ModelProviderKeyInput(owner: owner, suffix: suffix),
-        _ModelProviderUrlInput(owner: owner, state: state),
+        if (!requiresOpenRouterAuthorization(state.connection.modelId)) ...[
+          _ModelProviderKeyInput(owner: owner, suffix: suffix),
+          _ModelProviderUrlInput(owner: owner, state: state),
+        ],
       ],
       spacing: .md,
       crossAxisAlignment: .start,

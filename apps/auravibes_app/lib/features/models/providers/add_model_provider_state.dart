@@ -18,6 +18,7 @@ import 'package:auravibes_app/features/workspaces/providers/workspace_session_pr
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
 import 'package:auravibes_app/services/openai_siwc_service.dart';
+import 'package:auravibes_app/services/openrouter_authorization.dart';
 import 'package:collection/collection.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:logging/logging.dart';
@@ -96,9 +97,28 @@ extension AddModelProviderStateFields on AddModelProviderState {
   }
 
   void setKey(String newKey) {
+    if (requiresOpenRouterAuthorization(_value.modelId)) return;
     if (_value.key == newKey) return;
     _value = _value.copyWith(key: newKey);
     _invalidateConnectionVerification();
+  }
+
+  Future<bool> authorizeOpenRouter(
+    OpenRouterAuthorization attempt,
+    String code,
+  ) async {
+    if (!requiresOpenRouterAuthorization(_value.modelId)) return false;
+    final version = _connectionVersion;
+    final key = await attempt.exchange(code);
+    if (key == null ||
+        !_isCurrentModelProviderVerification(version) ||
+        !requiresOpenRouterAuthorization(_value.modelId)) {
+      return false;
+    }
+    _value = _value.copyWith(key: key, url: null);
+    _invalidateConnectionVerification();
+
+    return true;
   }
 
   void setModel(String? newValue) {
@@ -110,12 +130,16 @@ extension AddModelProviderStateFields on AddModelProviderState {
   AddModelProviderModel _stateForModel(String? modelId) {
     final model = _modelForId(modelId);
     final authMode = ModelProviderAuthMode.forProviderId(modelId);
+    final isolate =
+        requiresOpenRouterAuthorization(modelId) ||
+        requiresOpenRouterAuthorization(_value.modelId);
 
     return _value.copyWith(
       modelId: modelId,
       name: model?.name ?? _providerNameFor(modelId),
       authMode: authMode,
-      key: _value.authMode == authMode ? _value.key : null,
+      key: !isolate && _value.authMode == authMode ? _value.key : null,
+      url: isolate ? null : _value.url,
     );
   }
 
@@ -130,6 +154,7 @@ extension AddModelProviderStateFields on AddModelProviderState {
       ?.firstWhereOrNull((model) => model.id == modelId);
 
   void setUrl(String? newUrl) {
+    if (requiresOpenRouterAuthorization(_value.modelId)) return;
     if (_value.url == newUrl) return;
     _value = _value.copyWith(url: newUrl);
     _invalidateConnectionVerification();
@@ -189,6 +214,9 @@ extension AddModelProviderVerificationActions on AddModelProviderState {
     String modelId,
   ) async {
     final store = await _modelConnectionStore();
+    if (modelId != _value.modelId) {
+      throw const ProviderVerificationMismatchException();
+    }
 
     return await store.verifyModelConnection(
       .new(
@@ -400,6 +428,9 @@ extension on AddModelProviderState {
   ) async {
     final key = _value.key;
     if (key == null || key.trim().isEmpty) return null;
+    if (modelId != _value.modelId) {
+      throw const ProviderVerificationMismatchException();
+    }
 
     return await repo.createModelConnection(
       .new(

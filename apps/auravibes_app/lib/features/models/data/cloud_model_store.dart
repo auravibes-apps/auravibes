@@ -12,6 +12,7 @@ import 'package:auravibes_app/features/models/services/cloud_model_gateway.dart'
 import 'package:auravibes_app/features/models/usecases/cloud_model_connection_usecases.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
 import 'package:auravibes_app/services/model_provider_services/model_provider.dart';
+import 'package:auravibes_app/services/openrouter_authorization.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:auravibes_server_client/auravibes_server_client.dart';
 
@@ -62,6 +63,9 @@ mixin _CloudModelStoreVerificationMethods {
     ModelProviderVerificationRequest request,
   ) {
     final key = request.key?.trim();
+    if (requiresOpenRouterAuthorization(request.providerId)) {
+      throw const ProviderVerificationRequiredException();
+    }
     final connectionId = request.connectionId;
     if (connectionId != null && (key == null || key.isEmpty)) {
       return _verifyCloudDraftModelConnection(_usecases, request, connectionId);
@@ -180,6 +184,9 @@ mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
     ModelConnectionToCreate connection, {
     ModelProviderVerification? verification,
   }) async {
+    if (requiresOpenRouterAuthorization(connection.modelId)) {
+      throw const ProviderVerificationRequiredException();
+    }
     await _requireCreateVerification(connection, verification);
     final id = const Uuid().v4();
     final created = await _createConnection(
@@ -232,6 +239,11 @@ mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
   }) async {
     final existing = await _connectionById(id);
     if (existing == null) throw StateError('Model connection not found: $id');
+    if (requiresOpenRouterAuthorization(existing.providerId) &&
+        (update.key != null ||
+            (update.url != null && update.url != (existing.url ?? '')))) {
+      throw const ProviderVerificationRequiredException();
+    }
 
     final verificationReceipt = await _verificationReceiptForUpdate(
       existing,

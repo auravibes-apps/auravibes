@@ -13,6 +13,7 @@ import 'package:auravibes_app/services/encryption_service.dart';
 import 'package:auravibes_app/services/legacy_api_key_storage.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
 import 'package:auravibes_app/services/model_provider_services/model_provider.dart';
+import 'package:auravibes_app/services/openrouter_authorization.dart';
 import 'package:auravibes_app/utils/string_extensions.dart';
 import 'package:drift/drift.dart';
 
@@ -91,6 +92,10 @@ class ModelConnectionRepository({
   Future<ModelProviderVerification> verifyModelConnection(
     ModelProviderVerificationRequest request,
   ) async {
+    if (requiresOpenRouterAuthorization(request.providerId) &&
+        (request.url != null || request.connectionId != null)) {
+      throw const ProviderVerificationRequiredException();
+    }
     final provider = await _modelProviderForUpdate(request.providerId);
     final key = await _verificationKey(request);
     final models = await _modelSelectionsForVerification(
@@ -113,6 +118,12 @@ class ModelConnectionRepository({
     ModelConnectionToCreate modelConnection, {
     ModelProviderVerification? verification,
   }) async {
+    if (requiresOpenRouterAuthorization(modelConnection.modelId) &&
+        (verification == null ||
+            modelConnection.url != null ||
+            modelConnection.authMode != ModelProviderAuthMode.apiKey)) {
+      throw const ProviderVerificationRequiredException();
+    }
     if (modelConnection.authMode == ModelProviderAuthMode.oauth2) {
       return await _createOAuthModelConnection(modelConnection);
     }
@@ -138,6 +149,12 @@ class ModelConnectionRepository({
     ModelProviderVerification? verification,
   }) async {
     final existing = await _editableModelConnection(modelConnectionId);
+    if (requiresOpenRouterAuthorization(existing.serviceId) &&
+        (modelConnection.key != null ||
+            _nextUpdateUrl(existing.url, modelConnection.url) !=
+                existing.url)) {
+      throw const ProviderVerificationRequiredException();
+    }
     final payload = await _updatePayload(
       existing,
       modelConnection,

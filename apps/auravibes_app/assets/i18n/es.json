@@ -184,6 +184,11 @@
       "create_button": "Crear Proveedor",
       "save_changes": "Guardar cambios",
       "connect_browser": "Conectar plan de ChatGPT",
+      "openrouter_connect": "Autorizar con OpenRouter",
+      "openrouter_code": "Pega el código de un solo uso de OpenRouter",
+      "openrouter_failed": "La autorización falló o venció. Vuelve a empezar con OpenRouter.",
+      "openrouter_local": "En iOS, conecta OpenRouter en un espacio de trabajo local para que la clave se guarde en este dispositivo.",
+      "openrouter_ready": "Autorizado. Prueba la conexión para continuar."
       "use_device_code": "Usar código de dispositivo",
       "oauth_waiting": "Esperando autorización...",
       "cancel_connection": "Cancelar conexión",

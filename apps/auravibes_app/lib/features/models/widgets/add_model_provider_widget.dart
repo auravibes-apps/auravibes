@@ -15,12 +15,14 @@ import 'package:auravibes_app/features/models/providers/api_model_repository_pro
 import 'package:auravibes_app/features/models/widgets/enhanced_model_input.dart';
 import 'package:auravibes_app/features/models/widgets/model_choice_explanation.dart';
 import 'package:auravibes_app/features/models/widgets/model_logo.dart';
+import 'package:auravibes_app/features/models/widgets/openrouter_authorization_field.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_capabilities.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_ref.dart';
 import 'package:auravibes_app/features/workspaces/providers/workspace_session_provider.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/router/draft_exit_guard.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
+import 'package:auravibes_app/services/openrouter_authorization.dart';
 import 'package:auravibes_app/utils/open_system_browser.dart';
 import 'package:auravibes_app/widgets/setup_page_frame.dart';
 import 'package:auravibes_app/widgets/text_locale.dart';
@@ -1218,12 +1220,24 @@ class const _ModelProviderSecretFieldsVisibility({
   required final VoidCallback onSubmit,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext _) => values.request.runtime.selection.isOAuth
-      ? const SizedBox.shrink()
-      : _ModelProviderSecretFields(
-          workspaceId: values.request.workspaceId,
-          onSubmit: onSubmit,
+  Widget build(BuildContext _) {
+    final request = values.request;
+    if (requiresOpenRouterAuthorization(request.runtime.selection.modelId)) {
+      if (request.capabilities != WorkspaceCapabilities.local) {
+        return const TextLocale(
+          LocaleKeys.models_screens_add_provider_openrouter_local,
         );
+      }
+
+      return OpenRouterAuthorizationField(workspaceId: request.workspaceId);
+    }
+    if (request.runtime.selection.isOAuth) return const SizedBox.shrink();
+
+    return _ModelProviderSecretFields(
+      workspaceId: request.workspaceId,
+      onSubmit: onSubmit,
+    );
+  }
 }
 
 class const _ModelProviderNameField({required final String workspaceId})
@@ -1712,6 +1726,14 @@ class const _CreateButtonActions({
 
   @override
   Widget build(BuildContext _) {
+    if (requiresOpenRouterAuthorization(
+          values.request.runtime.selection.modelId,
+        ) &&
+        disabled &&
+        !isSubmitting &&
+        !isTesting) {
+      return const SizedBox.shrink();
+    }
     if (!values.request.runtime.selection.isOAuth) {
       return _ApiKeyCreateActions(
         callbacks: callbacks,
@@ -2585,7 +2607,9 @@ class const _ModelProviderListItem({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext _) {
-    final authMode = ModelProviderAuthMode.forProviderId(model.id);
+    final authMode = requiresOpenRouterAuthorization(model.id)
+        ? ModelProviderAuthMode.oauth2
+        : ModelProviderAuthMode.forProviderId(model.id);
 
     return AuraCard(
       child: _ModelProviderListItemContent(model: model, authMode: authMode),
