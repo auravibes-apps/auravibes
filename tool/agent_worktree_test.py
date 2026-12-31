@@ -586,7 +586,7 @@ class AgentWorktreeTest(unittest.TestCase):
         ):
             self.assertEqual(agent_worktree.main(["status", "--lease-only"]), 0)
         scan.assert_not_called()
-        self.assertEqual(output.getvalue(), "Current worktree validation lease: free\n")
+        self.assertEqual(output.getvalue(), "Shared validation lease: free\n")
 
     def test_worktree_status_requires_git_status(self):
         with tempfile.TemporaryDirectory() as temp_dir:

@@ -838,13 +838,13 @@ def _print_status(result):
 
 def _print_lease(owner):
     if owner is None:
-        print("Current worktree validation lease: free")
+        print("Shared validation lease: free")
     elif owner.get("metadata_unavailable"):
-        print("Current worktree validation lease: active; owner metadata unavailable")
+        print("Shared validation lease: active; owner metadata unavailable")
     else:
         label = f" label={owner.get('label')}" if owner.get("label") else ""
         print(
-            "Current worktree validation lease: held by"
+            "Shared validation lease: held by"
             f"{label} pid={owner.get('pid')} host={owner.get('host')}"
             f" cwd={owner.get('cwd')} started={owner.get('started_at')}"
         )
@@ -893,7 +893,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
     status_parser = subparsers.add_parser(
-        "status", help="summarize linked worktrees and current validation lease"
+        "status", help="summarize linked worktrees and shared validation lease"
     )
     status_parser.add_argument("--json", action="store_true", help="print JSON")
     status_parser.add_argument(
