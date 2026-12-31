@@ -83,8 +83,12 @@ class _AuraSpinnerContent extends StatelessWidget {
   final Widget _indicator;
 
   @override
-  Widget build(BuildContext context) =>
-      SizedBox(width: _size, height: _size, child: _indicator);
+  // Center keeps the spinner square when the parent forces a size.
+  Widget build(BuildContext context) => Center(
+    widthFactor: 1,
+    heightFactor: 1,
+    child: SizedBox(width: _size, height: _size, child: _indicator),
+  );
 }
 
 /// The size of a [AuraSpinner].

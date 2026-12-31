@@ -7,6 +7,25 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('AuraSpinner', () {
+    testWidgets('stays square inside tight constraints', (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Center(
+            child: SizedBox(
+              width: 300,
+              height: 40,
+              child: AuraSpinner(size: .small),
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        tester.getSize(find.byType(CircularProgressIndicator)),
+        const Size.square(16),
+      );
+    });
+
     testWidgets('renders default spinner correctly', (tester) async {
       await tester.pumpWidget(
         const MaterialApp(home: Scaffold(body: AuraSpinner())),
