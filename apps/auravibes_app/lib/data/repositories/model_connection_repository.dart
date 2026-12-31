@@ -96,7 +96,7 @@ class ModelConnectionRepository({
     _requireEligibleVerification(request, provider);
     final key = await _verificationKey(request);
 
-    return _verificationFromModels(request, provider, key);
+    return await _verificationFromModels(request, provider, key);
   }
 
   @override

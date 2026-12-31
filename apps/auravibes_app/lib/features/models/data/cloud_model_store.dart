@@ -245,7 +245,7 @@ mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
       update.url ?? existing.url,
     );
 
-    return _updateCloudModelConnection(existing, update, verification);
+    return await _updateCloudModelConnection(existing, update, verification);
   }
 
   Future<ModelConnectionEntity> _updateCloudModelConnection(
