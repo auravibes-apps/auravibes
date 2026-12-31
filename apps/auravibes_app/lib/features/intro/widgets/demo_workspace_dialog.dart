@@ -90,13 +90,13 @@ class const _DemoActions({
   @override
   Widget build(BuildContext context) => switch (turn) {
     .draft => _DemoActionButton(
-      label: LocaleKeys.intro_flow_demo_send,
       onPressed: () => onChange(.approval),
+      child: const TextLocale(LocaleKeys.intro_flow_demo_send),
     ),
     .approval => _ApprovalActions(onChange: onChange),
     .allowed || .declined => _DemoActionButton(
-      label: LocaleKeys.intro_flow_demo_retry,
       onPressed: () => onChange(.draft),
+      child: const TextLocale(LocaleKeys.intro_flow_demo_retry),
       variant: .outlined,
     ),
   };
@@ -108,12 +108,12 @@ class const _ApprovalActions({required final ValueChanged<_Turn> onChange})
   Widget build(BuildContext context) => AuraColumn(
     children: [
       _DemoActionButton(
-        label: LocaleKeys.intro_flow_demo_allow,
         onPressed: () => onChange(.allowed),
+        child: const TextLocale(LocaleKeys.intro_flow_demo_allow),
       ),
       _DemoActionButton(
-        label: LocaleKeys.intro_flow_demo_deny,
         onPressed: () => onChange(.declined),
+        child: const TextLocale(LocaleKeys.intro_flow_demo_deny),
         variant: .outlined,
       ),
     ],
@@ -123,14 +123,11 @@ class const _ApprovalActions({required final ValueChanged<_Turn> onChange})
 }
 
 class const _DemoActionButton({
-  required final String label,
   required final VoidCallback onPressed,
+  required final Widget child,
   final AuraButtonVariant variant = .primary,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => AuraButton(
-    onPressed: onPressed,
-    child: TextLocale(label),
-    variant: variant,
-  );
+  Widget build(BuildContext context) =>
+      AuraButton(onPressed: onPressed, child: child, variant: variant);
 }
