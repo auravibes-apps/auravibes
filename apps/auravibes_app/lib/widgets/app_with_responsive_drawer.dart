@@ -405,17 +405,19 @@ class _DesktopWorkspaceHeader extends StatelessWidget {
     required VoidCallback onToggle,
   }) : _child = LayoutBuilder(
          builder: (context, constraints) {
-           final width = _expandedWidth(constraints.maxWidth, progress);
-           final narrow = width < _narrowWidth;
-           final embedded = isExpanded && progress == 1 && !narrow;
+           final geometry = _geometry(
+             constraints.maxWidth,
+             progress,
+             isExpanded,
+           );
            return _DesktopWorkspaceHeaderFrame(
              workspaceId: workspaceId,
              availableWidth: constraints.maxWidth,
-             selectorWidth: narrow || embedded ? width : width - _selectorGap,
+             selectorWidth: geometry.selectorWidth,
              progress: progress,
              isExpanded: isExpanded,
-             narrow: narrow,
-             embedded: embedded,
+             narrow: geometry.narrow,
+             embedded: geometry.embedded,
              toggle: _DesktopWorkspaceToggle(
                key: toggleKey,
                isExpanded: isExpanded,
@@ -429,6 +431,22 @@ class _DesktopWorkspaceHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _child;
+
+  static ({double selectorWidth, bool narrow, bool embedded}) _geometry(
+    double availableWidth,
+    double progress,
+    bool isExpanded,
+  ) {
+    final width = _expandedWidth(availableWidth, progress);
+    final narrow = width < _narrowWidth;
+    final embedded = isExpanded && progress == 1 && !narrow;
+
+    return (
+      selectorWidth: narrow || embedded ? width : width - _selectorGap,
+      narrow: narrow,
+      embedded: embedded,
+    );
+  }
 
   static double _expandedWidth(double width, double progress) => progress > 0
       ? (_compactWidth + (width - _compactWidth) / progress).clamp(
