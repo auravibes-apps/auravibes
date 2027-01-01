@@ -56,7 +56,17 @@ void main() {
           )
           .height;
 
-      expect(surfaceHeight(find.byType(AuraInput)), height);
+      // The field itself fills the control, so its padding is tappable.
+      // Touch adds the border outside the field; desktop keeps it inside.
+      final isTouch = height > 32;
+      expect(
+        tester.getSize(find.byType(TextField)).height,
+        isTouch ? height : height - 2,
+      );
+      expect(
+        surfaceHeight(find.byType(AuraInput)),
+        isTouch ? height + 2 : height,
+      );
       expect(surfaceHeight(find.byType(AuraDropdownSelector<int>)), height);
       expect(surfaceHeight(find.byType(AuraButton).first), height);
       expect(surfaceHeight(find.byType(AuraButton).last), height);

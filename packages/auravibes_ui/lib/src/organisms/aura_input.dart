@@ -197,6 +197,20 @@ class _AuraInputState extends State<AuraInput> {
     final header = widget.header;
     final footer = widget.footer;
     final identifier = widget.identifier;
+    final padding = _getPadding();
+    final typography = context.auraTheme.typography;
+    final sizes = context.auraTheme.interactionSizes;
+    // A single line fits the theme density. Taller fields keep their padding.
+    // On touch the field alone is the tap target, so the border is extra.
+    final vertical = (widget.minLines ?? 1) > 1
+        ? padding.top
+        : sizes.verticalPadding(
+            // Touch must reach the target size even past the usual padding.
+            sizes.isCompact ? padding.top : sizes.minimumTargetSize,
+            _getTextStyle(auraColors, typography: typography).fontSize! *
+                typography.lineHeightBase,
+            border: sizes.isCompact ? 1 : 0,
+          );
     final textField = TextFormField(
       controller: widget.controller,
       initialValue: widget.initialValue,
@@ -213,7 +227,9 @@ class _AuraInputState extends State<AuraInput> {
           null => null,
         },
         isDense: true,
-        contentPadding: EdgeInsets.zero,
+        // Inside the decorator, so taps on the padding reach the field.
+        contentPadding: .symmetric(vertical: vertical),
+        visualDensity: VisualDensity.standard,
         border: InputBorder.none,
       ),
       keyboardType: widget.keyboardType,
@@ -243,25 +259,12 @@ class _AuraInputState extends State<AuraInput> {
             identifier: identifier,
           );
 
-    final padding = _getPadding();
-    final typography = context.auraTheme.typography;
-    // A single line fits the theme density. Taller fields keep their padding.
-    final vertical = (widget.minLines ?? 1) > 1
-        ? padding.top
-        : context.auraTheme.interactionSizes.verticalPadding(
-            padding.top,
-            _getTextStyle(auraColors, typography: typography).fontSize! *
-                typography.lineHeightBase,
-            border: 1,
-          );
-    // Without slots, pad only the text so icon buttons don't add to the height.
-    final hasSlots = header != null || footer != null;
-
     return AuraFieldWrapper(
       child: Padding(
+        // The field pads itself; only the slots need the outer padding.
         padding: padding.copyWith(
-          top: hasSlots ? vertical : 0,
-          bottom: hasSlots ? vertical : 0,
+          top: header == null ? 0 : vertical,
+          bottom: footer == null ? 0 : vertical,
         ),
         child: Column(
           mainAxisAlignment: .center,
@@ -275,14 +278,11 @@ class _AuraInputState extends State<AuraInput> {
                   const AuraSizedBox(width: .sm),
                 ],
                 Expanded(
-                  child: Padding(
-                    padding: .symmetric(vertical: hasSlots ? 0 : vertical),
-                    child: Focus(
-                      canRequestFocus: isEnabled,
-                      descendantsAreFocusable: isEnabled,
-                      skipTraversal: true,
-                      child: identifiedTextField,
-                    ),
+                  child: Focus(
+                    canRequestFocus: isEnabled,
+                    descendantsAreFocusable: isEnabled,
+                    skipTraversal: true,
+                    child: identifiedTextField,
                   ),
                 ),
                 if (suffixIcon != null) ...[
