@@ -406,7 +406,10 @@ class const _AuraSidebarItemContent({
         ),
         tint: selected ? AuraTint.primary : null,
       ),
-      padding: const .symmetric(horizontal: .md, vertical: .sm),
+      padding: .symmetric(
+        horizontal: .md,
+        vertical: context.auraTheme.interactionSizes.isCompact ? .xs : .sm,
+      ),
     );
   }
 }

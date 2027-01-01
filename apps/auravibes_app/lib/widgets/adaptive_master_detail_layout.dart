@@ -1,4 +1,5 @@
 import 'package:auravibes_app/widgets/feature_destination_master.dart';
+import 'package:auravibes_app/widgets/feature_destination_master_pane_frame.dart';
 import 'package:auravibes_app/widgets/feature_destination_shell_scope.dart';
 import 'package:auravibes_app/widgets/feature_destinations.dart';
 import 'package:auravibes_ui/ui.dart';
@@ -154,8 +155,7 @@ class const _WideMasterDetailContent({
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      SizedBox(
-        width: FeatureDestinationShellLayout.masterPaneWidth,
+      FeatureDestinationMasterPaneFrame(
         child: FeatureDestinationMaster(
           destinations: destinations,
           selectedLocation: isMasterList ? '' : selectedLocation,

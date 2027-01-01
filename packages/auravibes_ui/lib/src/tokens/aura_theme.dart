@@ -5,6 +5,7 @@ import 'package:auravibes_ui/src/colors/aura_color_range.dart';
 import 'package:auravibes_ui/src/colors/value_color.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme_scope.dart';
 import 'package:auravibes_ui/src/tokens/design_tokens.dart';
+import 'package:flutter/foundation.dart';
 // Retain Material; ponytail: Remove after UI decoupling.
 // ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart';
@@ -350,7 +351,7 @@ class AuraTheme {
     this.borderRadius = const AuraBorderRadiusScale._standard(),
     this.globalBorderRadiusLevel,
     this.typography = const AuraTypographyScale._standard(),
-    this.interactionSizes = const AuraInteractionSizeScale(),
+    this._interactionSizes,
   }) : _resolvedBorderRadiusValues = null;
 
   new _interpolated({required _AuraThemeLerpValues values})
@@ -360,7 +361,7 @@ class AuraTheme {
       borderRadius = values.geometry.borderRadius,
       globalBorderRadiusLevel = values.globalBorderRadiusLevel,
       typography = values.appearance.typography,
-      interactionSizes = values.appearance.interactionSizes,
+      _interactionSizes = values.appearance.interactionSizes,
       _resolvedBorderRadiusValues = values.geometry.resolvedBorderRadiusValues;
 
   /// Color scheme for the theme.
@@ -384,11 +385,17 @@ class AuraTheme {
   /// Theme-owned typography scale (rethemeable, lerp-able).
   final AuraTypographyScale typography;
 
-  /// Theme-owned minimum size for interactive targets.
-  final AuraInteractionSizeScale interactionSizes;
+  final AuraInteractionSizeScale? _interactionSizes;
 
   // Holds per-selector values during lerp so a scope level change can animate.
   final _ResolvedBorderRadiusValues? _resolvedBorderRadiusValues;
+
+  /// Theme-owned minimum size for interactive targets.
+  ///
+  /// Follows [defaultTargetPlatform] unless the theme sets one.
+  AuraInteractionSizeScale get interactionSizes =>
+      _interactionSizes ??
+      AuraInteractionSizeScale.forPlatform(defaultTargetPlatform);
 
   /// Returns a copy with selected theme values replaced.
   AuraTheme copyWith({
@@ -408,7 +415,7 @@ class AuraTheme {
       globalBorderRadiusLevel:
           globalBorderRadiusLevel ?? this.globalBorderRadiusLevel,
       typography: typography ?? this.typography,
-      interactionSizes: interactionSizes ?? this.interactionSizes,
+      interactionSizes: interactionSizes ?? _interactionSizes,
     );
   }
 
@@ -432,20 +439,45 @@ class AuraTheme {
       borderRadius.resolve(globalBorderRadiusLevel ?? value);
 }
 
-/// Theme-owned minimum size for interactive targets.
+/// Theme-owned density: the minimum size for interactive targets and controls.
 @immutable
 class AuraInteractionSizeScale {
-  static const _minimumAllowedTargetSize = 48.0;
+  static const _desktopTargetSize = 32.0;
+  static const _iosTargetSize = 44.0;
+  static const _androidTargetSize = 48.0;
+  static const _paddedSides = 2;
 
   /// Creates an interaction size scale.
-  const new({this.minimumTargetSize = _minimumAllowedTargetSize})
+  const new({this.minimumTargetSize = _androidTargetSize})
     : assert(
-        minimumTargetSize >= _minimumAllowedTargetSize,
-        'minimumTargetSize cannot be smaller than 48 logical pixels',
+        minimumTargetSize >= _desktopTargetSize,
+        'minimumTargetSize cannot be smaller than 32 logical pixels',
       );
+
+  /// The density of [platform]: 32 on desktop, 44 on iOS and 48 on Android.
+  factory forPlatform(TargetPlatform platform) => switch (platform) {
+    .macOS || .windows || .linux => const AuraInteractionSizeScale(
+      minimumTargetSize: _desktopTargetSize,
+    ),
+    .iOS => const AuraInteractionSizeScale(minimumTargetSize: _iosTargetSize),
+    .android || .fuchsia => const AuraInteractionSizeScale(),
+  };
 
   /// Smallest permitted width and height for an interactive target.
   final double minimumTargetSize;
+
+  /// Whether this is the compact, pointer-driven desktop density.
+  bool get isCompact => minimumTargetSize < _iosTargetSize;
+
+  /// Shrinks [maxPadding] so one line of [contentHeight] plus [border] on
+  /// both sides fits a control of [minimumTargetSize].
+  double verticalPadding(
+    double maxPadding,
+    double contentHeight, {
+    double border = 0,
+  }) => ((minimumTargetSize - contentHeight) / _paddedSides - border)
+      .clamp(0, maxPadding)
+      .toDouble();
 
   /// Linearly interpolate between two interaction size scales.
   AuraInteractionSizeScale lerp(AuraInteractionSizeScale other, double t) {

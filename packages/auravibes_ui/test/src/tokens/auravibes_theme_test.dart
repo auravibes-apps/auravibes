@@ -78,9 +78,9 @@ void main() {
       expect(AuraTheme.light.interactionSizes.minimumTargetSize, 48);
     });
 
-    test('rejects a target size below 48 logical pixels', () {
+    test('rejects a target size below 32 logical pixels', () {
       expect(
-        () => AuraInteractionSizeScale(minimumTargetSize: 47),
+        () => AuraInteractionSizeScale(minimumTargetSize: 31),
         throwsAssertionError,
       );
     });

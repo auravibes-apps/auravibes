@@ -207,7 +207,7 @@ class _AuraInputState extends State<AuraInput> {
           auraColors,
           typography: context.auraTheme.typography,
         ),
-        isDense: false,
+        isDense: true,
         contentPadding: EdgeInsets.zero,
         border: InputBorder.none,
       ),
@@ -238,10 +238,29 @@ class _AuraInputState extends State<AuraInput> {
             identifier: identifier,
           );
 
+    final padding = _getPadding();
+    final typography = context.auraTheme.typography;
+    // A single line fits the theme density. Taller fields keep their padding.
+    final vertical = (widget.minLines ?? 1) > 1
+        ? padding.top
+        : context.auraTheme.interactionSizes.verticalPadding(
+            padding.top,
+            _getTextStyle(auraColors, typography: typography).fontSize! *
+                typography.lineHeightBase,
+            border: 1,
+          );
+    // Without slots, pad only the text so icon buttons don't add to the height.
+    final hasSlots = header != null || footer != null;
+
     return AuraFieldWrapper(
       child: Padding(
-        padding: _getPadding(),
+        padding: padding.copyWith(
+          top: hasSlots ? vertical : 0,
+          bottom: hasSlots ? vertical : 0,
+        ),
         child: Column(
+          mainAxisAlignment: .center,
+          mainAxisSize: .min,
           children: [
             ?header,
             Row(
@@ -251,11 +270,14 @@ class _AuraInputState extends State<AuraInput> {
                   const AuraSizedBox(width: .sm),
                 ],
                 Expanded(
-                  child: Focus(
-                    canRequestFocus: isEnabled,
-                    descendantsAreFocusable: isEnabled,
-                    skipTraversal: true,
-                    child: identifiedTextField,
+                  child: Padding(
+                    padding: .symmetric(vertical: hasSlots ? 0 : vertical),
+                    child: Focus(
+                      canRequestFocus: isEnabled,
+                      descendantsAreFocusable: isEnabled,
+                      skipTraversal: true,
+                      child: identifiedTextField,
+                    ),
                   ),
                 ),
                 if (suffixIcon != null) ...[

@@ -1322,6 +1322,8 @@ class const _ConnectionTile({
         leading: AuraIcon(_connectionIcon(connection)),
         trailing: _ConnectionTileMenu(connection: connection),
       ),
+      // The tile already pads its content.
+      padding: .none,
       style: .border,
     );
   }
