@@ -37,9 +37,6 @@ class const ResponsiveSlidingDrawer({
   /// The widget to be displayed in the drawer panel.
   required final Widget drawer,
 
-  /// Builds the desktop drawer with its current expansion progress.
-  final Widget Function(BuildContext, double)? desktopDrawerBuilder,
-
   /// The main content widget that will be displayed alongside the drawer.
   required final Widget body,
 
@@ -50,6 +47,9 @@ class const ResponsiveSlidingDrawer({
   /// An optional controller to programmatically open, close, or toggle the
   /// drawer state.
   required final ResponsiveSlidingDrawerController controller,
+
+  /// Builds the desktop drawer with its current expansion progress.
+  final Widget Function(BuildContext, double)? desktopDrawerBuilder,
 
   /// Whether the drawer starts open.
   final bool initiallyOpen = false,
@@ -313,6 +313,7 @@ extension _ResponsiveSlidingDrawerAppearance on _ResponsiveSlidingDrawerState {
   double _desktopExpansionProgress(double width) {
     const compactWidth =
         _ResponsiveSlidingDrawerState._desktopCompactDrawerWidth;
+
     return ((width - compactWidth) /
             (_requiredDesktopDrawerWidth - compactWidth))
         .clamp(0.0, 1.0);
@@ -645,9 +646,9 @@ class const _DesktopDrawerLayout({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween(end: state._currentDrawerWidth),
-    curve: Curves.easeInOutSine,
+    tween: .new(end: state._currentDrawerWidth),
     duration: _duration(context),
+    curve: Curves.easeInOutSine,
     builder: (context, width, _) =>
         _DesktopDrawerFrame(state: state, width: width),
   );
@@ -765,10 +766,10 @@ class const _DrawerFocusScope({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FocusScope(
+    child: _DrawerContents(state: state, width: width),
     canRequestFocus: state._drawerFullyOpen,
     descendantsAreFocusable: state._drawerFullyOpen,
     descendantsAreTraversable: state._drawerFullyOpen,
-    child: _DrawerContents(state: state, width: width),
   );
 }
 

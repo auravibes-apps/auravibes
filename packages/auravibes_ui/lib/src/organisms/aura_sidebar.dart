@@ -74,7 +74,10 @@ class const _SidebarExpansion({
   required super.child,
 }) extends InheritedWidget {
   static double of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_SidebarExpansion>()!.progress;
+      context
+          .dependOnInheritedWidgetOfExactType<_SidebarExpansion>()
+          ?.progress ??
+      (throw FlutterError('No sidebar expansion scope found in context.'));
 
   @override
   bool updateShouldNotify(_SidebarExpansion oldWidget) =>
@@ -410,7 +413,7 @@ class const _AuraSidebarItemTextStyle({
   @override
   Widget build(BuildContext context) => DefaultTextStyle.merge(
     // Weight marks selection without relying on color.
-    style: TextStyle(
+    style: .new(
       fontWeight: selected
           ? context.auraTheme.typography.fontWeightSemibold
           : null,
@@ -491,10 +494,10 @@ class const _AuraSidebarLabelOverflow({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => OverflowBox(
-    fit: OverflowBoxFit.deferToChild,
-    alignment: AlignmentDirectional.centerStart,
+    alignment: .centerStart,
     minWidth: width,
     maxWidth: width,
+    fit: OverflowBoxFit.deferToChild,
     child: Align(
       alignment: AlignmentDirectional.centerStart,
       heightFactor: 1,

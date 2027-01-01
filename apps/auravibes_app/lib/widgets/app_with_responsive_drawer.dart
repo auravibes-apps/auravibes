@@ -5,7 +5,6 @@ import 'package:auravibes_app/widgets/responsive_shell_layout.dart';
 import 'package:auravibes_app/widgets/responsive_sliding_drawer_controller.dart';
 import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
-import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -122,22 +121,19 @@ class const _ResponsiveDrawerView({
 }
 
 class _ResponsiveDrawerShell extends StatelessWidget {
-  _ResponsiveDrawerShell({
-    required this.state,
-    required this.isDesktop,
-    required bool isCompact,
-  }) : _isCompact = isCompact,
-       _drawer = _AppDrawerNavigation(
-         state: state,
-         isDesktop: isDesktop,
-         isExpanded: !isCompact,
-       ),
-       _desktopBuilder = ((context, progress) => _AppDrawerNavigation(
-         state: state,
-         isDesktop: true,
-         isExpanded: !isCompact,
-         expansionProgress: progress,
-       ));
+  new({required this.state, required this.isDesktop, required bool isCompact})
+    : _isCompact = isCompact,
+      _drawer = _AppDrawerNavigation(
+        state: state,
+        isDesktop: isDesktop,
+        isExpanded: !isCompact,
+      ),
+      _desktopBuilder = ((context, progress) => _AppDrawerNavigation(
+        state: state,
+        isDesktop: true,
+        isExpanded: !isCompact,
+        expansionProgress: progress,
+      ));
 
   final _AppWithResponsiveDrawerState state;
   final bool isDesktop;
@@ -148,10 +144,10 @@ class _ResponsiveDrawerShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ResponsiveSlidingDrawer(
     drawer: _drawer,
-    desktopDrawerBuilder: _desktopBuilder,
     body: _ResponsiveDrawerBody(state: state),
     isDarkMode: state._isDarkMode,
     controller: state._controller,
+    desktopDrawerBuilder: _desktopBuilder,
     initiallyOpen: isDesktop,
     isDesktopCompact: _isCompact,
     canPopCurrentRoute: state.widget.canPopCurrentRoute,
@@ -250,6 +246,7 @@ class const _AppDrawerSidebar({
       return _SidebarConversationsSection(workspaceId: workspaceId);
     }
     if (expansionProgress <= 0) return null;
+
     return _AnimatedConversationsSection(
       workspaceId: workspaceId,
       progress: expansionProgress,
@@ -261,7 +258,7 @@ class const _AppDrawerSidebar({
 class _AnimatedConversationsSection extends StatelessWidget {
   static const _minContentWidth = 200.0;
 
-  _AnimatedConversationsSection({
+  new({
     required String workspaceId,
     required double progress,
     required bool isExpanded,
@@ -271,6 +268,7 @@ class _AnimatedConversationsSection extends StatelessWidget {
              _minContentWidth,
              double.infinity,
            );
+
            return _SidebarTransitionVisibility(
              progress: progress,
              isExpanded: isExpanded,
@@ -293,10 +291,10 @@ class const _ConversationsClip({
   @override
   Widget build(BuildContext context) => ClipRect(
     child: OverflowBox(
-      fit: OverflowBoxFit.deferToChild,
-      alignment: AlignmentDirectional.centerStart,
+      alignment: .centerStart,
       minWidth: width,
       maxWidth: width,
+      fit: .deferToChild,
       child: _SidebarConversationsSection(workspaceId: workspaceId),
     ),
   );
@@ -397,7 +395,7 @@ class _DesktopWorkspaceHeader extends StatelessWidget {
   static const _toggleWidth = 64.0;
   static const _selectorGap = 56.0;
 
-  _DesktopWorkspaceHeader({
+  new({
     required String workspaceId,
     required bool isExpanded,
     required double progress,
@@ -410,6 +408,7 @@ class _DesktopWorkspaceHeader extends StatelessWidget {
              progress,
              isExpanded,
            );
+
            return _DesktopWorkspaceHeaderFrame(
              workspaceId: workspaceId,
              availableWidth: constraints.maxWidth,
@@ -470,7 +469,7 @@ class const _DesktopWorkspaceToggle({
 }
 
 class _DesktopWorkspaceHeaderFrame extends StatelessWidget {
-  _DesktopWorkspaceHeaderFrame({
+  new({
     required String workspaceId,
     required double availableWidth,
     required double selectorWidth,
@@ -482,8 +481,8 @@ class _DesktopWorkspaceHeaderFrame extends StatelessWidget {
   }) : _child = Stack(
          children: [
            const SizedBox(
+             width: .infinity,
              height: _DesktopWorkspaceHeader._toggleWidth,
-             width: double.infinity,
            ),
            if (progress > 0)
              _AnimatedWorkspaceSelector(
@@ -497,11 +496,11 @@ class _DesktopWorkspaceHeaderFrame extends StatelessWidget {
              ),
            if (!embedded)
              PositionedDirectional(
-               top: 0,
                start:
                    (availableWidth - _DesktopWorkspaceHeader._toggleWidth) *
-                   (1 + progress) /
+                   (progress + 1) /
                    2,
+               top: 0,
                width: _DesktopWorkspaceHeader._toggleWidth,
                child: toggle,
              ),
@@ -515,7 +514,7 @@ class _DesktopWorkspaceHeaderFrame extends StatelessWidget {
 }
 
 class _AnimatedWorkspaceSelector extends StatelessWidget {
-  _AnimatedWorkspaceSelector({
+  new({
     required String workspaceId,
     required double width,
     required double progress,
@@ -530,13 +529,13 @@ class _AnimatedWorkspaceSelector extends StatelessWidget {
          ),
          child: SizeTransition(
            sizeFactor: AlwaysStoppedAnimation(progress),
-           axisAlignment: -1,
+           alignment: .topStart,
            child: ClipRect(
              child: OverflowBox(
-               fit: OverflowBoxFit.deferToChild,
-               alignment: AlignmentDirectional.centerStart,
+               alignment: .centerStart,
                minWidth: width,
                maxWidth: width,
+               fit: .deferToChild,
                child: _SidebarTransitionVisibility(
                  progress: progress,
                  isExpanded: isExpanded,
