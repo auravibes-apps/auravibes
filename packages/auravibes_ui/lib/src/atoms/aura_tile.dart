@@ -3,6 +3,7 @@
 import 'package:auravibes_ui/src/atoms/aura_corner_radius_scope.dart';
 import 'package:auravibes_ui/src/atoms/aura_interaction_target.dart';
 import 'package:auravibes_ui/src/atoms/aura_loading_circle.dart';
+import 'package:auravibes_ui/src/atoms/aura_selection_indicator.dart';
 import 'package:auravibes_ui/src/atoms/aura_sized_box.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
 import 'package:auravibes_ui/src/tokens/design_tokens.dart';
@@ -189,11 +190,8 @@ class const _AuraTileSurface({required final _AuraTileAppearance appearance})
     final tile = AnimatedContainer(
       padding: _tilePadding(appearance),
       decoration: _tileDecoration(appearance),
-      child: _AuraTileContent(
-        appearance: appearance,
-        loadingColor: _tileTextColor(appearance),
-        textStyle: _tileTextStyle(appearance),
-      ),
+      foregroundDecoration: _tileSelectionIndicator(appearance),
+      child: _AuraTileContent(appearance: appearance),
       duration: appearance.theme.animation.normal,
     );
     if (appearance.tile.onTap == null) return tile;
@@ -203,15 +201,12 @@ class const _AuraTileSurface({required final _AuraTileAppearance appearance})
 }
 
 class _AuraTileContent extends StatelessWidget {
-  new({
-    required _AuraTileAppearance appearance,
-    required Color loadingColor,
-    required TextStyle textStyle,
-  }) : _child = _AuraTileContentBuilder.build(
-         appearance: appearance,
-         loadingColor: loadingColor,
-         textStyle: textStyle,
-       );
+  new({required _AuraTileAppearance appearance})
+    : _child = _AuraTileContentBuilder.build(
+        appearance: appearance,
+        loadingColor: _tileTextColor(appearance),
+        textStyle: _tileTextStyle(appearance),
+      );
 
   final Widget _child;
 
@@ -462,6 +457,14 @@ Color _tileVariantBackgroundColor(
   .selected => colors.primary.withValues(alpha: 0.1),
   .error => colors.error,
 };
+
+Decoration? _tileSelectionIndicator(_AuraTileAppearance appearance) =>
+    appearance.tile.variant == .selected
+    ? AuraSelectionIndicator.decoration(
+        color: appearance.colors.primary,
+        radius: appearance.borderRadius,
+      )
+    : null;
 
 Color _tileBorderColor(_AuraTileAppearance appearance) {
   if (appearance.focused && appearance.canInteract) {

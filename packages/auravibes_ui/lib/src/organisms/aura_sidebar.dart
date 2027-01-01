@@ -3,6 +3,7 @@
 // Required: UI components keep related private widgets together.
 
 import 'package:auravibes_ui/src/atoms/atoms.dart';
+import 'package:auravibes_ui/src/atoms/aura_selection_indicator.dart';
 import 'package:auravibes_ui/src/tokens/tokens.dart';
 // Retain Material; ponytail: Remove after UI decoupling.
 // ignore: deprecated_member_use, migrate_design_widgets
@@ -319,12 +320,21 @@ class _AuraSidebarItemButton extends StatelessWidget {
     required double borderRadius,
   }) : _child = Semantics(
          child: AuraPressable(
-           child: ExcludeSemantics(
-             excluding: item.semanticLabel != null,
-             child: _AuraSidebarItemView(
-               item: item,
-               isExpanded: isExpanded,
-               selected: selected,
+           child: DecoratedBox(
+             decoration: selected
+                 ? AuraSelectionIndicator.decoration(
+                     color: colors.primary,
+                     radius: borderRadius,
+                   )
+                 : const BoxDecoration(),
+             position: .foreground,
+             child: ExcludeSemantics(
+               excluding: item.semanticLabel != null,
+               child: _AuraSidebarItemView(
+                 item: item,
+                 isExpanded: isExpanded,
+                 selected: selected,
+               ),
              ),
            ),
            color: colors.primary,

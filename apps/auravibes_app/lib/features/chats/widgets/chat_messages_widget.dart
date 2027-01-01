@@ -1817,18 +1817,14 @@ class const _ForkBoundaryDivider({
     );
     return source == null
         ? row
-        : InkWell(
-            onTap: () => ConversationRoute(
+        : AuraPressable(
+            child: Center(child: row),
+            color: context.auraColors.primary,
+            onPressed: () => ConversationRoute(
               workspaceId: source.workspaceId,
               chatId: source.id,
             ).go(context),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: context.auraTheme.interactionSizes.minimumTargetSize,
-                minHeight: context.auraTheme.interactionSizes.minimumTargetSize,
-              ),
-              child: Center(child: row),
-            ),
+            interaction: .localNavigation,
           );
   }
 }

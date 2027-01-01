@@ -240,7 +240,7 @@ class const _AgentChip({required final Widget label, final VoidCallback? onTap})
     return AuraTile(
       child: label,
       onTap: onTap,
-      variant: .selected,
+      variant: .outlined,
       size: .small,
       leading: const AuraIcon(Icons.smart_toy_outlined),
     );

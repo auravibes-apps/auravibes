@@ -202,11 +202,16 @@ class _AuraInputState extends State<AuraInput> {
       initialValue: widget.initialValue,
       focusNode: _requiredFocusNode,
       decoration: InputDecoration(
-        hint: widget.placeholder,
-        hintStyle: _getHintStyle(
-          auraColors,
-          typography: context.auraTheme.typography,
-        ),
+        // InputDecoration ignores hintStyle when hint is a widget.
+        hint: switch (widget.placeholder) {
+          final placeholder? => DefaultTextStyle.merge(
+            style: .new(
+              color: auraColors.onSurfaceVariant.withValues(alpha: 0.75),
+            ),
+            child: placeholder,
+          ),
+          null => null,
+        },
         isDense: true,
         contentPadding: EdgeInsets.zero,
         border: InputBorder.none,
@@ -337,25 +342,6 @@ class _AuraInputState extends State<AuraInput> {
 
     return TextStyle(
       color: widget.enabled ? colors.onSurface : colors.onSurfaceVariant,
-      fontSize: fontSize,
-      fontWeight: typography.fontWeightRegular,
-      height: typography.lineHeightBase,
-      fontFamily: typography.bodyFontFamily,
-    );
-  }
-
-  TextStyle _getHintStyle(
-    AuraColorScheme colors, {
-    required AuraTypographyScale typography,
-  }) {
-    final fontSize = switch (widget.size) {
-      AuraInputSize.small => typography.fontSizeSm,
-      AuraInputSize.medium => typography.fontSizeBase,
-      AuraInputSize.large => typography.fontSizeLg,
-    };
-
-    return TextStyle(
-      color: colors.onSurfaceVariant.withValues(alpha: 0.7),
       fontSize: fontSize,
       fontWeight: typography.fontWeightRegular,
       height: typography.lineHeightBase,

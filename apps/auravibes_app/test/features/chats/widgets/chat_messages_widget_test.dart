@@ -407,7 +407,10 @@ void main() {
 
       final label = find.text('Forked from Original');
       expect(label, findsOneWidget);
-      final target = find.ancestor(of: label, matching: find.byType(InkWell));
+      final target = find.ancestor(
+        of: label,
+        matching: find.byType(AuraPressable),
+      );
       expect(target, findsOneWidget);
       final initialTargetSize = tester.getSize(target);
       expect(initialTargetSize.width, greaterThanOrEqualTo(48));
