@@ -3,7 +3,6 @@
 import 'package:auravibes_ui/src/atoms/aura_corner_radius_scope.dart';
 import 'package:auravibes_ui/src/atoms/aura_interaction_target.dart';
 import 'package:auravibes_ui/src/atoms/aura_loading_circle.dart';
-import 'package:auravibes_ui/src/atoms/aura_selection_indicator.dart';
 import 'package:auravibes_ui/src/atoms/aura_sized_box.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
 import 'package:auravibes_ui/src/tokens/design_tokens.dart';
@@ -190,7 +189,6 @@ class const _AuraTileSurface({required final _AuraTileAppearance appearance})
     final tile = AnimatedContainer(
       padding: _tilePadding(appearance),
       decoration: _tileDecoration(appearance),
-      foregroundDecoration: _tileSelectionIndicator(appearance),
       child: _AuraTileContent(appearance: appearance),
       duration: appearance.theme.animation.normal,
     );
@@ -458,14 +456,6 @@ Color _tileVariantBackgroundColor(
   .error => colors.error,
 };
 
-Decoration? _tileSelectionIndicator(_AuraTileAppearance appearance) =>
-    appearance.tile.variant == .selected
-    ? AuraSelectionIndicator.decoration(
-        color: appearance.colors.primary,
-        radius: appearance.borderRadius,
-      )
-    : null;
-
 Color _tileBorderColor(_AuraTileAppearance appearance) {
   if (appearance.focused && appearance.canInteract) {
     return appearance.colors.primary;
@@ -500,11 +490,17 @@ double _tileFontSize(_AuraTileAppearance appearance) {
   };
 }
 
-FontWeight _tileFontWeight(_AuraTileAppearance appearance) =>
-    switch (appearance.tile.size) {
-      .small || .medium => appearance.theme.typography.fontWeightMedium,
-      .large => appearance.theme.typography.fontWeightSemibold,
-    };
+FontWeight _tileFontWeight(_AuraTileAppearance appearance) {
+  final typography = appearance.theme.typography;
+  if (appearance.tile.variant == .selected) {
+    return typography.fontWeightSemibold;
+  }
+
+  return switch (appearance.tile.size) {
+    .small || .medium => typography.fontWeightMedium,
+    .large => typography.fontWeightSemibold,
+  };
+}
 
 Color _tileTextColor(_AuraTileAppearance appearance) {
   final tile = appearance.tile;

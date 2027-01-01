@@ -790,6 +790,22 @@ const localizationDynamicKeyRegistry = <LocalizationDynamicRegistry>[
     },
   ),
   LocalizationDynamicRegistry(
+    family: 'workspace-actions',
+    sites: [
+      DynamicTranslationSite(
+        file: 'features/workspaces/widgets/workspace_selector.dart',
+        method: 'TextLocale',
+        keyExpression: 'entry.labelKey',
+      ),
+    ],
+    keys: {
+      'workspace_management.title',
+      'navigation.create_workspace',
+      'navigation.connect_cloud',
+      'navigation.workspace_settings',
+    },
+  ),
+  LocalizationDynamicRegistry(
     family: 'workspace-history-approval',
     sites: [
       DynamicTranslationSite(

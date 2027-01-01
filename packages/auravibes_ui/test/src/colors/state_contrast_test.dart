@@ -100,7 +100,7 @@ void main() {
       }
     });
 
-    testWidgets('${brightness.name} selection has a non-text indicator', (
+    testWidgets('${brightness.name} selection does not rely on color', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -133,37 +133,20 @@ void main() {
           ),
         ),
       );
-      final colors = tester.element(find.text('Current')).auraColors;
-      final surface = find.byWidgetPredicate(
-        (widget) => widget is AuraTile || widget is AuraPressable,
-      );
-      Color? indicator(String label) {
-        final boxes = tester.widgetList<DecoratedBox>(
-          find.descendant(
-            of: find.ancestor(of: find.text(label), matching: surface).first,
-            matching: find.byType(DecoratedBox),
-          ),
-        );
-        for (final box in boxes) {
-          final decoration = box.decoration;
-          if (decoration is! BoxDecoration) continue;
-          if (decoration.border case BorderDirectional(:final start)
-              when start.width >= 3) {
-            return start.color;
-          }
-        }
+      final semibold = tester
+          .element(find.text('Current'))
+          .auraTheme
+          .typography
+          .fontWeightSemibold;
+      FontWeight? weight(String label) =>
+          DefaultTextStyle.of(tester.element(find.text(label)))
+              .style
+              .fontWeight;
 
-        return null;
-      }
-
-      for (final label in ['Home', 'Current']) {
-        final color = indicator(label) ?? fail('$label has no indicator');
-        for (final base in [colors.background, colors.surface]) {
-          expect(_ratio(color, base), greaterThanOrEqualTo(3));
-        }
-      }
-      expect(indicator('Settings'), isNull);
-      expect(indicator('Other'), isNull);
+      expect(weight('Home'), semibold);
+      expect(weight('Current'), semibold);
+      expect(weight('Settings'), isNot(semibold));
+      expect(weight('Other'), isNot(semibold));
     });
 
     testWidgets('${brightness.name} icon button shows a keyboard focus ring', (

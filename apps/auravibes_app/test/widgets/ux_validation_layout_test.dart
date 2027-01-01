@@ -2032,7 +2032,7 @@ void main() {
           }
           if (name == 'CloudTools') {
             if (!ResponsiveShellLayout.isCompactDesktop(viewport.size.width)) {
-              expect(find.text('Design studio / Cloud'), findsOneWidget);
+              expect(find.text('Design studio'), findsOneWidget);
             }
             expect(find.text('Select + to add a tool.'), findsNothing);
             expect(find.byIcon(Icons.add), findsNothing);
