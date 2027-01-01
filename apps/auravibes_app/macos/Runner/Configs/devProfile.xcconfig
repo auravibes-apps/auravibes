@@ -1,5 +1,6 @@
 #include "../../Flutter/devProfile.xcconfig"
 #include "Warnings.xcconfig"
+#include "Signing.xcconfig"
 
 ASSET_PREFIX=dev
 BUNDLE_NAME=AuraVibes Dev

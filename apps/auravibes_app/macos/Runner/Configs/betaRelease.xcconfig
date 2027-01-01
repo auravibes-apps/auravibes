@@ -1,5 +1,6 @@
 #include "../../Flutter/betaRelease.xcconfig"
 #include "Warnings.xcconfig"
+#include "Signing.xcconfig"
 
 ASSET_PREFIX=beta
 BUNDLE_NAME=AuraVibes Beta
