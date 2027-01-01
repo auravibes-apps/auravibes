@@ -7,6 +7,7 @@ import 'package:auravibes_app/features/chats/models/chat_skill_suggestion_action
 import 'package:auravibes_app/features/chats/models/chat_skill_suggestion_intent.dart';
 import 'package:auravibes_app/features/chats/notifiers/chat_a2ui_runtime.dart';
 import 'package:auravibes_app/features/chats/widgets/chat_a2ui_surface_host.dart';
+import 'package:auravibes_app/features/chats/widgets/chat_a2ui_warning.dart';
 import 'package:auravibes_app/features/skills/models/available_skill.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/widgets/aura_legacy_material_bridge.dart';
@@ -477,7 +478,10 @@ void main() {
 
     expect(find.text('Recovered'), findsNothing);
     expect(find.text('This UI could not be loaded.'), findsOneWidget);
-    expect(find.textContaining('issues: missingRoot'), findsOneWidget);
+    expect(
+      tester.widget<ChatA2uiWarning>(find.byType(ChatA2uiWarning)).details,
+      contains('issues: missingRoot'),
+    );
   });
 
   testWidgets('shows and copies a live safe diagnostic immediately', (
@@ -569,10 +573,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('This UI could not be loaded.'), findsOneWidget);
-    expect(
-      find.textContaining('issues: invalidInteractionMode'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('issues:'), findsNothing);
 
     await tester.tap(find.byIcon(Icons.copy_outlined));
     await tester.pump();

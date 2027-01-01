@@ -120,7 +120,10 @@ class const _CloudBookmarkErrorCallout({required final Object error})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraCallout(
-    title: CloudAppErrors.localizationKey(error).tr(),
+    title: CloudAppErrors.localizationKey(
+      error,
+      fallback: LocaleKeys.cloud_errors_unavailable,
+    ).tr(),
     icon: Icons.error_outline,
     tint: .error,
   );

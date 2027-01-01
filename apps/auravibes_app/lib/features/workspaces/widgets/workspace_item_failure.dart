@@ -32,17 +32,12 @@ class const WorkspaceItemFailure({
     final WorkspaceTableException failure => TextLocale(
       failure.localizationKey,
     ),
-    _ => TextLocale(_fallbackKey(error, fallbackKey)),
+    _ => TextLocale(_errorKey(error, fallbackKey)),
   };
 }
 
-String _fallbackKey(Object error, String? fallbackKey) {
-  final key = CloudAppErrors.localizationKey(error);
-  if (fallbackKey != null &&
-      key == LocaleKeys.cloud_errors_unavailable &&
-      error is! CloudAppException) {
-    return fallbackKey;
-  }
-
-  return key;
-}
+String _errorKey(Object error, String? fallbackKey) =>
+    CloudAppErrors.localizationKey(
+      error,
+      fallback: fallbackKey ?? LocaleKeys.workspace_management_unexpected_error,
+    );

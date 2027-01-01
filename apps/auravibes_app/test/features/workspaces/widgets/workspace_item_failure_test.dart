@@ -15,7 +15,11 @@ void main() {
     ),
     (
       error: const WorkspaceTableException(denied: true),
-      expected: 'You do not have permission for this cloud action.',
+      expected: 'You do not have permission to do this.',
+    ),
+    (
+      error: const WorkspaceTableException(conflict: true),
+      expected: 'This item changed. Refresh and try again.',
     ),
     (
       error: const CloudAppException(

@@ -8,8 +8,8 @@ import 'package:material_ui/material_ui.dart';
 
 class const SharedChatAttachmentImage({
   required final String localPath,
-  final double width = 180,
-  final double height = 140,
+  final double width = 120,
+  final double height = 96,
   super.key,
 }) extends StatelessWidget {
   @override

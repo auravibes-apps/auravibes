@@ -221,6 +221,52 @@ void main() {
     });
   }
 
+  testWidgets('local folder failure does not blame the cloud and can retry', (
+    tester,
+  ) async {
+    var attempts = 0;
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        TestableApp(
+          child: const WorkspaceItemsScreen(workspaceId: 'one'),
+          overrides: [
+            workspaceViewsProvider.overrideWith((ref, arguments) async => []),
+            workspaceFilesProvider.overrideWith((ref, arguments) async => []),
+            workspaceTablesProvider.overrideWith((ref, arguments) async => []),
+            workspaceFolderUsecaseProvider('one').overrideWith(
+              (ref) async => OrganizeWorkspaceFoldersUsecase(_MemoryFolders()),
+            ),
+            workspaceFoldersProvider('one', null).overrideWith((ref) async {
+              if (++attempts == 1) throw StateError('disk failure');
+
+              return [];
+            }),
+          ],
+          workspaceId: 'one',
+        ),
+      );
+    });
+    final _ = await tester.pumpAndSettle();
+    expect(find.textContaining('cloud'), findsNothing);
+    expect(
+      find.text('An unexpected error occurred. Please try again.'),
+      findsOneWidget,
+    );
+    await tester.tap(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is AuraButton &&
+            widget.identifier == 'workspace_directory_retry',
+      ),
+    );
+    final _ = await tester.pumpAndSettle();
+    expect(attempts, 2);
+    expect(
+      find.text('An unexpected error occurred. Please try again.'),
+      findsNothing,
+    );
+  });
+
   testWidgets('denied metadata save preserves the editable draft', (
     tester,
   ) async {

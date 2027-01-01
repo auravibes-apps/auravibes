@@ -397,16 +397,40 @@ class const _AuraSidebarItemContent({
   Widget build(BuildContext context) {
     return AuraPadding(
       child: AuraText(
-        child: AuraRow(
-          children: [
-            icon,
-            AuraFlexItem(child: label),
-          ],
-          spacing: .sm,
+        child: _AuraSidebarItemRow(
+          icon: icon,
+          label: label,
+          selected: selected,
         ),
         tint: selected ? AuraTint.primary : null,
       ),
-      padding: const .symmetric(horizontal: .md, vertical: .sm),
+      padding: .symmetric(
+        horizontal: .md,
+        vertical: context.auraTheme.interactionSizes.isCompact ? .xs : .sm,
+      ),
+    );
+  }
+}
+
+class const _AuraSidebarItemRow({
+  required final Widget icon,
+  required final Widget label,
+  required final bool selected,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final semibold = context.auraTheme.typography.fontWeightSemibold;
+
+    // Weight marks selection without relying on color.
+    return DefaultTextStyle.merge(
+      style: .new(fontWeight: selected ? semibold : null),
+      child: AuraRow(
+        children: [
+          icon,
+          AuraFlexItem(child: label),
+        ],
+        spacing: .sm,
+      ),
     );
   }
 }

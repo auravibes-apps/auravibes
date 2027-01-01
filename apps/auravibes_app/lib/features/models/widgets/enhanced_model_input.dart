@@ -74,7 +74,7 @@ class const EnhancedModelInput({
 
 _ModelInputFieldData _nameFieldData(AddModelProviderModel state) => (
   value: state.name,
-  error: state.validateName(),
+  error: state.name == null ? null : state.validateName(),
   hint: LocaleKeys.models_screens_add_provider_fields_name_hint,
   label: LocaleKeys.models_screens_add_provider_fields_name_label,
   placeholder: LocaleKeys.models_screens_add_provider_fields_name_placeholder,
@@ -83,7 +83,7 @@ _ModelInputFieldData _nameFieldData(AddModelProviderModel state) => (
 
 _ModelInputFieldData _keyFieldData(AddModelProviderModel state) => (
   value: state.key,
-  error: state.validateKey(),
+  error: state.key == null ? null : state.validateKey(),
   hint: LocaleKeys.models_screens_add_provider_fields_key_hint,
   label: LocaleKeys.models_screens_add_provider_fields_key_label,
   placeholder: LocaleKeys.models_screens_add_provider_fields_key_placeholder,

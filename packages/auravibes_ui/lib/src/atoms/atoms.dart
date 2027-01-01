@@ -18,6 +18,7 @@ export 'aura_corner_radius_scope.dart';
 export 'aura_edge_insets_geometry.dart';
 export 'aura_edgy.dart';
 export 'aura_flex.dart';
+export 'aura_focus_ring.dart';
 export 'aura_icon.dart';
 export 'aura_image.dart';
 export 'aura_interaction_scope.dart';

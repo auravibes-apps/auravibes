@@ -659,6 +659,7 @@
       "attachment_image_local_unavailable": "Las imágenes adjuntas no están disponibles en esta plataforma o espacio de trabajo.",
       "attachment_audio_model_unsupported": "El modelo seleccionado no admite audio. Cambia a un modelo que acepte audio.",
       "attachment_audio_local_unavailable": "El audio adjunto no está disponible en esta plataforma o espacio de trabajo.",
+      "attachment_model_required": "No hay ningún modelo seleccionado. Elige un modelo para añadir adjuntos.",
       "a2ui_image_loading": "Cargando imagen…",
       "a2ui_image_error": "Imagen no disponible",
       "attachment_unsupported": "El modelo actual no admite esta entrada.",
@@ -2007,10 +2008,10 @@
   },
   "cloud_errors": {
     "authentication_required": "Inicia sesión de nuevo para continuar.",
-    "permission_denied": "No tienes permiso para esta acción en la nube.",
+    "permission_denied": "No tienes permiso para hacer esto.",
     "not_found": "No se encontró el recurso solicitado en la nube.",
     "validation": "La solicitud a la nube no es válida.",
-    "conflict": "El recurso en la nube cambió. Actualiza e inténtalo de nuevo.",
+    "conflict": "Este elemento cambió. Actualiza e inténtalo de nuevo.",
     "malformed_resource": "Los datos de la nube no se pudieron cargar de forma segura.",
     "unavailable": "El servicio en la nube no está disponible. Inténtalo de nuevo.",
     "upload_provenance_unavailable": "Esta carga antigua no tiene un registro verificado en la pasarela y no se puede reanudar de forma segura."

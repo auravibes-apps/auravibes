@@ -44,17 +44,7 @@ class _ChatA2uiWarningState extends State<ChatA2uiWarning> {
             ),
           ),
           Expanded(
-            child: AuraColumn(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                AuraText(child: Text(text), tint: AuraTint.warning),
-                if (!kReleaseMode)
-                  AuraText(
-                    child: Text(widget.details),
-                    style: AuraTextStyle.caption,
-                  ),
-              ],
-            ),
+            child: AuraText(child: Text(text), tint: AuraTint.warning),
           ),
           AuraIconButton(
             icon: _copied ? Icons.check : Icons.copy_outlined,

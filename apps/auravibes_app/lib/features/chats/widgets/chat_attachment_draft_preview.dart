@@ -16,8 +16,8 @@ class const ChatAttachmentDraftPreview({
   final bool enabled = true,
   super.key,
 }) extends StatelessWidget {
-  static const _thumbnailSize = 40.0;
-  static const _maxLabelWidth = 220.0;
+  static const _thumbnailSize = 24.0;
+  static const _maxLabelWidth = 180.0;
 
   @override
   Widget build(BuildContext context) {
@@ -33,9 +33,16 @@ class const ChatAttachmentDraftPreview({
         audioPreviewCoordinator: audioPreviewCoordinator,
         key: ObjectKey(attachment),
       ),
+      labelStyle: _labelStyle(context),
       onDeleted: enabled ? () => onRemove(attachment) : null,
+      visualDensity: .compact,
     );
   }
+
+  static TextStyle _labelStyle(BuildContext context) => .new(
+    color: context.auraColors.onSurface,
+    fontSize: context.auraTheme.typography.fontSizeSm,
+  );
 }
 
 /// Coordinates mutually exclusive draft audio previews within one composer.
@@ -170,6 +177,13 @@ class _AttachmentDraftAudioPlayerState
   var _playbackRequest = 0;
   Future<void>? _stoppingPlayback;
 
+  String get _label =>
+      (_isPlaying
+              ? LocaleKeys.chats_screens_chat_conversation_stop_voice_attachment
+              : LocaleKeys
+                    .chats_screens_chat_conversation_play_voice_attachment)
+          .tr();
+
   @override
   void dispose() {
     _playbackRequest++;
@@ -185,18 +199,13 @@ class _AttachmentDraftAudioPlayerState
 
   @override
   Widget build(BuildContext context) {
-    final label =
-        (_isPlaying
-                ? LocaleKeys
-                      .chats_screens_chat_conversation_stop_voice_attachment
-                : LocaleKeys
-                      .chats_screens_chat_conversation_play_voice_attachment)
-            .tr();
+    final label = _label;
 
     return AuraIconButton(
       icon: _isPlaying ? Icons.stop_rounded : Icons.play_arrow_rounded,
       onPressed: widget.enabled ? () => unawaited(_togglePlayback()) : null,
       disabled: !widget.enabled,
+      size: .small,
       semanticLabel: label,
       tooltip: label,
     );

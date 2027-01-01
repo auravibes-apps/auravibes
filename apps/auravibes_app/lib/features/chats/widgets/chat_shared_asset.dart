@@ -8,6 +8,7 @@ import 'package:auravibes_app/features/workspaces/widgets/workspace_asset_previe
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/providers/app_providers.dart';
 import 'package:auravibes_app/widgets/text_locale.dart';
+import 'package:auravibes_ui/ui.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -37,10 +38,7 @@ class const _ReadyAsset(final ChatSharedAsset owner, final WorkspaceAsset asset)
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     if (asset.mimeType.startsWith('image/')) {
-      return InkWell(
-        child: _AssetPicture(owner),
-        onTap: () => _open(context, ref),
-      );
+      return _AssetPicture(owner, onPressed: () => _open(context, ref));
     }
 
     return ActionChip(
@@ -64,14 +62,21 @@ class const _ReadyAsset(final ChatSharedAsset owner, final WorkspaceAsset asset)
   }
 }
 
-class const _AssetPicture(final ChatSharedAsset owner) extends ConsumerWidget {
+class const _AssetPicture(
+  final ChatSharedAsset owner, {
+  required final VoidCallback onPressed,
+}) extends ConsumerWidget {
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      SharedChatAttachmentImage(
-        localPath: WorkspaceAssetLocation.create(
-          namespace: ref.watch(appStorageNamespaceProvider),
-          workspaceId: owner.workspaceId,
-          assetId: owner.assetId,
-        ).location,
-      );
+  Widget build(BuildContext context, WidgetRef ref) => AuraPressable(
+    child: SharedChatAttachmentImage(
+      localPath: WorkspaceAssetLocation.create(
+        namespace: ref.watch(appStorageNamespaceProvider),
+        workspaceId: owner.workspaceId,
+        assetId: owner.assetId,
+      ).location,
+    ),
+    color: context.auraColors.primary,
+    onPressed: onPressed,
+    interaction: .localNavigation,
+  );
 }

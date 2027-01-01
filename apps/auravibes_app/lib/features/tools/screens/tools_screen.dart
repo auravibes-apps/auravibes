@@ -68,6 +68,7 @@ class const _ToolsScreenView({
         onRefresh: onRefresh,
         onReset: onReset,
       ),
+      constrainContentWidth: false,
     );
   }
 }
