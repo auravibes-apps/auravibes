@@ -1,5 +1,6 @@
 // Required: Existing test and UI helpers keep compact return flow.
 
+import 'package:auravibes_ui/src/atoms/aura_control_box.dart';
 import 'package:auravibes_ui/src/atoms/aura_corner_radius_scope.dart';
 import 'package:auravibes_ui/src/atoms/aura_interaction_target.dart';
 import 'package:auravibes_ui/src/atoms/aura_loading_circle.dart';
@@ -194,14 +195,7 @@ class const _AuraTileSurface({required final _AuraTileAppearance appearance})
     );
     if (appearance.tile.onTap == null) return tile;
 
-    return AuraInteractionTarget(
-      child: ConstrainedBox(
-        constraints: .new(
-          minHeight: appearance.theme.interactionSizes.controlSize,
-        ),
-        child: tile,
-      ),
-    );
+    return AuraInteractionTarget(child: AuraControlBox(child: tile));
   }
 }
 

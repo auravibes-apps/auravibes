@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:auravibes_ui/src/atoms/aura_corner_radius_scope.dart';
 import 'package:auravibes_ui/src/atoms/aura_focus_ring.dart';
 import 'package:auravibes_ui/src/atoms/aura_icon.dart';
@@ -195,43 +197,47 @@ class const _AuraIconButtonIcon({
   );
 }
 
+const _pixelsPerDensity = 4.0;
+
 class const _AuraIconButtonControl({
   required final AuraIconButton button,
   required final AuraColorScheme colors,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) {
-    final sizes = context.auraTheme.interactionSizes;
-    final buttonSize = AuraIconButton.buttonSizeFor(button.size)
-        .clamp(sizes.controlSize, double.infinity);
+  Widget build(BuildContext context) => IconButtonTheme(
+    data: .new(style: _style(context.auraTheme.interactionSizes)),
+    child: Center(
+      widthFactor: 1,
+      heightFactor: 1,
+      child: _AuraIconButtonButton(button: button, colors: colors),
+    ),
+  );
 
-    return IconButtonTheme(
-      data: .new(style: _tapTargetStyle(buttonSize, sizes.minimumTargetSize)),
-      child: Center(
-        widthFactor: 1,
-        heightFactor: 1,
-        child: _AuraIconButtonButton(button: button, colors: colors),
-      ),
-    );
-  }
+  ButtonStyle _style(AuraInteractionSizeScale sizes) => _tapTargetStyle(
+    AuraIconButton.buttonSizeFor(button.size)
+        .clamp(sizes.controlSize, double.infinity),
+    _densityFor(sizes.minimumTargetSize),
+  );
 
   // Material's padded tap target keeps the hit area and semantics in one node.
   // Its size follows visual density, so the drawn size is set to compensate.
-  static ButtonStyle _tapTargetStyle(double drawn, double target) {
-    const pixelsPerDensity = 4.0;
-    final density = ((target - kMinInteractiveDimension) / pixelsPerDensity)
-        .clamp(VisualDensity.minimumDensity, VisualDensity.maximumDensity);
-    final adjustment = density * pixelsPerDensity;
+  static ButtonStyle _tapTargetStyle(double drawn, double density) {
+    final adjustment = density * _pixelsPerDensity;
+    final minimum = drawn - adjustment;
 
     return ButtonStyle(
-      minimumSize: WidgetStatePropertyAll(.square(drawn - adjustment)),
-      maximumSize: WidgetStatePropertyAll(
-        .square(adjustment < 0 ? drawn - adjustment : drawn),
-      ),
-      visualDensity: VisualDensity(horizontal: density, vertical: density),
+      minimumSize: WidgetStatePropertyAll(.square(minimum)),
+      maximumSize: WidgetStatePropertyAll(.square(math.max(drawn, minimum))),
+      visualDensity: .new(horizontal: density, vertical: density),
       tapTargetSize: .padded,
     );
   }
+
+  static double _densityFor(double target) =>
+      ((target - kMinInteractiveDimension) / _pixelsPerDensity).clamp(
+        VisualDensity.minimumDensity,
+        VisualDensity.maximumDensity,
+      );
 }
 
 class const _AuraIconButtonButton({

@@ -1,6 +1,6 @@
 // ignore_for_file: type=lint, type=warning
 import 'package:auravibes_ui/src/atoms/aura_interaction_scope.dart';
-import 'package:auravibes_ui/src/atoms/aura_interaction_target.dart';
+import 'package:auravibes_ui/src/atoms/aura_semantic_target.dart';
 import 'package:auravibes_ui/src/atoms/aura_sized_box.dart';
 import 'package:auravibes_ui/src/organisms/aura_field_wrapper.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';

@@ -28,14 +28,7 @@ class const WorkspaceLocationStatus({
       spacing: context.auraTheme.spacing.xs,
       crossAxisAlignment: .center,
       children: [
-        Row(
-          mainAxisSize: .min,
-          children: [
-            AuraIcon(_icon, size: .small),
-            const AuraSizedBox(width: .xs),
-            WorkspaceLocationLabel(labelKey: info.labelKey()),
-          ],
-        ),
+        _LocationName(icon: _icon, labelKey: info.labelKey()),
         if (onViewAccess case final callback?)
           WorkspaceLocationAccessAction(
             canViewMembers: info.canViewMembers,
@@ -44,5 +37,20 @@ class const WorkspaceLocationStatus({
       ],
     ),
     padding: const .horizontal(.md),
+  );
+}
+
+class const _LocationName({
+  required final IconData icon,
+  required final String labelKey,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: .min,
+    children: [
+      AuraIcon(icon, size: .small),
+      const AuraSizedBox(width: .xs),
+      WorkspaceLocationLabel(labelKey: labelKey),
+    ],
   );
 }

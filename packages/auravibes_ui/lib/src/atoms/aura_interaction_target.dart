@@ -14,13 +14,11 @@ class AuraInteractionTarget extends SingleChildRenderObjectWidget {
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderInteractionTarget(_targetSize(context));
+      _RenderInteractionTarget()..resize(_targetSize(context));
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
-    (renderObject as _RenderInteractionTarget).targetSize = _targetSize(
-      context,
-    );
+    (renderObject as _RenderInteractionTarget).resize(_targetSize(context));
   }
 
   double _targetSize(BuildContext context) =>
@@ -28,13 +26,11 @@ class AuraInteractionTarget extends SingleChildRenderObjectWidget {
 }
 
 class _RenderInteractionTarget extends RenderShiftedBox {
-  new(this._targetSize) : super(null);
+  new() : super(null);
 
-  double _targetSize;
+  double _targetSize = 0;
 
-  double get targetSize => _targetSize;
-
-  set targetSize(double value) {
+  void resize(double value) {
     if (value == _targetSize) return;
     _targetSize = value;
     markNeedsLayout();
@@ -57,21 +53,19 @@ class _RenderInteractionTarget extends RenderShiftedBox {
       math.max(super.computeMaxIntrinsicHeight(width), _targetSize);
 
   @override
-  Size computeDryLayout(BoxConstraints constraints) =>
-      _sizeFor(constraints, child?.getDryLayout(constraints) ?? .zero);
+  Size computeDryLayout(BoxConstraints constraints) => _reservedSize(
+    constraints,
+    child?.getDryLayout(constraints) ?? .zero,
+    _targetSize,
+  );
 
   @override
   void performLayout() {
     final content = child;
     content?.layout(constraints, parentUsesSize: true);
     final contentSize = content?.size ?? .zero;
-    size = _sizeFor(constraints, contentSize);
-    final parentData = content?.parentData;
-    if (parentData is BoxParentData) {
-      parentData.offset = Alignment.center.alongOffset(
-        size - contentSize as Offset,
-      );
-    }
+    size = _reservedSize(constraints, contentSize, _targetSize);
+    _centerChild(content, size);
   }
 
   @override
@@ -80,68 +74,28 @@ class _RenderInteractionTarget extends RenderShiftedBox {
     final content = child;
     if (content == null || !size.contains(position)) return false;
 
-    final center = content.size.center(.zero);
+    return _hitCenter(result, content);
+  }
+}
 
-    return result.addWithRawTransform(
-      transform: MatrixUtils.forceToPoint(center),
-      position: center,
-      hitTest: (result, _) => content.hitTest(result, position: center),
+Size _reservedSize(BoxConstraints constraints, Size content, double target) =>
+    constraints.constrain(
+      .new(math.max(content.width, target), math.max(content.height, target)),
     );
-  }
 
-  Size _sizeFor(BoxConstraints constraints, Size content) =>
-      constraints.constrain(
-        .new(
-          math.max(content.width, _targetSize),
-          math.max(content.height, _targetSize),
-        ),
-      );
-}
-
-/// Reports the tap area as the accessibility bounds of a control drawn smaller
-/// than it. Use only inside a surface that forwards taps from that area.
-class AuraSemanticTarget extends SingleChildRenderObjectWidget {
-  /// Creates a single semantic node at least as tall as the tap area.
-  const new({required Widget super.child, super.key});
-
-  @override
-  RenderObject createRenderObject(BuildContext context) =>
-      _RenderSemanticTarget(
-        context.auraTheme.interactionSizes.minimumTargetSize,
-      );
-
-  @override
-  void updateRenderObject(BuildContext context, RenderObject renderObject) {
-    (renderObject as _RenderSemanticTarget).targetSize =
-        context.auraTheme.interactionSizes.minimumTargetSize;
-  }
-}
-
-class _RenderSemanticTarget extends RenderProxyBox {
-  new(this._targetSize);
-
-  double _targetSize;
-
-  double get targetSize => _targetSize;
-
-  set targetSize(double value) {
-    if (value == _targetSize) return;
-    _targetSize = value;
-    markNeedsSemanticsUpdate();
-  }
-
-  @override
-  Rect get semanticBounds => .fromCenter(
-    center: size.center(.zero),
-    width: math.max(size.width, _targetSize),
-    height: math.max(size.height, _targetSize),
+void _centerChild(RenderBox? child, Size size) {
+  if (child == null) return;
+  (child.parentData as BoxParentData?)?.offset = Alignment.center.alongOffset(
+    size - child.size as Offset,
   );
+}
 
-  @override
-  void describeSemanticsConfiguration(SemanticsConfiguration config) {
-    super.describeSemanticsConfiguration(config);
-    config
-      ..isSemanticBoundary = true
-      ..isMergingSemanticsOfDescendants = true;
-  }
+bool _hitCenter(BoxHitTestResult result, RenderBox content) {
+  final center = content.size.center(.zero);
+
+  return result.addWithRawTransform(
+    transform: MatrixUtils.forceToPoint(center),
+    position: center,
+    hitTest: (result, _) => content.hitTest(result, position: center),
+  );
 }
