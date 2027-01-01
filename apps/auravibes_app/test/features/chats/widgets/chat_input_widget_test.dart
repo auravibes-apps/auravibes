@@ -7,6 +7,7 @@ import 'package:auravibes_app/features/chats/models/conversation_archive.dart';
 import 'package:auravibes_app/features/chats/services/chat_attachment_modality.dart';
 import 'package:auravibes_app/features/chats/services/local_chat_attachment_service.dart';
 import 'package:auravibes_app/features/chats/widgets/chat_input_widget.dart';
+import 'package:auravibes_app/features/chats/widgets/chat_reasoning_controls.dart';
 import 'package:auravibes_app/features/skills/models/available_skill.dart';
 import 'package:auravibes_app/features/skills/providers/conversation_skill_selector_provider.dart';
 import 'package:auravibes_app/features/skills/providers/conversation_skill_selector_state.dart';
@@ -30,6 +31,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:riverpod/riverpod.dart';
 
 import '../../../helpers/test_provider_scope.dart';
+
+/// Mirrors the app scroll behavior, which adds a scrollbar on every platform.
+class const _AlwaysScrollbarBehavior() extends MaterialScrollBehavior {
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => Scrollbar(child: child, controller: details.controller);
+}
 
 void main() {
   test('AttachmentDisplayNames.unique keeps first label unchanged', () {
@@ -95,6 +106,7 @@ void main() {
     WorkspaceSession workspaceSession = const WorkspaceSession(
       LocalWorkspaceRef(localWorkspaceId: 'ws-1'),
     ),
+    ScrollBehavior? scrollBehavior,
   }) {
     Key? chatInputKey(String? conversationId) {
       if (reuseChatInputForContextChanges) {
@@ -230,6 +242,7 @@ void main() {
                 ...context.localizationDelegates,
               ],
               supportedLocales: context.supportedLocales,
+              scrollBehavior: scrollBehavior,
             );
           },
         ),
@@ -2999,6 +3012,48 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
   }
+
+  testWidgets('model list and reasoning settings scroll independently', (
+    tester,
+  ) async {
+    overridePlatform(.iOS);
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final _ = await pumpAndInit(
+      tester,
+      buildSubject(
+        onSendMessage: (_) => _noop(),
+        modelSheetControl: ListView(children: const [Text('sheet model')]),
+        modelCompactControl: const Text('compact model'),
+        reasoningSettingsControl: ChatReasoningControls(
+          options: [
+            const ReasoningOption.toggle(),
+            ReasoningOption.effort(['low', 'medium', 'high', 'xhigh']),
+          ],
+          value: null,
+          onChanged: (_) => _noop(),
+        ),
+        scrollBehavior: const _AlwaysScrollbarBehavior(),
+      ),
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('chat_model_selector')));
+    final _ = await tester.pumpAndSettle();
+    final effort = find.byKey(
+      const ValueKey<String>('chat_reasoning_effort_disclosure'),
+    );
+    await tester.tap(effort);
+    final _ = await tester.pumpAndSettle();
+    final top = tester.getTopLeft(effort).dy;
+    await tester.drag(effort, const Offset(0, -60));
+    final _ = await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(tester.getTopLeft(effort).dy, lessThan(top));
+    debugDefaultTargetPlatformOverride = null;
+  });
 
   testWidgets('model selector opens from blank space inside its target', (
     tester,

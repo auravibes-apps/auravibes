@@ -126,7 +126,14 @@ void main() {
     final sidebarRect = tester.getRect(find.text('sidebar'));
     expect(chatRect.right, lessThan(sidebarRect.left));
 
-    tester.view.physicalSize = const Size(900, 800);
+    // Both minimum widths plus the divider are the narrowest split.
+    tester.view.physicalSize = const Size(848, 800);
+    await tester.pump();
+    expect(find.text('chat'), findsOneWidget);
+    expect(find.text('sidebar'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    tester.view.physicalSize = const Size(847, 800);
     await tester.pump();
 
     expect(find.text('sidebar'), findsOneWidget);

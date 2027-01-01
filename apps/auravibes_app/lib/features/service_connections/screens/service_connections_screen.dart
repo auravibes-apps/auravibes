@@ -16,6 +16,7 @@ import 'package:auravibes_app/features/service_connections/screens/connector_cat
 import 'package:auravibes_app/features/service_connections/usecases/service_connections_action_usecase.dart';
 import 'package:auravibes_app/features/service_connections/usecases/test_mcp_connection_usecase.dart';
 import 'package:auravibes_app/features/service_connections/widgets/mcp_catalog_browser.dart';
+import 'package:auravibes_app/features/tools/widgets/add_mcp_modal.dart';
 import 'package:auravibes_app/features/tools/widgets/mcp_error_details.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_ref.dart';
 import 'package:auravibes_app/features/workspaces/providers/workspace_access_provider.dart';
@@ -246,8 +247,12 @@ void _openCreateConnection(
   String workspaceId,
   ConnectionDestination view,
 ) {
-  if (AppEnvConfig.cloudEnabled && view == .services) {
-    unawaited(_openMcpCatalog(context, workspaceId));
+  if (view == .services) {
+    unawaited(
+      AppEnvConfig.cloudEnabled
+          ? _openMcpCatalog(context, workspaceId)
+          : AddMcpModal.show(context, workspaceId: workspaceId),
+    );
 
     return;
   }

@@ -659,6 +659,7 @@
       "attachment_image_local_unavailable": "Las imágenes adjuntas no están disponibles en esta plataforma o espacio de trabajo.",
       "attachment_audio_model_unsupported": "El modelo seleccionado no admite audio. Cambia a un modelo que acepte audio.",
       "attachment_audio_local_unavailable": "El audio adjunto no está disponible en esta plataforma o espacio de trabajo.",
+      "attachment_model_required": "No hay ningún modelo seleccionado. Elige un modelo para añadir adjuntos.",
       "a2ui_image_loading": "Cargando imagen…",
       "a2ui_image_error": "Imagen no disponible",
       "attachment_unsupported": "El modelo actual no admite esta entrada.",

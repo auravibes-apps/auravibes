@@ -2888,6 +2888,7 @@ class _ChatComposerInput extends StatelessWidget {
          reasoningSettingsControl: reasoningSettingsControl,
          draftToLoad: draftToLoad,
          modalitiesInput: data.state.modalitiesInput,
+         hasModel: data.conversation.modelId != null,
          onSkillsPress: data.callbacks.selectors.onSkillsPress,
          onContinueAgent: onContinueAgent,
          continueDisabledHint: continueDisabledHint,

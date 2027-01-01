@@ -182,6 +182,7 @@ class const ChatInputWidget({
   final Widget? reasoningSettingsControl,
   final ChatDraft? draftToLoad,
   final List<String> modalitiesInput = const [],
+  final bool hasModel = true,
   final VoidCallback? onSkillsPress,
   final VoidCallback? onContinueAgent,
   final String? continueDisabledHint,
@@ -1418,7 +1419,9 @@ extension _ChatInputDraftCleanupActions on _ChatInputActions {
     if (input.disabled || isEmpty || _draft.isSending.value) return;
     for (final attachment in _draft.attachments.value) {
       if (_supportsAttachment(attachment)) continue;
-      _showAttachmentError(_modelAttachmentReasonKey(attachment.modality));
+      _showAttachmentError(
+        _modelAttachmentReasonKey(input, attachment.modality),
+      );
 
       return;
     }
@@ -1519,7 +1522,7 @@ extension _ChatInputAttachmentActions on _ChatInputActions {
     }
 
     deleteUnsentAttachment(attachment);
-    _showAttachmentError(_modelAttachmentReasonKey(attachment.modality));
+    _showAttachmentError(_modelAttachmentReasonKey(input, attachment.modality));
     _logger.warning('Unsupported attachment type: ${attachment.mimeType}');
 
     return false;
@@ -2306,7 +2309,7 @@ AuraPopupMenuItem _existingAssetMenuItem(_ChatInputState state) =>
       titleKey: LocaleKeys.workspace_assets_existing,
       icon: Icons.folder_outlined,
       enabled: state.capabilities.attachments.supportsExisting,
-      reasonKey: _modelAttachmentReasonKey(.file),
+      reasonKey: _modelAttachmentReasonKey(state.input, .file),
       onTap: state.actions.selectExistingAsset,
     ));
 
@@ -2363,7 +2366,7 @@ String _attachmentReasonKey(
   MessageAttachmentModality modality,
 ) => !state.capabilities.attachments.supportsLocalAttachments
     ? _localAttachmentUnavailableReasonKey(modality)
-    : _modelAttachmentReasonKey(modality);
+    : _modelAttachmentReasonKey(state.input, modality);
 
 String _localAttachmentUnavailableReasonKey(
   MessageAttachmentModality modality,
@@ -2379,18 +2382,22 @@ String _localAttachmentUnavailableReasonKey(
         .chats_screens_chat_conversation_attachment_audio_local_unavailable,
 };
 
-String _modelAttachmentReasonKey(MessageAttachmentModality modality) =>
-    switch (modality) {
-      .file =>
-        LocaleKeys
-            .chats_screens_chat_conversation_attachment_file_model_unsupported,
-      .image =>
-        LocaleKeys
-            .chats_screens_chat_conversation_attachment_image_model_unsupported,
-      .audio =>
-        LocaleKeys
-            .chats_screens_chat_conversation_attachment_audio_model_unsupported,
-    };
+String _modelAttachmentReasonKey(
+  ChatInputWidget input,
+  MessageAttachmentModality modality,
+) => switch (modality) {
+  _ when !input.hasModel =>
+    LocaleKeys.chats_screens_chat_conversation_attachment_model_required,
+  .file =>
+    LocaleKeys
+        .chats_screens_chat_conversation_attachment_file_model_unsupported,
+  .image =>
+    LocaleKeys
+        .chats_screens_chat_conversation_attachment_image_model_unsupported,
+  .audio =>
+    LocaleKeys
+        .chats_screens_chat_conversation_attachment_audio_model_unsupported,
+};
 
 bool _supportsImageAttachments(_ChatInputState state) =>
     state.capabilities.attachments.supportsLocalAttachments &&
@@ -3053,7 +3060,10 @@ class const _ChatInputModelEffortSheetContent({
       children: [
         Expanded(flex: _chatInputModelSheetModelFlex, child: modelControl),
         const Divider(height: 1),
-        Expanded(child: SingleChildScrollView(child: reasoningControl)),
+        // The model list owns the sheet's primary scroll controller.
+        Expanded(
+          child: SingleChildScrollView(primary: false, child: reasoningControl),
+        ),
       ],
     );
   }

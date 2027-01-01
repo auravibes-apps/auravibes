@@ -943,6 +943,50 @@ void main() {
     }
   });
 
+  testWidgets('conversation panel sits beside chat in a 1280 window', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = .macOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final fixture = await UxValidationFixture.create();
+    final _ = await fixture.pump(
+      tester,
+      '/workspaces/${fixture.workspaceId}/chats/${fixture.chatId}',
+      size: const Size(1280, 800),
+    );
+    await tester.tap(find.byTooltip('Open sidebar'));
+    await fixture.settle(tester);
+
+    expect(
+      find.byKey(const ValueKey('chat_side_panel_resize_handle')),
+      findsOneWidget,
+    );
+    expect(find.byType(ChatInputWidget).hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await fixture.close(tester);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('conversation without a model asks for one before attaching', (
+    tester,
+  ) async {
+    final fixture = await UxValidationFixture.create();
+    final _ = await fixture.pump(
+      tester,
+      '/workspaces/${fixture.workspaceId}/chats/${fixture.chatId}',
+    );
+    await tester.tap(find.byIcon(Icons.tune_rounded));
+    await fixture.settle(tester);
+
+    expect(
+      find.byTooltip(
+        'No model is selected. Choose a model to add attachments.',
+      ),
+      findsWidgets,
+    );
+    await fixture.close(tester);
+  });
+
   testWidgets('conversation task brief capture flow', (tester) async {
     final fixture = await UxValidationFixture.create();
     const size = Size(466, 678);

@@ -609,6 +609,7 @@ class const _NewChatInput({required final Widget child})
                : null,
            draftToLoad: data.draftToLoad,
            modalitiesInput: modalitiesInput,
+           hasModel: data.state.modelId != null,
            disabled: data.state.isLoading || !modelAvailable,
            acceptDroppedFilesWhenDisabled:
                data.state.modelId == null && !data.state.isLoading,
