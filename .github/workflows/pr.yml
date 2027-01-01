@@ -1,0 +1,306 @@
+name: Pull request checks
+
+# Fast, best-effort gate. Full validation (every test, builds, goldens, server
+# jobs, coverage, Sonar) lives in ci.yml, which scheduled-validation.yml and
+# release.yml call.
+
+on:
+  pull_request:
+    branches: [main]
+  # lockfiles.yml dispatches this after it pushes to a dependency bot branch.
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  change:
+    name: change
+    runs-on: ubuntu-latest
+    outputs:
+      base: ${{ steps.classify.outputs.base }}
+      head: ${{ steps.classify.outputs.head }}
+      code: ${{ steps.classify.outputs.code }}
+      tools: ${{ steps.classify.outputs.tools }}
+      goldens: ${{ steps.classify.outputs.goldens }}
+      dependencies: ${{ steps.classify.outputs.dependencies }}
+      generated: ${{ steps.classify.outputs.generated }}
+      renovate: ${{ steps.classify.outputs.renovate }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The merge commit's first parent is the base branch.
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
+          persist-credentials: false
+
+      - name: Classify changed paths
+        id: classify
+        shell: bash
+        run: |
+          set -euo pipefail
+          head="$(git rev-parse HEAD)"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            base="$(git rev-parse HEAD^1)"
+          else
+            base="$(git merge-base origin/main HEAD)"
+          fi
+          paths="$(git diff --name-only --no-renames "$base" "$head")"
+          routes="$(python3 tool/classify_ci_changes.py --base "$base" --head "$head" <<< "$paths")"
+          tools=false
+          if grep -qE '^(tool|\.github)/' <<< "$paths"; then tools=true; fi
+          # Import selection cannot see images or fonts, so these run every golden.
+          goldens=false
+          if grep -qE '^(apps/auravibes_app|packages/auravibes_ui)/(assets|test)/.*\.(png|jpe?g|webp|svg|ttf|otf)$' <<< "$paths"; then
+            goldens=true
+          fi
+          dependencies=false
+          if grep -qxE 'pubspec\.lock|\.fvmrc' <<< "$paths"; then dependencies=true; fi
+          {
+            echo "goldens=$goldens"
+            echo "dependencies=$dependencies"
+            echo "base=$base"
+            echo "head=$head"
+            echo "tools=$tools"
+            jq -r '"code=\(.run_code_checks)", "generated=\(.run_generated_checks)", "renovate=\(.renovate_config_changes)"' <<< "$routes"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  static:
+    name: static checks
+    needs: change
+    if: ${{ needs.change.outputs.code == 'true' || needs.change.outputs.tools == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-workspace
+        id: setup
+        with:
+          install-linux-dependencies: 'false'
+
+      # Every check below runs even if an earlier one failed, so one push
+      # reports every problem.
+      - name: Check dependency and FVM artifact drift
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: |
+          expected=".fvm/versions/$(jq -r .flutter .fvmrc)"
+          actual="$(jq -r '."dart.flutterSdkPath"' .vscode/settings.json)"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::.vscode/settings.json has $actual, .fvmrc needs $expected. Run 'fvm use' and commit the change."
+            exit 1
+          fi
+          if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
+            echo "::error::Dependency artifacts are out of date. Run 'fvm dart run melos bootstrap', then commit the resulting changes."
+            git status --short --untracked-files=all
+            exit 1
+          fi
+
+      - name: Check formatting
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: melos run format:check
+
+      - name: Check import sorting
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: dart run tool/check_workspace_import_sorting.dart
+
+      - name: Check workspace benchmark imports
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: dart run tool/check_benchmark_imports.dart
+
+      - name: Validate dependencies
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: dart run dependency_validator
+
+      - name: Audit localization
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        working-directory: apps/auravibes_app
+        run: dart run tool/localization_audit.dart
+
+      - name: Analyze
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: melos analyze
+
+      - name: Run DCL analysis
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: melos run dcl:analyze
+
+      - name: Test CI tools
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' && needs.change.outputs.tools == 'true' }}
+        run: bash tool/test_ci_tools.sh
+
+  tests:
+    name: affected tests
+    needs: change
+    if: ${{ needs.change.outputs.code == 'true' || needs.change.outputs.goldens == 'true' }}
+    # Goldens match only on the image that ci.yml renders them on.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-workspace
+
+      - name: Audit first-party tool schemas
+        working-directory: apps/auravibes_app
+        run: flutter test test/first_party_tool_schema_audit_test.dart --no-pub
+
+      - name: Run affected tests
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          BASE: ${{ needs.change.outputs.base }}
+          HEAD: ${{ needs.change.outputs.head }}
+        run: |
+          set -euo pipefail
+          manifest="$RUNNER_TEMP/changed-tests.json"
+          dart tool/changed_test_selector.dart select \
+            --base "$BASE" --head "$HEAD" --output "$manifest"
+          jq . "$manifest"
+          if [ "$(jq -r .mode "$manifest")" = full ]; then
+            echo "::error::Could not select tests: $(jq -r .reason "$manifest")"
+            exit 1
+          fi
+          dart run tool/changed_test_selector.dart run --manifest "$manifest"
+
+      # The selector excludes golden-tagged tests; run the affected ones here.
+      - name: Run affected goldens
+        id: goldens
+        if: ${{ !cancelled() }}
+        shell: bash
+        env:
+          ALL_GOLDENS: ${{ needs.change.outputs.goldens }}
+        run: |
+          set -euo pipefail
+          manifest="$RUNNER_TEMP/changed-tests.json"
+          for package in apps/auravibes_app packages/auravibes_ui; do
+            mapfile -t paths < <(
+              cd "$package"
+              if [ "$ALL_GOLDENS" = true ]; then
+                find test -name '*_test.dart'
+              else
+                jq -r --arg package "$package" '.packages[$package][]?' "$manifest"
+              fi | while IFS= read -r path; do
+                if grep -qE "['\"]golden['\"]" "$path"; then echo "$path"; fi
+              done
+            )
+            [ "${#paths[@]}" -gt 0 ] || continue
+            (cd "$package" && flutter test --no-pub --tags=golden \
+              --dart-define=AURAVIBES_SERVER_URL=https://example.com "${paths[@]}")
+          done
+
+      - name: Upload golden failures
+        if: ${{ failure() && steps.goldens.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ui-golden-failures-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            apps/auravibes_app/test/**/failures/*.png
+            packages/auravibes_ui/test/**/failures/*.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Import selection cannot see what a dependency or SDK update affects.
+  dependency-tests:
+    name: app tests for dependency updates (${{ matrix.shard }})
+    needs: change
+    if: ${{ needs.change.outputs.dependencies == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-workspace
+
+      - name: Run app tests
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          manifest="$RUNNER_TEMP/all-tests.json"
+          echo '{"mode":"full","packages":{},"reason":"dependency update"}' > "$manifest"
+          dart run tool/changed_test_selector.dart run --manifest "$manifest" \
+            --package apps/auravibes_app --total-shards 6 --shard-index "$SHARD"
+
+  generated:
+    name: generated code
+    needs: change
+    if: ${{ needs.change.outputs.generated == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-workspace
+        with:
+          install-linux-dependencies: 'false'
+
+      - name: Generate code
+        run: |
+          melos run generate --no-select
+          version="$(ruby -ryaml -e 'puts YAML.load_file("pubspec.lock").fetch("packages").fetch("serverpod").fetch("version")')"
+          dart pub global activate serverpod_cli "$version"
+          melos run generate:serverpod
+
+      - name: Check generated artifact drift
+        run: |
+          if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
+            echo "::error::Generated artifacts are out of date. Run 'fvm dart run melos run generate' and 'fvm dart run melos run generate:serverpod', then commit the resulting changes."
+            git status --short --untracked-files=all
+            git diff
+            exit 1
+          fi
+
+  renovate-validation:
+    name: validate Renovate configuration
+    needs: change
+    if: ${{ needs.change.outputs.renovate == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+
+      # Checks syntax and supported options, not whether packages resolve.
+      - name: Validate Renovate configuration
+        run: npx --yes --package renovate@44.149.0 -- renovate-config-validator --strict
+
+  ci-success:
+    # The main ruleset requires this exact check name.
+    name: ci success
+    if: ${{ always() }}
+    needs: [change, static, tests, dependency-tests, generated, renovate-validation]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail for failed required checks
+        if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: exit 1
+
+      - name: Confirm required checks
+        run: echo 'All pull request checks passed or were intentionally skipped.'
