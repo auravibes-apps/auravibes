@@ -55,32 +55,6 @@ void main() {
     expect(result.mode, SelectionMode.none);
   });
 
-  test(
-    'runtime JSON and audit sidecars moved outside docs remain conservative',
-    () {
-      for (final change in [
-        const ChangedFile.modified('apps/example/assets/config.json'),
-        const ChangedFile.modified('docs/audits/example/assets/config.json'),
-        const ChangedFile.modified('docs/audits/example/generated/config.json'),
-        const ChangedFile.renamed(
-          oldPath: 'docs/audits/example/before.json',
-          newPath: 'apps/example/test/fixtures/before.json',
-        ),
-      ]) {
-        final result = selectChangedTests(
-          changes: [
-            change,
-            const ChangedFile.modified('packages/core/lib/leaf.dart'),
-          ],
-          headSources: _sources,
-          baseSources: _sources,
-          packageRoots: _roots,
-        );
-        expect(result.mode, SelectionMode.full, reason: change.status);
-      }
-    },
-  );
-
   test('skill guidance and eval metadata select no Dart tests', () {
     final result = selectChangedTests(
       changes: [
@@ -94,21 +68,6 @@ void main() {
 
     expect(result.mode, SelectionMode.none);
     expect(result.packages, isEmpty);
-  });
-
-  test('skill executable assets use conservative full selection', () {
-    final result = selectChangedTests(
-      changes: [
-        const ChangedFile.modified(
-          '.agents/skills/example/scripts/validate.py',
-        ),
-      ],
-      headSources: {},
-      baseSources: {},
-      packageRoots: {},
-    );
-
-    expect(result.mode, SelectionMode.full);
   });
 
   test('non-Dart non-global diff returns none', () {
@@ -127,35 +86,58 @@ void main() {
     expect(result.packages, isEmpty);
   });
 
-  test('non-Dart runtime input returns full', () {
+  test('non-Dart and global inputs never widen the selection', () {
     final result = selectChangedTests(
       changes: [
-        const ChangedFile.modified(
-          'apps/server/migrations/20260713134310558-final/migration.sql',
-        ),
-      ],
-      headSources: {},
-      baseSources: {},
-      packageRoots: {'server': 'apps/server'},
-    );
-
-    expect(result.mode, SelectionMode.full);
-  });
-
-  test('non-Dart runtime input returns full beside package Dart', () {
-    final result = selectChangedTests(
-      changes: [
-        const ChangedFile.modified(
-          'apps/server/migrations/20260713134310558-final/migration.sql',
-        ),
+        for (final path in [
+          '.github/workflows/ci.yml',
+          'apps/server/migrations/final/migration.sql',
+          'packages/core/pubspec.yaml',
+          'tool/helper.dart',
+        ])
+          ChangedFile.modified(path),
         const ChangedFile.modified('packages/core/lib/leaf.dart'),
       ],
       headSources: _sources,
       baseSources: _sources,
-      packageRoots: {..._roots, 'server': 'apps/server'},
+      packageRoots: _roots,
     );
 
-    expect(result.mode, SelectionMode.full);
+    expect(result.mode, SelectionMode.affected);
+    expect(result.packages['packages/core'], ['test/behavior_test.dart']);
+  });
+
+  test('selects the mirrored test when nothing imports the change', () {
+    const sources = {
+      'packages/core/lib/src/thing.dart': 'class Thing {}',
+      'packages/core/test/src/thing_test.dart': 'void main() {}',
+    };
+    final result = selectChangedTests(
+      changes: [const ChangedFile.modified('packages/core/lib/src/thing.dart')],
+      headSources: sources,
+      baseSources: sources,
+      packageRoots: _roots,
+    );
+
+    expect(result.packages, {
+      'packages/core': ['test/src/thing_test.dart'],
+    });
+  });
+
+  test('imports of helpers outside package roots do not break the graph', () {
+    const sources = {
+      'packages/core/lib/leaf.dart': 'class Leaf {}',
+      'packages/core/test/leaf_test.dart':
+          '''import '../../../tool/testing/helper.dart';\nvoid main() {}''',
+    };
+    final result = selectChangedTests(
+      changes: [const ChangedFile.modified('packages/core/lib/leaf.dart')],
+      headSources: sources,
+      baseSources: sources,
+      packageRoots: _roots,
+    );
+
+    expect(result.mode, SelectionMode.affected);
   });
 
   test('non-scoped changes do not force full beside package Dart', () {
@@ -172,52 +154,7 @@ void main() {
     );
 
     expect(result.mode, SelectionMode.affected);
-    expect(result.packages['packages/core'], [
-      'test/behavior_test.dart',
-      'test/transitive_behavior_test.dart',
-    ]);
-  });
-
-  test('global change remains full beside non-scoped paths', () {
-    final result = selectChangedTests(
-      changes: [
-        const ChangedFile.modified('.github/workflows/ci.yml'),
-        const ChangedFile.modified('.pi/pi-lsp.json'),
-        const ChangedFile.modified('sonar-project.properties'),
-      ],
-      headSources: {},
-      baseSources: {},
-      packageRoots: {},
-    );
-
-    expect(result.mode, SelectionMode.full);
-  });
-
-  test('package runtime config change returns full', () {
-    final result = selectChangedTests(
-      changes: [const ChangedFile.modified('packages/core/pubspec.yaml')],
-      headSources: {},
-      baseSources: {},
-      packageRoots: {},
-    );
-
-    expect(result.mode, SelectionMode.full);
-  });
-
-  test('global classification precedes documentation classification', () {
-    for (final path in [
-      '.github/README.md',
-      'tool/README.md',
-      'assets/LICENSE',
-    ]) {
-      final result = selectChangedTests(
-        changes: [ChangedFile.modified(path)],
-        headSources: {},
-        baseSources: {},
-        packageRoots: {},
-      );
-      expect(result.mode, SelectionMode.full, reason: path);
-    }
+    expect(result.packages['packages/core'], ['test/behavior_test.dart']);
   });
 
   test('malformed changed file records return full', () {
@@ -428,40 +365,12 @@ void main() {
         head: base,
         includeWorkingTree: true,
       );
-      expect(selection.mode, SelectionMode.full);
-      expect(selection.reason, 'Unsupported test input.');
+      expect(
+        selection.packages['packages/core'],
+        contains('test/renamed_test.dart'),
+      );
     },
   );
-
-  test('classifies global changes before loading the workspace', () async {
-    final root = await Directory.systemTemp.createTemp('selector-global-');
-    addTearDown(() => root.delete(recursive: true));
-    final _ = await _git(root, ['init', '--quiet']);
-    final _ = await _git(root, [
-      '-c',
-      'user.name=Fixture',
-      '-c',
-      'user.email=fixture@example.invalid',
-      '-c',
-      'commit.gpgsign=false',
-      'commit',
-      '--quiet',
-      '--allow-empty',
-      '-m',
-      'base',
-    ]);
-    final _ = await File('${root.path}/pubspec.yaml').writeAsString('invalid');
-
-    final result = await selectRepository(
-      rootPath: root.path,
-      base: 'HEAD',
-      head: 'HEAD',
-      includeWorkingTree: true,
-    );
-
-    expect(result.mode, SelectionMode.full);
-    expect(result.reason, 'Global or ambiguous test input.');
-  });
 
   test(
     'repository selector reports snapshot failures as full fallback',
@@ -480,7 +389,7 @@ void main() {
     },
   );
 
-  test('selects direct, transitive, shared, and cross-package consumers', () {
+  test('selects direct importers only, not transitive consumers', () {
     final result = selectChangedTests(
       changes: [const ChangedFile.modified('packages/core/lib/leaf.dart')],
       headSources: _sources,
@@ -490,11 +399,7 @@ void main() {
 
     expect(result.mode, SelectionMode.affected);
     expect(result.packages, {
-      'packages/core': [
-        'test/behavior_test.dart',
-        'test/transitive_behavior_test.dart',
-      ],
-      'packages/ui': ['test/widget_render_test.dart'],
+      'packages/core': ['test/behavior_test.dart'],
     });
   });
 
@@ -593,18 +498,14 @@ void main() {
       'test/behavior_test.dart',
       'test/shared_one_test.dart',
       'test/shared_two_test.dart',
-      'test/transitive_behavior_test.dart',
     ]);
   });
 
-  test('conditional branches, deletes, and renames remain conservative', () {
+  test('conditional branches, deletes, and renames are followed', () {
     final conditionalSources = {
       ..._sources,
-      'packages/core/lib/conditional.dart':
-          '''import 'leaf.dart' if (dart.library.io) 'leaf_io.dart';\n''',
       'packages/core/lib/leaf_io.dart': 'class LeafIo {}',
-      'packages/core/test/conditional_test.dart':
-          '''import 'package:core/conditional.dart';\nvoid main() {}''',
+      'packages/core/test/conditional_test.dart': '''import 'package:core/leaf_io.dart' if (dart.library.io) 'package:core/leaf.dart';\nvoid main() {}''',
     };
     final conditional = selectChangedTests(
       changes: [const ChangedFile.modified('packages/core/lib/leaf.dart')],
@@ -644,37 +545,6 @@ void main() {
     expect(renamed.mode, SelectionMode.full);
   });
 
-  test('known opaque runtime marker forces full for production change', () {
-    final result = selectChangedTests(
-      changes: [const ChangedFile.modified('packages/core/lib/leaf.dart')],
-      headSources: {
-        ..._sources,
-        'packages/core/lib/runtime.dart': '''import 'dart:ffi';''',
-      },
-      baseSources: _sources,
-      packageRoots: _roots,
-    );
-
-    expect(result.mode, SelectionMode.full);
-  });
-
-  test('base-only opaque marker covers deleted production change', () {
-    final headSources = Map<String, String>.from(_sources)
-      ..remove('packages/core/lib/leaf.dart');
-    final baseSources = {
-      ..._sources,
-      'packages/core/lib/runtime.dart': '''import 'dart:mirrors';''',
-    };
-    final result = selectChangedTests(
-      changes: [const ChangedFile.deleted('packages/core/lib/leaf.dart')],
-      headSources: headSources,
-      baseSources: baseSources,
-      packageRoots: _roots,
-    );
-
-    expect(result.mode, SelectionMode.full);
-  });
-
   test('head graph does not resolve against base-only files', () {
     final headSources = Map<String, String>.from(_sources)
       ..remove('packages/core/lib/leaf.dart')
@@ -689,7 +559,7 @@ void main() {
     expect(result.mode, SelectionMode.full);
   });
 
-  test('graph failures and global paths fail closed', () {
+  test('graph failures fail closed', () {
     final unresolved = selectChangedTests(
       changes: [const ChangedFile.modified('packages/core/lib/bad.dart')],
       headSources: {
@@ -720,14 +590,20 @@ void main() {
       packageRoots: _roots,
     );
     expect(packageEscape.mode, SelectionMode.full);
+  });
 
-    final generated = selectChangedTests(
-      changes: [const ChangedFile.modified('packages/core/lib/value.g.dart')],
+  test('a broken base does not fail the change that repairs it', () {
+    final result = selectChangedTests(
+      changes: [const ChangedFile.modified('packages/core/lib/leaf.dart')],
       headSources: _sources,
-      baseSources: _sources,
+      baseSources: {
+        ..._sources,
+        'packages/core/lib/bad.dart': '''import 'package:core/missing.dart';''',
+      },
       packageRoots: _roots,
     );
-    expect(generated.mode, SelectionMode.full);
+
+    expect(result.mode, SelectionMode.affected);
   });
 
   test('source with no current test consumer returns none', () {
@@ -1033,14 +909,15 @@ Future<void> main() async {
           .transform(utf8.decoder)
           .transform(const LineSplitter())
           .firstWhere((line) => line == 'fixture-ready')
-          .timeout(const Duration(seconds: 20));
+          // Compiles the harness first, which is slow on a loaded machine.
+          .timeout(const Duration(seconds: 90));
       process.stdin.writeln('continue');
       final _ = await process.stdin.flush();
       final exitCode = await process.exitCode.timeout(
         const Duration(seconds: 20),
       );
       expect(exitCode, 0, reason: await stderrFuture);
-    });
+    }, timeout: const Timeout(Duration(minutes: 2)));
   }
 
   test('runner dry-run returns package-scoped planned commands', () async {
@@ -1128,6 +1005,31 @@ Future<void> main() async {
     );
     expect(launches, 0);
   });
+
+  test(
+    'runner accepts an affected selection with only excluded tags',
+    () async {
+      final root = await _runnerFixture();
+      addTearDown(() => root.delete(recursive: true));
+      final code = await runSelectedTests(
+        .new(
+          mode: .affected,
+          packages: {
+            'packages/core': ['test/behavior_test.dart'],
+          },
+          reason: 'test',
+        ),
+        rootPath: root.path,
+        launcher: ({
+          required executable,
+          required arguments,
+          required workingDirectory,
+        }) async => 79,
+      );
+
+      expect(code, 0);
+    },
+  );
 
   test('runner reports process launch failures with command context', () async {
     final root = await _runnerFixture(flutter: true);

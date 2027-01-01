@@ -29,7 +29,7 @@ _CI_ROUTING_PATHS = _CI_SELECTOR_TOOL_PATHS | {
     "tool/classify_ci_changes_test.py",
     "tool/ci_summary.py",
     "tool/ci_summary_test.py",
-    "tool/sonar_workflow_test.py",
+    "tool/ci_workflows_test.py",
     "tool/sync_object_gateway_schema_test.py",
     "tool/verify_agent_harness.py",
     "tool/verify_agent_harness_test.py",

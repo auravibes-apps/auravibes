@@ -122,10 +122,10 @@ docker compose --project-name "$AURAVIBES_SERVER_PROJECT" up -d postgres_test
 Keep the explicit project name on every Compose command. Omitting it shares
 containers across worktrees even when their selected host ports differ.
 
-Run the suite from the repository root. The entrypoint owns the validation lease;
-do not add an outer lease. It checks Docker, the existing isolated database and
-port mapping, and effective Serverpod test credentials before loading tests. It
-does not start services or create credentials:
+Run the suite from the repository root. The entrypoint checks Docker,
+the existing isolated database and port mapping, and effective Serverpod test
+credentials before loading tests. It does not start services or create
+credentials:
 
 ```sh
 fvm dart run melos run test:integration

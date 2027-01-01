@@ -244,6 +244,20 @@ melos:
         - melos run format:check
       description: Quick validation for development (analyze + format)
 
+    check:fast:
+      run: dart run tool/check_fast.dart
+      description: Sort imports and format changed Dart files in place
+
+    test:affected:
+      run: |
+        set -e
+        manifest="$(mktemp)"
+        dart tool/changed_test_selector.dart select --base "$(git merge-base origin/main HEAD)" --head HEAD --worktree --output "$manifest"
+        # "full" means the selector could not read the change; do not run every test.
+        if grep -q '"mode":"full"' "$manifest"; then exit 1; fi
+        dart run tool/changed_test_selector.dart run --manifest "$manifest"
+      description: Run the tests the pull request check selects, including uncommitted edits
+
     validate:changed:
       run: dart run tool/validate_changed_dart.dart
       description: Format and analyze changed Dart files; run DCL for production changes
@@ -283,7 +297,7 @@ melos:
         - melos run dcl:analyze
         - python3 tool/classify_ci_changes_test.py
         - python3 tool/ci_summary_test.py
-        - python3 tool/sonar_workflow_test.py
+        - python3 tool/ci_workflows_test.py
         - python3 tool/sync_object_gateway_schema_test.py
         - cd apps/auravibes_app && dart run tool/localization_audit.dart
       description: Run CI formatting, analysis, DCL, tool tests, and localization checks

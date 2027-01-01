@@ -701,6 +701,28 @@ void main() {
         expect(updatedTool.permissions, PermissionAccess.granted);
       });
 
+      test('rejects preserving credentials when endpoint changes', () async {
+        final server = (await seedServer(oauth: true)).server;
+        await expectLater(
+          fixture.repository.updateMcpServerSettings(
+            .new(
+              serverId: server.id,
+              name: server.name,
+              url: 'https://new.example.com/mcp',
+              transport: server.transport,
+              authMode: .oauth,
+              secretChange: .preserve,
+              secret: null,
+            ),
+          ),
+          throwsA(isA<FormatException>()),
+        );
+        final saved = await (fixture.database.select(
+          fixture.database.mcpServers,
+        )..where((row) => row.id.equals(server.id))).getSingle();
+        expect(saved.url, server.url);
+      });
+
       test('marks OAuth for reauth when transport changes', () async {
         final server = (await seedServer(oauth: true)).server;
 

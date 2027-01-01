@@ -97,4 +97,4 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: gh workflow run .github/workflows/ci.yml --repo "$GITHUB_REPOSITORY" --ref "$PR_HEAD_REF"
+        run: gh workflow run .github/workflows/pr.yml --repo "$GITHUB_REPOSITORY" --ref "$PR_HEAD_REF"

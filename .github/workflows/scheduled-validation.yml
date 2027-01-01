@@ -1,0 +1,99 @@
+name: Scheduled validation
+
+# Pull requests run only fast checks (pr.yml). This runs everything on main and
+# keeps one open issue while main is broken.
+
+on:
+  schedule:
+    - cron: '17 */4 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: find new commits
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    outputs:
+      run: ${{ steps.compare.outputs.run }}
+      last_green: ${{ steps.compare.outputs.last_green }}
+    steps:
+      - name: Compare with the last green run
+        id: compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last_green="$(gh run list --repo "$GITHUB_REPOSITORY" \
+            --workflow scheduled-validation.yml --branch main --status success \
+            --limit 1 --json headSha --jq '.[0].headSha // ""')"
+          run=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$last_green" = "$GITHUB_SHA" ]; then
+            run=false
+          fi
+          printf 'run=%s\nlast_green=%s\n' "$run" "$last_green" | tee -a "$GITHUB_OUTPUT"
+
+  full:
+    name: full validation
+    needs: gate
+    if: ${{ needs.gate.outputs.run == 'true' }}
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
+
+  report:
+    name: report
+    needs: [gate, full]
+    if: ${{ always() && github.ref == 'refs/heads/main' && (needs.full.result == 'success' || needs.full.result == 'failure') }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Open, update, or close the failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.full.result }}
+          LAST_GREEN: ${{ needs.gate.outputs.last_green }}
+        run: |
+          set -euo pipefail
+          title='Scheduled validation is failing on main'
+          repo_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          run_url="$repo_url/actions/runs/$GITHUB_RUN_ID"
+          issue="$(gh issue list --state open --app github-actions --limit 100 \
+            --json number,title | jq -r --arg title "$title" \
+            '[.[] | select(.title == $title)][0].number // ""')"
+
+          if [ "$RESULT" = success ]; then
+            if [ -n "$issue" ]; then
+              gh issue close "$issue" --comment "Passed on $GITHUB_SHA: $run_url"
+            fi
+            exit 0
+          fi
+
+          body="$RUNNER_TEMP/body.md"
+          {
+            echo "Failed on $GITHUB_SHA: $run_url"
+            echo
+            if [ -n "$LAST_GREEN" ]; then
+              echo "Commits since the last green run: $repo_url/compare/$LAST_GREEN...$GITHUB_SHA"
+              echo
+            fi
+            echo 'Failed jobs:'
+            gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs" \
+              --jq '.jobs[] | select(.conclusion == "failure") | "- [\(.name)](\(.html_url))"'
+          } > "$body"
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body-file "$body"
+          else
+            gh issue create --title "$title" --body-file "$body"
+          fi

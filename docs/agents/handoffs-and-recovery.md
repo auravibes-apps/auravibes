@@ -49,6 +49,3 @@ Reuse a recorded golden-baseline comparison while its source paths, snapshots,
 toolchain, and rendering environment remain applicable. Cite the baseline SHA
 and exact differences. Repeat comparison when those inputs change. A matching
 baseline explains an existing failure; it does not make that check pass.
-
-Automatic validation receipts are deferred. The lease replaces itself with its
-child; adding a supervisor requires separate signal and lock-lifetime testing.

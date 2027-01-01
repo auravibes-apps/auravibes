@@ -49,7 +49,7 @@ jobs:
           cp "$RUNNER_TEMP/ux_validation_layout_test.dart" test/widgets/ux_validation_layout_test.dart
           cp "$RUNNER_TEMP/ux_capture.dart" test/helpers/ux_capture.dart
           cp "$RUNNER_TEMP/intro_journey_capture.dart" test/helpers/intro_journey_capture.dart
-          python3 ../../tool/validation_lease.py --label desktop-file-drop-before-capture -- flutter test test/widgets/ux_validation_layout_test.dart --no-pub --plain-name='captures chat composer desktop file drop states' --dart-define="UX_CAPTURE_DIR=$RUNNER_TEMP/desktop-file-drop-before" --dart-define="UX_SOURCE_FINGERPRINT=$BASELINE_SHA"
+          flutter test test/widgets/ux_validation_layout_test.dart --no-pub --plain-name='captures chat composer desktop file drop states' --dart-define="UX_CAPTURE_DIR=$RUNNER_TEMP/desktop-file-drop-before" --dart-define="UX_SOURCE_FINGERPRINT=$BASELINE_SHA"
 
       - name: Upload before screenshots and provenance
         if: always()
@@ -79,7 +79,7 @@ jobs:
           XDG_CONFIG_HOME: ${{ runner.temp }}/desktop-file-drop-after-config
         run: |
           mkdir -p "$RUNNER_TEMP/desktop-file-drop-after"
-          python3 ../../tool/validation_lease.py --label desktop-file-drop-after-capture -- flutter test test/widgets/ux_validation_layout_test.dart --no-pub --plain-name='captures chat composer desktop file drop states' --dart-define="UX_CAPTURE_DIR=$RUNNER_TEMP/desktop-file-drop-after" --dart-define="UX_SOURCE_FINGERPRINT=$GITHUB_SHA"
+          flutter test test/widgets/ux_validation_layout_test.dart --no-pub --plain-name='captures chat composer desktop file drop states' --dart-define="UX_CAPTURE_DIR=$RUNNER_TEMP/desktop-file-drop-after" --dart-define="UX_SOURCE_FINGERPRINT=$GITHUB_SHA"
 
       - name: Upload after screenshots and provenance
         if: always()

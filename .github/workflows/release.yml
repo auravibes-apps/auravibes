@@ -4,13 +4,18 @@ on:
     branches: [main]
 
 jobs:
-  build-platforms:
+  # No tag, so no Codemagic store build, unless everything passes.
+  full-validation:
     if: contains(github.event.head_commit.message, 'chore(release)')
-    uses: ./.github/workflows/build-matrix.yml
+    permissions:
+      contents: read
+      actions: read
+    uses: ./.github/workflows/ci.yml
+    secrets: inherit
 
   release:
     name: Create release and update changelog
-    needs: build-platforms
+    needs: full-validation
     permissions:
       contents: write
     if: contains(github.event.head_commit.message, 'chore(release)')
