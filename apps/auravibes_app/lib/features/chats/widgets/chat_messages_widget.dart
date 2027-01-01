@@ -3429,7 +3429,7 @@ class const _ErrorMessageWidget({
 
 String _providerErrorContent(BuildContext context, String content) {
   if (content == LocaleKeys.chat_sharing_denied) {
-    return content.tr(context: context);
+    return LocaleKeys.chat_sharing_denied.tr(context: context);
   }
 
   return LogRedaction.redact(content);

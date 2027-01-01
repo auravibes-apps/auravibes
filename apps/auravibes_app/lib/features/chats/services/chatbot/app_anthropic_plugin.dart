@@ -10,14 +10,14 @@ class AppAnthropicPlugin extends GenkitPlugin {
   new({
     required this.apiKey,
     required this.encoder,
-    this.baseUrl,
+    this.baseUrl = 'https://api.anthropic.com',
     this.headers = const {},
     this.httpClient,
   });
 
   final String apiKey;
   final AnthropicRequestEncoder encoder;
-  final String? baseUrl;
+  final String baseUrl;
   final Map<String, String> headers;
   final http.Client? httpClient;
 
