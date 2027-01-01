@@ -890,6 +890,7 @@ void main() {
           final middle = tester.getTopLeft(find.text('Tools screen')).dx;
           expect(middle, lessThan(start));
           expect(middle, greaterThan(start - 240));
+          expect(tester.takeException(), isNull);
           final _ = await tester.pumpAndSettle();
 
           expect(
@@ -908,6 +909,18 @@ void main() {
         final preferences = await SharedPreferences.getInstance();
         expect(preferences.getDouble('app_desktop_drawer_width'), 320);
 
+        await tester.tap(find.byTooltip('Expand sidebar'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 125));
+        final expanding = _sidebarPanelWidth(tester);
+        expect(expanding, greaterThan(80));
+        expect(expanding, lessThan(320));
+        expect(tester.takeException(), isNull);
+        await tester.tap(find.byTooltip('Collapse sidebar'));
+        await tester.pump();
+        await tester.pumpAndSettle();
+        expect(_sidebarPanelWidth(tester), 80);
+        expect(tester.takeException(), isNull);
         await tester.tap(find.byTooltip('Expand sidebar'));
         final _ = await tester.pumpAndSettle();
         expect(

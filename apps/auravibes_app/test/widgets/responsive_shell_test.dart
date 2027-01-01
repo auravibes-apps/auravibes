@@ -124,95 +124,6 @@ void main() {
       reason: 'Manual expansion remains available at the Duo inner width',
     );
 
-    const goldenScenarios = [
-      (
-        name: 'mobile_599_closed_light',
-        width: 599.0,
-        initiallyOpen: false,
-        brightness: Brightness.light,
-      ),
-      (
-        name: 'mobile_599_open_light',
-        width: 599.0,
-        initiallyOpen: true,
-        brightness: Brightness.light,
-      ),
-      (
-        name: 'mobile_599_closed_dark',
-        width: 599.0,
-        initiallyOpen: false,
-        brightness: Brightness.dark,
-      ),
-      (
-        name: 'mobile_599_open_dark',
-        width: 599.0,
-        initiallyOpen: true,
-        brightness: Brightness.dark,
-      ),
-      (
-        name: 'mobile_600_closed_light',
-        width: 600.0,
-        initiallyOpen: false,
-        brightness: Brightness.light,
-      ),
-      (
-        name: 'mobile_600_open_light',
-        width: 600.0,
-        initiallyOpen: true,
-        brightness: Brightness.light,
-      ),
-      (
-        name: 'mobile_600_closed_dark',
-        width: 600.0,
-        initiallyOpen: false,
-        brightness: Brightness.dark,
-      ),
-      (
-        name: 'mobile_600_open_dark',
-        width: 600.0,
-        initiallyOpen: true,
-        brightness: Brightness.dark,
-      ),
-      (
-        name: 'desktop_960_closed_light',
-        width: 960.0,
-        initiallyOpen: false,
-        brightness: Brightness.light,
-      ),
-      (
-        name: 'desktop_960_open_dark',
-        width: 960.0,
-        initiallyOpen: true,
-        brightness: Brightness.dark,
-      ),
-    ];
-
-    for (final scenario in goldenScenarios) {
-      tester.view.physicalSize = .new(scenario.width, 900);
-      settings.value = (
-        brightness: scenario.brightness,
-        textDirection: ui.TextDirection.ltr,
-        textScaleFactor: 1,
-      );
-      if (scenario.initiallyOpen) {
-        controller.open();
-      } else {
-        controller.close();
-      }
-      expect(await tester.pumpAndSettle(), greaterThan(0));
-
-      expect(controller.isDesktop, scenario.width >= 900);
-      expect(content, findsOneWidget);
-      expect(tester.takeException(), isNull);
-      await expectLater(
-        find.byKey(const ValueKey('responsive-shell-golden')),
-        matchesGoldenFile(
-          'goldens/responsive_shell/${scenario.name}'
-          '${Platform.isLinux ? '_linux' : ''}.png',
-        ),
-      );
-    }
-
     tester.view.physicalSize = const Size(1280, 900);
     settings.value = (
       brightness: Brightness.light,
@@ -271,6 +182,153 @@ void main() {
       semantics.dispose();
     }
   });
+
+  const goldenScenarios = [
+    (
+      name: 'mobile_599_closed_light',
+      width: 599.0,
+      initiallyOpen: false,
+      brightness: Brightness.light,
+    ),
+    (
+      name: 'mobile_599_open_light',
+      width: 599.0,
+      initiallyOpen: true,
+      brightness: Brightness.light,
+    ),
+    (
+      name: 'mobile_599_closed_dark',
+      width: 599.0,
+      initiallyOpen: false,
+      brightness: Brightness.dark,
+    ),
+    (
+      name: 'mobile_599_open_dark',
+      width: 599.0,
+      initiallyOpen: true,
+      brightness: Brightness.dark,
+    ),
+    (
+      name: 'mobile_600_closed_light',
+      width: 600.0,
+      initiallyOpen: false,
+      brightness: Brightness.light,
+    ),
+    (
+      name: 'mobile_600_open_light',
+      width: 600.0,
+      initiallyOpen: true,
+      brightness: Brightness.light,
+    ),
+    (
+      name: 'mobile_600_closed_dark',
+      width: 600.0,
+      initiallyOpen: false,
+      brightness: Brightness.dark,
+    ),
+    (
+      name: 'mobile_600_open_dark',
+      width: 600.0,
+      initiallyOpen: true,
+      brightness: Brightness.dark,
+    ),
+    (
+      name: 'desktop_960_closed_light',
+      width: 960.0,
+      initiallyOpen: false,
+      brightness: Brightness.light,
+    ),
+    (
+      name: 'desktop_960_open_dark',
+      width: 960.0,
+      initiallyOpen: true,
+      brightness: Brightness.dark,
+    ),
+  ];
+
+  for (final scenario in goldenScenarios) {
+    testWidgets('responsive shell golden: ${scenario.name}', (tester) async {
+      final settings = ValueNotifier<_ResponsiveShellTestSettings>((
+        brightness: Brightness.light,
+        textDirection: ui.TextDirection.ltr,
+        textScaleFactor: 1,
+      ));
+      final repository = FakeConversationRepository();
+      final (:app, :router) = _buildResponsiveShellApp(
+        settings: settings,
+        repository: repository,
+        onNavigationTap: (_) => fail('golden test must not tap sidebar'),
+      );
+      addTearDown(settings.dispose);
+      addTearDown(router.dispose);
+      addTearDown(repository.close);
+      addTearDown(() => tester.pumpWidget(const SizedBox.shrink()));
+
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 900);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.runAsync(() async {
+        await tester.pumpWidget(app);
+      });
+      await tester.pump();
+      await tester.pump();
+
+      final content = find.text('Shell content');
+      expect(content, findsOneWidget);
+      final controller = ResponsiveSlidingDrawerProvider.of(
+        tester.element(content),
+      );
+      tester.view.physicalSize = const Size(960, 900);
+      expect(await tester.pumpAndSettle(), greaterThan(0));
+      tester.view.physicalSize = const Size(1280, 900);
+      expect(await tester.pumpAndSettle(), greaterThan(0));
+      await tester.tap(
+        find.byTooltip(
+          LocaleKeys.navigation_drawer_collapse_sidebar_tooltip.tr(
+            context: tester.element(find.byType(AppWithResponsiveDrawer)),
+          ),
+        ),
+      );
+      expect(await tester.pumpAndSettle(), greaterThan(0));
+      tester.view.physicalSize = const Size(951, 900);
+      expect(await tester.pumpAndSettle(), greaterThan(0));
+      await tester.tap(
+        find.byTooltip(
+          LocaleKeys.navigation_drawer_expand_sidebar_tooltip.tr(
+            context: tester.element(find.byType(AppWithResponsiveDrawer)),
+          ),
+        ),
+      );
+      expect(await tester.pumpAndSettle(), greaterThan(0));
+
+      tester.view.physicalSize = .new(scenario.width, 900);
+      settings.value = (
+        brightness: scenario.brightness,
+        textDirection: ui.TextDirection.ltr,
+        textScaleFactor: 1,
+      );
+      expect(await tester.pumpAndSettle(), greaterThan(0));
+      if (scenario.initiallyOpen) {
+        controller.open();
+      } else {
+        controller.close();
+      }
+      expect(await tester.pumpAndSettle(), greaterThan(0));
+
+      expect(controller.isDesktop, scenario.width >= 900);
+      expect(content, findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await expectLater(
+        find.byKey(const ValueKey('responsive-shell-golden')),
+        matchesGoldenFile(
+          'goldens/responsive_shell/${scenario.name}'
+          '${Platform.isLinux ? '_linux' : ''}.png',
+        ),
+      );
+    });
+  }
 
   testWidgets('sidebar receives logical safe padding inside its surface', (
     tester,
