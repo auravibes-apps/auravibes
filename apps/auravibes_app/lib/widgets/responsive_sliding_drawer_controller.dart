@@ -309,6 +309,14 @@ extension _ResponsiveSlidingDrawerAppearance on _ResponsiveSlidingDrawerState {
 
   bool get _isDividerHighlighted =>
       _isHoveringDivider || _isResizing || _resizeOvershoot != 0.0;
+
+  double _desktopExpansionProgress(double width) {
+    const compactWidth =
+        _ResponsiveSlidingDrawerState._desktopCompactDrawerWidth;
+    return ((width - compactWidth) /
+            (_requiredDesktopDrawerWidth - compactWidth))
+        .clamp(0.0, 1.0);
+  }
 }
 
 extension _ResponsiveSlidingDrawerAnimation on _ResponsiveSlidingDrawerState {
@@ -639,12 +647,15 @@ class const _DesktopDrawerLayout({
   Widget build(BuildContext context) => TweenAnimationBuilder<double>(
     tween: Tween(end: state._currentDrawerWidth),
     curve: Curves.easeInOutSine,
-    duration: state._isResizing || MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : _ResponsiveSlidingDrawerState._desktopExpansionDuration,
+    duration: _duration(context),
     builder: (context, width, _) =>
         _DesktopDrawerFrame(state: state, width: width),
   );
+
+  Duration _duration(BuildContext context) =>
+      state._isResizing || MediaQuery.disableAnimationsOf(context)
+      ? Duration.zero
+      : _ResponsiveSlidingDrawerState._desktopExpansionDuration;
 }
 
 class const _DesktopDrawerFrame({
@@ -706,26 +717,31 @@ class const _DesktopPanelPosition({
   required final double width,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) {
-    final animation = state._requiredController;
-    final drawerWidth = width;
+  Widget build(BuildContext context) => PositionedDirectional(
+    start: 0,
+    top: 0,
+    bottom: 0,
+    width: width,
+    child: _DesktopPanelTranslation(state: state, width: width),
+  );
+}
 
-    return PositionedDirectional(
-      start: 0,
-      top: 0,
-      bottom: 0,
-      width: drawerWidth,
-      child: Transform.translate(
-        offset: .new(
-          (state.isDrawerOnLeft ? -1 : 1) * drawerWidth * (1 - animation.value),
-          0,
-        ),
-        child: ClipRect(
-          child: _DrawerFocusBox(state: state, width: width),
-        ),
-      ),
-    );
-  }
+class const _DesktopPanelTranslation({
+  required final _ResponsiveSlidingDrawerState state,
+  required final double width,
+}) extends StatelessWidget {
+  double get _offset =>
+      (state.isDrawerOnLeft ? -1 : 1) *
+      width *
+      (1 - state._requiredController.value);
+
+  @override
+  Widget build(BuildContext context) => Transform.translate(
+    offset: .new(_offset, 0),
+    child: ClipRect(
+      child: _DrawerFocusBox(state: state, width: width),
+    ),
+  );
 }
 
 class const _DrawerFocusBox({
@@ -733,33 +749,40 @@ class const _DrawerFocusBox({
   final double? width,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) {
-    final drawerFullyOpen = state._drawerFullyOpen;
+  Widget build(BuildContext context) => SizedBox(
+    width: width ?? state._currentDrawerWidth,
+    height: MediaQuery.sizeOf(context).height,
+    child: ColoredBox(
+      color: context.auraColors.surface,
+      child: _DrawerFocusScope(state: state, width: width),
+    ),
+  );
+}
 
-    return SizedBox(
-      width: width ?? state._currentDrawerWidth,
-      height: MediaQuery.sizeOf(context).height,
-      child: ColoredBox(
-        color: context.auraColors.surface,
-        child: FocusScope(
-          child: width == null || state.widget.desktopDrawerBuilder == null
-              ? state.widget.drawer
-              : state.widget.desktopDrawerBuilder!(
-                  context,
-                  ((width! -
-                              _ResponsiveSlidingDrawerState
-                                  ._desktopCompactDrawerWidth) /
-                          (state._requiredDesktopDrawerWidth -
-                              _ResponsiveSlidingDrawerState
-                                  ._desktopCompactDrawerWidth))
-                      .clamp(0.0, 1.0),
-                ),
-          canRequestFocus: drawerFullyOpen,
-          descendantsAreFocusable: drawerFullyOpen,
-          descendantsAreTraversable: drawerFullyOpen,
-        ),
-      ),
-    );
+class const _DrawerFocusScope({
+  required final _ResponsiveSlidingDrawerState state,
+  final double? width,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => FocusScope(
+    canRequestFocus: state._drawerFullyOpen,
+    descendantsAreFocusable: state._drawerFullyOpen,
+    descendantsAreTraversable: state._drawerFullyOpen,
+    child: _DrawerContents(state: state, width: width),
+  );
+}
+
+class const _DrawerContents({
+  required final _ResponsiveSlidingDrawerState state,
+  final double? width,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final builder = state.widget.desktopDrawerBuilder;
+    final value = width;
+    if (value == null || builder == null) return state.widget.drawer;
+
+    return builder(context, state._desktopExpansionProgress(value));
   }
 }
 
@@ -773,23 +796,26 @@ class const _DesktopDrawerDivider({
     top: 0,
     bottom: 0,
     width: _ResponsiveSlidingDrawerState._dividerWidth,
-    child: IgnorePointer(
-      ignoring:
-          state.widget.isDesktopCompact ||
-          width <
-              state._requiredDesktopDrawerWidth -
-                  _ResponsiveSlidingDrawerState._dividerSettleTolerance,
-      child: Opacity(
-        opacity:
-            ((width -
-                        _ResponsiveSlidingDrawerState
-                            ._desktopCompactDrawerWidth) /
-                    (state._requiredDesktopDrawerWidth -
-                        _ResponsiveSlidingDrawerState
-                            ._desktopCompactDrawerWidth))
-                .clamp(0.0, 1.0),
-        child: _DesktopDividerInteraction(state: state),
-      ),
+    child: _DesktopDividerVisibility(state: state, width: width),
+  );
+}
+
+class const _DesktopDividerVisibility({
+  required final _ResponsiveSlidingDrawerState state,
+  required final double width,
+}) extends StatelessWidget {
+  bool get _ignoring =>
+      state.widget.isDesktopCompact ||
+      width <
+          state._requiredDesktopDrawerWidth -
+              _ResponsiveSlidingDrawerState._dividerSettleTolerance;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: _ignoring,
+    child: Opacity(
+      opacity: state._desktopExpansionProgress(width),
+      child: _DesktopDividerInteraction(state: state),
     ),
   );
 }

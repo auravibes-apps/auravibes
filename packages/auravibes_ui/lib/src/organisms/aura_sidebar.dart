@@ -63,24 +63,10 @@ class AuraSidebar extends StatelessWidget {
   final EdgeInsetsGeometry padding;
 
   @override
-  Widget build(BuildContext context) {
-    final isLtr = Directionality.of(context) == TextDirection.ltr;
-
-    return _SidebarExpansion(
-      progress: (expansionProgress ?? (isExpanded ? 1.0 : 0.0)).clamp(0.0, 1.0),
-      child: _AuraSidebarShell(
-        decoration: _sidebarDecoration(context.auraColors, isLtr),
-        isExpanded: isExpanded,
-        navigationItems: navigationItems,
-        selectedIndex: selectedIndex,
-        onNavigationTap: onNavigationTap,
-        padding: padding,
-        header: header,
-        middleSection: middleSection,
-        footer: footer,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => _SidebarExpansion(
+    progress: (expansionProgress ?? (isExpanded ? 1.0 : 0.0)).clamp(0.0, 1.0),
+    child: _AuraSidebarShell(sidebar: this),
+  );
 }
 
 class const _SidebarExpansion({
@@ -124,31 +110,17 @@ class AuraNavigationData {
   bool hasSemanticLabel() => semanticLabel != null;
 }
 
-class const _AuraSidebarShell({
-  required final Decoration decoration,
-  required final bool isExpanded,
-  required final List<AuraNavigationData> navigationItems,
-  required final int selectedIndex,
-  required final void Function(int value) onNavigationTap,
-  required final EdgeInsetsGeometry padding,
-  final Widget? header,
-  final Widget? middleSection,
-  final Widget? footer,
-}) extends StatelessWidget {
+class const _AuraSidebarShell({required final AuraSidebar sidebar})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
-    padding: padding,
-    decoration: decoration,
-    width: isExpanded ? 280 : 80,
-    child: _AuraSidebarContent(
-      navigationItems: navigationItems,
-      selectedIndex: selectedIndex,
-      onNavigationTap: onNavigationTap,
-      isExpanded: isExpanded,
-      header: header,
-      middleSection: middleSection,
-      footer: footer,
+    padding: sidebar.padding,
+    decoration: _sidebarDecoration(
+      context.auraColors,
+      Directionality.of(context) == TextDirection.ltr,
     ),
+    width: sidebar.isExpanded ? 280 : 80,
+    child: _AuraSidebarContent(sidebar),
   );
 }
 
@@ -169,35 +141,29 @@ BoxDecoration _sidebarDecoration(AuraColorScheme colors, bool isLtr) =>
     );
 
 class _AuraSidebarContent extends StatelessWidget {
-  new({
-    required List<AuraNavigationData> navigationItems,
-    required int selectedIndex,
-    required void Function(int value) onNavigationTap,
-    required bool isExpanded,
-    Widget? header,
-    Widget? middleSection,
-    Widget? footer,
-  }) : _child = Column(
-         children: [
-           _AuraSidebarHeader(child: header),
-           Expanded(
-             child: _AuraSidebarBody(
-               navigationItems: navigationItems,
-               selectedIndex: selectedIndex,
-               onNavigationTap: onNavigationTap,
-               isExpanded: isExpanded,
-               middleSection: middleSection,
-             ),
-           ),
-           _AuraSidebarFooterNavigation(
-             navigationItems: navigationItems,
-             selectedIndex: selectedIndex,
-             onNavigationTap: onNavigationTap,
-             isExpanded: isExpanded,
-           ),
-           if (footer case final value?) _AuraSidebarFooter(child: value),
-         ],
-       );
+  new(AuraSidebar sidebar)
+    : _child = Column(
+        children: [
+          _AuraSidebarHeader(child: sidebar.header),
+          Expanded(
+            child: _AuraSidebarBody(
+              navigationItems: sidebar.navigationItems,
+              selectedIndex: sidebar.selectedIndex,
+              onNavigationTap: sidebar.onNavigationTap,
+              isExpanded: sidebar.isExpanded,
+              middleSection: sidebar.middleSection,
+            ),
+          ),
+          _AuraSidebarFooterNavigation(
+            navigationItems: sidebar.navigationItems,
+            selectedIndex: sidebar.selectedIndex,
+            onNavigationTap: sidebar.onNavigationTap,
+            isExpanded: sidebar.isExpanded,
+          ),
+          if (sidebar.footer case final value?)
+            _AuraSidebarFooter(child: value),
+        ],
+      );
 
   final Widget _child;
 
@@ -420,13 +386,8 @@ class const _AuraSidebarItemContent({
   @override
   Widget build(BuildContext context) => AuraPadding(
     child: AuraText(
-      // Weight marks selection without relying on color.
-      child: DefaultTextStyle.merge(
-        style: TextStyle(
-          fontWeight: selected
-              ? context.auraTheme.typography.fontWeightSemibold
-              : null,
-        ),
+      child: _AuraSidebarItemTextStyle(
+        selected: selected,
         child: _AuraSidebarItemLayout(
           icon: icon,
           label: label,
@@ -439,6 +400,22 @@ class const _AuraSidebarItemContent({
       horizontal: .md,
       vertical: context.auraTheme.interactionSizes.isCompact ? .xs : .sm,
     ),
+  );
+}
+
+class const _AuraSidebarItemTextStyle({
+  required final bool selected,
+  required final Widget child,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => DefaultTextStyle.merge(
+    // Weight marks selection without relying on color.
+    style: TextStyle(
+      fontWeight: selected
+          ? context.auraTheme.typography.fontWeightSemibold
+          : null,
+    ),
+    child: child,
   );
 }
 
@@ -501,22 +478,27 @@ class const _AuraSidebarLabelLayout({required final Widget label})
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final width = constraints.maxWidth < _minimumLabelWidth
-          ? _minimumLabelWidth
-          : constraints.maxWidth;
+    builder: (context, constraints) => _AuraSidebarLabelOverflow(
+      label: label,
+      width: constraints.maxWidth.clamp(_minimumLabelWidth, double.infinity),
+    ),
+  );
+}
 
-      return OverflowBox(
-        fit: OverflowBoxFit.deferToChild,
-        alignment: AlignmentDirectional.centerStart,
-        minWidth: width,
-        maxWidth: width,
-        child: Align(
-          alignment: AlignmentDirectional.centerStart,
-          heightFactor: 1,
-          child: label,
-        ),
-      );
-    },
+class const _AuraSidebarLabelOverflow({
+  required final Widget label,
+  required final double width,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => OverflowBox(
+    fit: OverflowBoxFit.deferToChild,
+    alignment: AlignmentDirectional.centerStart,
+    minWidth: width,
+    maxWidth: width,
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      heightFactor: 1,
+      child: label,
+    ),
   );
 }
