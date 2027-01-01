@@ -12,6 +12,7 @@ import 'package:auravibes_app/features/agents/providers/agent_repository_provide
 import 'package:auravibes_app/features/chats/models/chat_draft.dart';
 import 'package:auravibes_app/features/chats/models/cloud_conversation_state.dart';
 import 'package:auravibes_app/features/chats/providers/aura_agent_service_provider.dart';
+import 'package:auravibes_app/features/chats/providers/chat_sharing_consent_provider.dart';
 import 'package:auravibes_app/features/chats/providers/chatbot_service_provider.dart';
 import 'package:auravibes_app/features/chats/providers/cloud_chat_attachment_provider.dart';
 import 'package:auravibes_app/features/chats/providers/cloud_conversation_provider.dart';
@@ -20,9 +21,8 @@ import 'package:auravibes_app/features/chats/providers/cloud_turn_provider.dart'
 import 'package:auravibes_app/features/chats/providers/conversation_providers.dart';
 import 'package:auravibes_app/features/chats/providers/conversation_repository_provider.dart';
 import 'package:auravibes_app/features/chats/providers/message_id_list.dart';
-import 'package:auravibes_app/features/chats/services/chatbot/chatbot_service.dart';
+import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
 import 'package:auravibes_app/features/chats/usecases/send_message_usecase.dart';
-import 'package:auravibes_app/features/chats/widgets/chat_sharing_dialog.dart';
 import 'package:auravibes_app/features/cloud_accounts/providers/serverpod_client_provider.dart';
 import 'package:auravibes_app/features/models/data/cloud_model_stores.dart';
 import 'package:auravibes_app/features/models/providers/model_connection_repositories_providers.dart';
@@ -210,8 +210,8 @@ void main() {
         chatbotServiceProvider.overrideWith(
           (_) => _local('provider transport'),
         ),
-        chatSharingDialogProvider.overrideWith(
-          (_) => ChatSharingDialog(prompt: (_, _, _) async => false),
+        chatSharingConsentProvider.overrideWith(
+          (_) => ChatSharingConsent(prompt: (_) async => false),
         ),
         auraAgentServiceProvider.overrideWith((_) => _local('agent runtime')),
       ],

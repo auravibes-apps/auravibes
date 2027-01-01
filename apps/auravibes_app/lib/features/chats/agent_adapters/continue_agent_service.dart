@@ -17,6 +17,7 @@ import 'package:auravibes_app/features/chats/providers/conversation_repository_p
 import 'package:auravibes_app/features/chats/providers/conversation_skill_context_runtime.dart';
 import 'package:auravibes_app/features/chats/providers/conversation_streaming_runtime.dart';
 import 'package:auravibes_app/features/chats/providers/model_usage_provider.dart';
+import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/chat_result.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/chatbot_service.dart';
 import 'package:auravibes_app/features/chats/usecases/record_model_usage_usecase.dart';
@@ -676,6 +677,7 @@ AgentIterationContext? _contextWithRetryUsers(
 }
 
 String? _providerErrorDetail(Object error) {
+  if (error is ChatSharingDeniedException) return error.localizationKey;
   final detail = ProviderFailureRecovery.safeDetail(error);
 
   return LogRedaction.redact(detail);

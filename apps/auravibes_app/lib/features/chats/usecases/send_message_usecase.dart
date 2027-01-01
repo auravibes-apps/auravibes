@@ -9,17 +9,18 @@ import 'package:auravibes_app/domain/entities/message_tool_call_entity.dart';
 import 'package:auravibes_app/domain/entities/provider_recovery_metadata.dart';
 import 'package:auravibes_app/features/chats/models/chat_draft.dart';
 import 'package:auravibes_app/features/chats/providers/aura_agent_service_provider.dart';
+import 'package:auravibes_app/features/chats/providers/chat_sharing_consent_provider.dart';
 import 'package:auravibes_app/features/chats/providers/cloud_chat_attachment_provider.dart';
 import 'package:auravibes_app/features/chats/providers/conversation_activity_gate.dart';
 import 'package:auravibes_app/features/chats/providers/conversation_agent_language_runtime.dart';
 import 'package:auravibes_app/features/chats/providers/conversation_repository_provider.dart';
 import 'package:auravibes_app/features/chats/providers/conversation_send_queue_runtime.dart';
 import 'package:auravibes_app/features/chats/providers/message_id_list.dart';
+import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
 import 'package:auravibes_app/features/chats/services/cloud_chat_gateway.dart';
 import 'package:auravibes_app/features/chats/services/cloud_chat_message_sender.dart';
 import 'package:auravibes_app/features/chats/usecases/conversation_busy_state.dart';
 import 'package:auravibes_app/features/chats/usecases/message_persisted_exception.dart';
-import 'package:auravibes_app/features/chats/widgets/chat_sharing_dialog.dart';
 import 'package:auravibes_app/features/workspaces/providers/workspace_session_provider.dart';
 import 'package:auravibes_engine/auravibes_engine.dart'
     show
@@ -355,6 +356,10 @@ sendMessageUsecaseProvider = Provider.family<SendMessageUsecase, String>(
     );
     final cloud = session.cloud;
     if (cloud != null) {
+      final destination = ChatSharingDestination.forCloud(
+        workspaceId: '${cloud.cloudWorkspaceId}',
+        url: cloud.serverUrl,
+      );
       final sender = CloudChatMessageSender(
         gateway: () async {
           final stateGateway = await ref.read(
@@ -366,13 +371,11 @@ sendMessageUsecaseProvider = Provider.family<SendMessageUsecase, String>(
         attachments: () =>
             ref.read(cloudChatAttachmentUsecaseProvider(workspaceId).future),
         capabilities: session.capabilities,
-        authorizeSharing: () => ref
-            .read(chatSharingDialogProvider)
-            .authorizeCloud(
-              '${cloud.cloudWorkspaceId}',
-              cloud.serverUrl,
-              interactive: true,
-            ),
+        authorizeSharing: () async =>
+            destination != null &&
+            await ref
+                .read(chatSharingConsentProvider)
+                .authorize(destination, interactive: true),
         invalidateMessages: (conversationId) => ref.invalidate(
           chatMessagesByConversationProvider(workspaceId, conversationId),
         ),

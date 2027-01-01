@@ -360,7 +360,31 @@ void main() {
       expect(ai, isA<Genkit>());
     });
 
-    test('resolves Codex OAuth destination to the OpenAI default URL', () {
+    test('resolves consent destinations for provider transports', () {
+      expect(
+        factory.destinationUrl(makeConfig(type: .openai)),
+        providerProfile('openai').defaultUrl,
+      );
+      expect(
+        factory.destinationUrl(makeConfig(type: .anthropic)),
+        'https://api.anthropic.com',
+      );
+      expect(
+        factory.destinationUrl(makeConfig(type: .openrouter)),
+        providerProfile('openrouter').defaultUrl,
+      );
+      expect(
+        factory.destinationUrl(
+          makeConfig(
+            type: .openai,
+            connectionUrl: 'https://proxy.example.com/v1',
+          ),
+        ),
+        'https://proxy.example.com/v1',
+      );
+    });
+
+    test('resolves Codex OAuth destination to the responses endpoint', () {
       final config = makeConfig(
         type: .openai,
         connectionModelId: ModelProviderOAuthProfiles.providerId,
@@ -369,7 +393,7 @@ void main() {
 
       expect(
         factory.destinationUrl(config),
-        providerProfile('openai').defaultUrl,
+        'https://api.openai.com/v1/responses',
       );
     });
 

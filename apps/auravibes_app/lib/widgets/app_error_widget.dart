@@ -1,3 +1,4 @@
+import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_capabilities.dart';
 import 'package:auravibes_app/features/workspaces/services/cloud_app_exception.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
@@ -62,6 +63,7 @@ class _AppErrorColumn extends AuraColumn {
 class const _AppErrorMessage({required final Object error})
     extends StatelessWidget {
   String get _localizationKey => switch (error) {
+    ChatSharingDeniedException(:final localizationKey) => localizationKey,
     UnsupportedWorkspaceCapabilityException(:final localizationKey) =>
       localizationKey,
     CloudAppException(:final localizationKey) => localizationKey,

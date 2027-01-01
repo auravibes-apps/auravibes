@@ -1,5 +1,5 @@
 import 'package:auravibes_app/features/chats/models/chat_draft.dart';
-import 'package:auravibes_app/features/chats/services/chatbot/chatbot_service.dart';
+import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
 import 'package:auravibes_app/features/chats/services/cloud_chat_gateway.dart';
 import 'package:auravibes_app/features/chats/services/cloud_chat_message_sender.dart';
 import 'package:auravibes_app/features/chats/usecases/cloud_chat_attachment_usecase.dart';

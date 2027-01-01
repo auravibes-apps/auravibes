@@ -8,10 +8,10 @@ import 'package:auravibes_app/domain/entities/model_providers_type.dart';
 import 'package:auravibes_app/domain/entities/service_connection_auth_status.dart';
 import 'package:auravibes_app/domain/entities/workspace_model_selection_entity.dart';
 import 'package:auravibes_app/features/chats/notifiers/chat_a2ui_runtime.dart';
+import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/chat_result.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/chatbot_service.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/provider_factory.dart';
-import 'package:auravibes_app/features/chats/widgets/chat_sharing_dialog.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/utils/string_extensions.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
@@ -30,11 +30,11 @@ void main() {
 
     test('denial blocks history, attachments, tools and titles', () async {
       final factory = _FakeProviderFactory();
-      final dialog = ChatSharingDialog(prompt: (_, _, _) async => false);
+      final consent = ChatSharingConsent(prompt: (_) async => false);
       final service = ChatbotService(
         serviceConnectionRepository: const _FakeServiceConnectionRepository(),
+        sharingConsent: consent,
         providerFactory: factory,
-        authorizeSharing: dialog.authorize,
       );
       final config = _makeConfig();
       final history = [
@@ -63,17 +63,17 @@ void main() {
       'only explicit approval permits reuse for the same destination',
       () async {
         final prompts = <String>[];
-        final dialog = ChatSharingDialog(
-          prompt: (provider, origin, model) async {
-            prompts.add(origin);
+        final consent = ChatSharingConsent(
+          prompt: (destination) async {
+            prompts.add(destination.origin());
             return prompts.length == 1;
           },
         );
         final factory = _FakeProviderFactory();
         final service = ChatbotService(
           serviceConnectionRepository: const _FakeServiceConnectionRepository(),
+          sharingConsent: consent,
           providerFactory: factory,
-          authorizeSharing: dialog.authorize,
         );
         final config = _makeConfig();
         final history = [ChatMessage.user('private')];
@@ -104,57 +104,34 @@ void main() {
     );
 
     test('cloud consent is keyed by workspace and origin', () async {
-      final prompts = <(String, String, String?)>[];
-      final dialog = ChatSharingDialog(
-        prompt: (provider, origin, model) async {
-          prompts.add((provider, origin, model));
-          return origin != 'https://other.example.com';
+      final prompts = <(String, String)>[];
+      final consent = ChatSharingConsent(
+        prompt: (destination) async {
+          prompts.add((destination.workspaceId, destination.origin()));
+          return destination.origin() != 'https://other.example.com';
         },
       );
-      expect(
-        await dialog.authorizeCloud(
-          '7',
-          'https://cloud.example.com/workspaces/7',
-          interactive: true,
-        ),
-        isTrue,
-      );
-      expect(
-        await dialog.authorizeCloud(
-          '7',
-          'https://cloud.example.com/workspaces/7',
-          interactive: true,
-        ),
-        isTrue,
-      );
-      expect(
-        await dialog.authorizeCloud(
-          '8',
-          'https://cloud.example.com/workspaces/8',
-          interactive: true,
-        ),
-        isTrue,
-      );
-      expect(
-        await dialog.authorizeCloud(
-          '8',
-          'https://other.example.com',
-          interactive: true,
-        ),
-        isFalse,
-      );
-      expect(
-        await dialog.authorizeCloud(
-          '8',
-          'https://other.example.com',
-          interactive: false,
-        ),
-        isFalse,
-      );
+      final workspace7 = ChatSharingDestination.forCloud(
+        workspaceId: '7',
+        url: 'https://cloud.example.com/workspaces/7',
+      )!;
+      final workspace8 = ChatSharingDestination.forCloud(
+        workspaceId: '8',
+        url: 'https://cloud.example.com/workspaces/8',
+      )!;
+      final other = ChatSharingDestination.forCloud(
+        workspaceId: '8',
+        url: 'https://other.example.com',
+      )!;
+      expect(await consent.authorize(workspace7, interactive: true), isTrue);
+      expect(await consent.authorize(workspace7, interactive: true), isTrue);
+      expect(await consent.authorize(workspace8, interactive: true), isTrue);
+      expect(await consent.authorize(other, interactive: true), isFalse);
+      expect(await consent.authorize(other, interactive: false), isFalse);
       expect(prompts, [
-        ('cloud.example.com', 'https://cloud.example.com', null),
-        ('cloud.example.com', 'https://cloud.example.com', null),
-        ('other.example.com', 'https://other.example.com', null),
+        ('7', 'https://cloud.example.com'),
+        ('8', 'https://cloud.example.com'),
+        ('8', 'https://other.example.com'),
       ]);
     });
 
@@ -162,6 +139,7 @@ void main() {
       expect(
         () => ChatbotService(
           serviceConnectionRepository: const _FakeServiceConnectionRepository(),
+          sharingConsent: _allowAllConsent(),
         ),
         returnsNormally,
       );
@@ -171,6 +149,7 @@ void main() {
       expect(
         () => ChatbotService(
           serviceConnectionRepository: const _FakeServiceConnectionRepository(),
+          sharingConsent: _allowAllConsent(),
         ),
         returnsNormally,
       );
@@ -1062,9 +1041,21 @@ String _processTitle(String title) {
 ChatbotService _createService({ProviderFactory? providerFactory}) {
   return ChatbotService(
     serviceConnectionRepository: const _FakeServiceConnectionRepository(),
+    sharingConsent: _allowAllConsent(),
     providerFactory: providerFactory,
-    authorizeSharing: (_, _, {required interactive}) async => true,
   );
+}
+
+ChatSharingConsent _allowAllConsent() => _AllowAllConsent();
+
+class _AllowAllConsent extends ChatSharingConsent {
+  new() : super(prompt: (_) async => true);
+
+  @override
+  Future<bool> authorize(
+    ChatSharingDestination destination, {
+    required bool interactive,
+  }) => Future.syncValue(true);
 }
 
 WorkspaceModelSelectionWithConnectionEntity _makeConfig({

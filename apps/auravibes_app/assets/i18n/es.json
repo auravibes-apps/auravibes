@@ -1369,8 +1369,9 @@
   "chat_sharing": {
     "title": "¿Compartir chats con {}?",
     "body": "Destino: {}\nModelo: {}\n\nPara generar respuestas, resúmenes y títulos, AuraVibes envía tus mensajes, historial de chat, archivos adjuntos y resultados de herramientas a este servicio de IA. Pueden contener información personal. El servicio puede reenviarlos al proveedor del modelo.\n\n¿Permites esto para todos los chats que usen esta conexión y este modelo hasta que reinicies la aplicación?",
+    "cloud_title": "¿Compartir chats con el espacio de trabajo en la nube {}?",
+    "cloud_body": "Destino: {}\n\nPara generar respuestas y ejecutar herramientas, AuraVibes envía tus mensajes, historial de chat, archivos adjuntos y resultados de herramientas a este espacio de trabajo en la nube. Pueden contener información personal. El espacio de trabajo en la nube puede reenviarlos a su proveedor de modelo de IA configurado.\n\n¿Permites esto para todos los chats de este espacio de trabajo en la nube hasta que reinicies la aplicación?",
     "allow": "Permitir compartir",
-    "cloud_model": "Modelo configurado en este espacio de trabajo en la nube",
     "denied": "Se canceló el envío. No se envió nada al servicio de IA."
   },
   "common": {

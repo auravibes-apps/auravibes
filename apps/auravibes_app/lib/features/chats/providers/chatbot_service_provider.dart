@@ -1,6 +1,6 @@
 // Required: Existing helpers remain top-level for local feature use.
+import 'package:auravibes_app/features/chats/providers/chat_sharing_consent_provider.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/chatbot_service.dart';
-import 'package:auravibes_app/features/chats/widgets/chat_sharing_dialog.dart';
 import 'package:auravibes_app/features/service_connections/providers/service_connection_repository_provider.dart';
 import 'package:auravibes_app/services/oauth_credential_service.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -13,7 +13,7 @@ part 'chatbot_service_provider.g.dart';
 ChatbotService chatbotService(Ref ref) {
   return ChatbotService(
     serviceConnectionRepository: ref.watch(serviceConnectionRepositoryProvider),
+    sharingConsent: ref.watch(chatSharingConsentProvider),
     oauthCredentialService: ref.watch(oauthCredentialServiceProvider),
-    authorizeSharing: ref.watch(chatSharingDialogProvider).authorize,
   );
 }

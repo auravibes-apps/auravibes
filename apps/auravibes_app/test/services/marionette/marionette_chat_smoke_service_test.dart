@@ -42,6 +42,7 @@ void main() {
 MarionetteChatSmokeService _service(MarionetteChatSmokeFixture fixture) =>
     MarionetteChatSmokeService(
       serviceConnectionRepository: _ServiceConnectionRepository(),
+      sharingConsent: .new(prompt: (_) async => true),
       fixture: fixture,
     );
 
