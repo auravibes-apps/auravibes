@@ -98,7 +98,7 @@ void main() {
     final materialTheme =
         observedMaterialTheme ??
         fail('Expected the route to build with a Material theme.');
-    final focusColor = materialTheme.colorScheme.surfaceContainerHighest;
+    final overlayColor = materialTheme.colorScheme.surfaceContainerHighest;
     final defaultSplashFactory = ThemeData().splashFactory;
     expect(materialTheme.splashFactory, isNot(same(defaultSplashFactory)));
     expect(
@@ -112,13 +112,12 @@ void main() {
     expect(materialTheme.splashColor, Colors.transparent);
     expect(materialTheme.highlightColor, Colors.transparent);
     expect(materialTheme.hoverColor, Colors.transparent);
-    expect(materialTheme.focusColor, focusColor);
     expect(
       materialTheme.floatingActionButtonTheme.splashColor,
       Colors.transparent,
     );
     final textButtonOverlay = materialTheme.textButtonTheme.style?.overlayColor;
-    expect(textButtonOverlay?.resolve({WidgetState.focused}), focusColor);
+    expect(textButtonOverlay?.resolve({WidgetState.focused}), overlayColor);
     expect(
       textButtonOverlay?.resolve({WidgetState.hovered}),
       Colors.transparent,
@@ -128,7 +127,7 @@ void main() {
       Colors.transparent,
     );
     final iconButtonOverlay = materialTheme.iconButtonTheme.style?.overlayColor;
-    expect(iconButtonOverlay?.resolve({WidgetState.focused}), focusColor);
+    expect(iconButtonOverlay?.resolve({WidgetState.focused}), overlayColor);
     expect(
       iconButtonOverlay?.resolve({WidgetState.hovered}),
       Colors.transparent,
@@ -204,6 +203,135 @@ void main() {
     expect(find.byType(Scrollbar), findsNWidgets(2));
   });
 
+  testWidgets('Material controls show keyboard focus at every accent hue', (
+    tester,
+  ) async {
+    AppFlavorConfig.instance.setAppFlavor(.dev);
+    final hueNotifier = _TestAccentHueNotifier();
+    final buttonKey = GlobalKey();
+    final tileKey = GlobalKey();
+    final container = ProviderContainer(
+      overrides: [
+        themeProvider.overrideWith(_TestThemeNotifier.new),
+        accentHueProvider.overrideWith(() => hueNotifier),
+        routerProvider.overrideWith(
+          (_) => GoRouter(
+            routes: [
+              GoRoute(
+                path: '/',
+                builder: (_, _) => Scaffold(
+                  body: Column(
+                    children: [
+                      for (final key in [buttonKey, null])
+                        FilledButton(
+                          key: key,
+                          onPressed: () => fail('must not press'),
+                          child: const Text('Action'),
+                        ),
+                      ListTile(
+                        key: tileKey,
+                        title: const Text('Row'),
+                        onTap: () => fail('must not tap'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    final _ = await tester.runAsync(
+      () => tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: EasyLocalization(
+            child: const app.MyApp(),
+            supportedLocales: const [Locale('en')],
+            path: 'assets/i18n',
+            fallbackLocale: const Locale('en'),
+            startLocale: const Locale('en'),
+            useOnlyLangCode: true,
+          ),
+        ),
+      ),
+    );
+    final _ = await tester.pumpAndSettle();
+
+    BorderSide buttonSide() {
+      final material = tester.widget<Material>(
+        find.descendant(
+          of: find.byKey(buttonKey),
+          matching: find.byType(Material),
+        ),
+      );
+
+      return (material.shape as OutlinedBorder?)?.side ?? .none;
+    }
+
+    final buttonSize = tester.getSize(find.byKey(buttonKey));
+    expect(buttonSide(), BorderSide.none);
+    final _ = await tester.sendKeyEvent(.tab);
+    final _ = await tester.pumpAndSettle();
+    final primary = Theme.of(tester.element(find.byKey(buttonKey)))
+        .colorScheme
+        .primary;
+    expect(buttonSide().color, primary);
+    expect(buttonSide().width, 2);
+    expect(tester.getSize(find.byKey(buttonKey)), buttonSize);
+
+    for (var hue = 0.0; hue <= 360; hue += 5) {
+      hueNotifier.setValue(hue);
+      await tester.pump();
+      final materialApp = tester.widget<MaterialApp>(
+        find.byWidgetPredicate((widget) => widget is MaterialApp),
+      );
+      for (final theme in [materialApp.theme, materialApp.darkTheme]) {
+        if (theme == null) fail('Expected light and dark Material themes.');
+        final colors = theme.colorScheme;
+        final reason = '${theme.brightness.name}, h=$hue';
+        for (final base in [theme.scaffoldBackgroundColor, colors.surface]) {
+          expect(
+            _contrast(theme.focusColor, base),
+            greaterThanOrEqualTo(3),
+            reason: reason,
+          );
+          expect(
+            _contrast(colors.primary, base),
+            greaterThanOrEqualTo(3),
+            reason: reason,
+          );
+        }
+        expect(
+          _contrast(colors.onSurface, theme.focusColor),
+          greaterThanOrEqualTo(4.5),
+          reason: reason,
+        );
+      }
+    }
+    final _ = await tester.pumpAndSettle();
+
+    final _ = await tester.sendKeyEvent(.tab);
+    final _ = await tester.sendKeyEvent(.tab);
+    final _ = await tester.pumpAndSettle();
+    final tile = tester.getRect(find.byKey(tileKey));
+    final focusColor = Theme.of(tester.element(find.byKey(tileKey))).focusColor;
+    final ink = Material.of(tester.element(find.text('Row'))) as RenderObject;
+    expect(
+      ink,
+      paints
+        ..clipPath(
+          pathMatcher: isPathThat(
+            includes: [tile.topLeft + const Offset(1, 1)],
+            excludes: [tile.center],
+          ),
+        )
+        ..rect(color: focusColor),
+    );
+  });
+
   testWidgets('legacy app bar receives localized back navigation', (
     tester,
   ) async {
@@ -262,4 +390,13 @@ class _TestThemeNotifier extends ThemeNotifier {
 class _TestAccentHueNotifier extends AccentHueNotifier {
   @override
   Future<double> build() async => AccentHue.defaultValue;
+
+  void setValue(double hue) => state = .data(hue);
+}
+
+double _contrast(Color first, Color second) {
+  final a = first.computeLuminance();
+  final b = second.computeLuminance();
+
+  return ((a > b ? a : b) + 0.05) / ((a > b ? b : a) + 0.05);
 }

@@ -307,7 +307,12 @@ class const _DropdownSelectorShell<T>({
             child: AuraFieldWrapper(
               child: Padding(
                 padding: EdgeInsets.symmetric(
-                  vertical: context.auraTheme.fromSpacing(.sm),
+                  vertical: context.auraTheme.interactionSizes.verticalPadding(
+                    context.auraTheme.fromSpacing(.sm),
+                    context.auraTheme.typography.fontSizeBase *
+                        context.auraTheme.typography.lineHeightBase,
+                    border: 1,
+                  ),
                   horizontal: context.auraTheme.fromSpacing(.md),
                 ),
                 child: Row(

@@ -145,16 +145,45 @@ class const _AuraButtonPaddedContent({
   required final bool disabled,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => AuraPadding(
+  Widget build(BuildContext context) => Padding(
+    padding: _densePadding(context, button, typography),
     child: _AuraButtonContent(
       button: button,
       colors: colors,
       typography: typography,
       disabled: disabled,
     ),
-    padding: _buttonPadding(button.variant, button.size),
   );
 }
+
+// Tighten only as far as needed for one line to fit the theme density.
+EdgeInsets _densePadding(
+  BuildContext context,
+  AuraButton button,
+  AuraTypographyScale typography,
+) {
+  final padding = _sizePadding(context, button);
+  final vertical = _fittedPadding(context, button, typography, padding.top);
+
+  return padding.copyWith(top: vertical, bottom: vertical);
+}
+
+EdgeInsets _sizePadding(BuildContext context, AuraButton button) =>
+    _buttonPadding(
+      button.variant,
+      button.size,
+    ).toEdgeInsets(context).resolve(Directionality.of(context));
+
+double _fittedPadding(
+  BuildContext context,
+  AuraButton button,
+  AuraTypographyScale typography,
+  double maxPadding,
+) => context.auraTheme.interactionSizes.verticalPadding(
+  maxPadding,
+  _buttonFontSize(button.size, typography) * typography.lineHeightBase,
+  border: button.variant == AuraButtonVariant.outlined ? 1 : 0,
+);
 
 class const _AuraButtonContent({
   required final AuraButton button,

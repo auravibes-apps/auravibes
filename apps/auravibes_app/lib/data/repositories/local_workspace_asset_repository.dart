@@ -28,8 +28,8 @@ class const LocalWorkspaceAssetRepository(
   Future<WorkspaceAsset> asset(String id) async {
     await LocalWorkspaceAssetRetention(database, workspaceId).authorize();
     final row = await _AssetRows(database, workspaceId).active(id);
-    if (row == null ||
-        !await LocalWorkspaceAssetAccess(database, workspaceId).allows(id)) {
+    if (row == null) throw const WorkspaceAssetException(.unavailable);
+    if (!await LocalWorkspaceAssetAccess(database, workspaceId).allows(id)) {
       throw const WorkspaceAssetException(.denied);
     }
 

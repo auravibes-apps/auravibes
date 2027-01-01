@@ -222,11 +222,12 @@ class const _ToolsManagementHeaderRow({
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const AuraText(
-          child: TextLocale(LocaleKeys.tools_screen_manage_title),
-          style: .heading6,
+        const Expanded(
+          child: AuraText(
+            child: TextLocale(LocaleKeys.tools_screen_manage_title),
+            style: .heading6,
+          ),
         ),
-        const Spacer(),
         _ExpandAllGroupsButton(controller: controller),
         _CollapseAllGroupsButton(controller: controller),
         const _CloseToolsManagementButton(),

@@ -11,5 +11,5 @@ command = "npx"
 args = ["-y", "@devqxi/pubdev-mcp-server@1.0.1"]
 
 [mcp_servers.serverpod]
-command = "serverpod"
-args = ["-q", "mcp-server", "--server-dir", "apps/auravibes_server"]
+command = "fvm"
+args = ["dart", "pub", "global", "run", "serverpod_cli:serverpod_cli", "-q", "mcp-server", "--server-dir", "apps/auravibes_server"]

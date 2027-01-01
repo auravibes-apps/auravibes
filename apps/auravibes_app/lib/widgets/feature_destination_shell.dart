@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:auravibes_app/widgets/feature_destination_master.dart';
+import 'package:auravibes_app/widgets/feature_destination_master_pane_frame.dart';
 import 'package:auravibes_app/widgets/feature_destination_shell_scope.dart';
 import 'package:auravibes_app/widgets/feature_destinations.dart';
 import 'package:auravibes_ui/ui.dart';
@@ -219,8 +220,7 @@ class const _FeatureDestinationShellMasterPane({
   required final String selectedLocation,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: FeatureDestinationShellLayout.masterPaneWidth,
+  Widget build(BuildContext context) => FeatureDestinationMasterPaneFrame(
     child: SafeArea(
       left: Directionality.of(context) == .ltr,
       top: false,

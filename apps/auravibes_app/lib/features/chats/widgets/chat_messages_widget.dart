@@ -62,6 +62,7 @@ import 'package:auravibes_app/utils/relative_time_formatter.dart';
 import 'package:auravibes_app/utils/string_extensions.dart';
 import 'package:auravibes_app/utils/tool_metadata_decoder.dart';
 import 'package:auravibes_app/utils/tool_name_formatter.dart';
+import 'package:auravibes_app/widgets/content_width.dart';
 import 'package:auravibes_app/widgets/text_locale.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:auravibes_ui/ui.dart';
@@ -517,48 +518,54 @@ class const ChatMessagesWidget({
 
     return Stack(
       children: [
-        ListView.separated(
-          key: PageStorageKey<String>(
-            'chat_messages_${workspaceId}_$parentConversationId',
-          ),
-          reverse: true,
-          controller: controller,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          itemBuilder: (context, index) {
-            final item = _buildChatTimelineItem(
-              context: context,
-              index: index,
-              data: data,
-              focusedMessageId: focusedMessageId,
-              showThinking: showThinking,
-              isCompacting: isCompacting,
-              thinkingCount: thinkingCount,
-              compactionCount: compactionCount,
-              disclosureController: controller,
-              onDisclosureChanged: updateDisclosure,
-              parentConversationId: parentConversationId,
-              childConversations: childConversations,
-              workspaceId: workspaceId,
-              isCloudWorkspace: isCloudWorkspace,
-              backgroundToolCallIds: backgroundToolCallIds,
-              a2uiRuntime: isTopLevelConversation ? a2uiRuntime : null,
-              replayPayloadsByMessageId: submittedA2uiReplayPayloads,
-              conversation: conversation,
-              searchTargetMessageId: targetMessageId,
-              retryableMessageId: retryableMessageId,
-              onRetryMessage: onRetryMessage,
-              onOpenToolResult: onOpenToolResult,
-            );
+        LayoutBuilder(
+          builder: (context, constraints) => ListView.separated(
+            key: PageStorageKey<String>(
+              'chat_messages_${workspaceId}_$parentConversationId',
+            ),
+            reverse: true,
+            controller: controller,
+            padding: EdgeInsets.symmetric(
+              horizontal:
+                  16 + ContentWidth.sideInset(context, constraints.maxWidth),
+            ),
+            itemBuilder: (context, index) {
+              final item = _buildChatTimelineItem(
+                context: context,
+                index: index,
+                data: data,
+                focusedMessageId: focusedMessageId,
+                showThinking: showThinking,
+                isCompacting: isCompacting,
+                thinkingCount: thinkingCount,
+                compactionCount: compactionCount,
+                disclosureController: controller,
+                onDisclosureChanged: updateDisclosure,
+                parentConversationId: parentConversationId,
+                childConversations: childConversations,
+                workspaceId: workspaceId,
+                isCloudWorkspace: isCloudWorkspace,
+                backgroundToolCallIds: backgroundToolCallIds,
+                a2uiRuntime: isTopLevelConversation ? a2uiRuntime : null,
+                replayPayloadsByMessageId: submittedA2uiReplayPayloads,
+                conversation: conversation,
+                searchTargetMessageId: targetMessageId,
+                retryableMessageId: retryableMessageId,
+                onRetryMessage: onRetryMessage,
+                onOpenToolResult: onOpenToolResult,
+              );
 
-            return focusedListIndex < 0
-                ? item
-                : KeyedSubtree(key: itemKeys[index], child: item);
-          },
-          separatorBuilder: (context, index) => const AuraSizedBox(height: .sm),
-          itemCount: itemCount,
-          addAutomaticKeepAlives: false,
-          scrollCacheExtent: const ScrollCacheExtent.pixels(500),
-          keyboardDismissBehavior: .manual,
+              return focusedListIndex < 0
+                  ? item
+                  : KeyedSubtree(key: itemKeys[index], child: item);
+            },
+            separatorBuilder: (context, index) =>
+                const AuraSizedBox(height: .sm),
+            itemCount: itemCount,
+            addAutomaticKeepAlives: false,
+            scrollCacheExtent: const ScrollCacheExtent.pixels(500),
+            keyboardDismissBehavior: .manual,
+          ),
         ),
         if (showConversationStarters)
           Positioned.fill(
@@ -1706,13 +1713,12 @@ class const _MessageForkAction({
   required final String conversationId,
 }) extends ConsumerWidget {
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Tooltip(
-    message: LocaleKeys.chats_screens_chat_conversation_fork.tr(),
-    child: IconButton(
-      icon: const Icon(Icons.call_split_outlined),
-      onPressed: () => unawaited(
-        _forkMessage(context, ref, message, workspaceId, conversationId),
-      ),
+  Widget build(BuildContext context, WidgetRef ref) => AuraIconButton(
+    icon: Icons.call_split_outlined,
+    size: .small,
+    tooltip: LocaleKeys.chats_screens_chat_conversation_fork.tr(),
+    onPressed: () => unawaited(
+      _forkMessage(context, ref, message, workspaceId, conversationId),
     ),
   );
 }
@@ -1811,18 +1817,14 @@ class const _ForkBoundaryDivider({
     );
     return source == null
         ? row
-        : InkWell(
-            onTap: () => ConversationRoute(
+        : AuraPressable(
+            child: Center(child: row),
+            color: context.auraColors.primary,
+            onPressed: () => ConversationRoute(
               workspaceId: source.workspaceId,
               chatId: source.id,
             ).go(context),
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: context.auraTheme.interactionSizes.minimumTargetSize,
-                minHeight: context.auraTheme.interactionSizes.minimumTargetSize,
-              ),
-              child: Center(child: row),
-            ),
+            interaction: .localNavigation,
           );
   }
 }
@@ -1842,6 +1844,7 @@ class _MessageCopyActionState extends State<_MessageCopyAction> {
   @override
   Widget build(BuildContext context) => AuraIconButton(
     icon: _copied ? Icons.check : Icons.copy_outlined,
+    size: .small,
     onPressed: () => unawaited(_copy()),
     tooltip:
         (_copied

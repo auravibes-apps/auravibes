@@ -19,7 +19,6 @@ class const FeatureDestinationShellScope({
 
 abstract final class FeatureDestinationShellLayout {
   static const masterDetailBreakpoint = 720.0;
-  static const masterPaneWidth = 220.0;
 }
 
 class const FeatureDestinationStackPush({

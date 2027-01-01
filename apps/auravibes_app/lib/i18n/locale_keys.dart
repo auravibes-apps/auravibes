@@ -252,6 +252,24 @@ abstract class LocaleKeys {
       'models_screens.add_provider.save_changes';
   static const models_screens_add_provider_connect_browser =
       'models_screens.add_provider.connect_browser';
+  static const models_screens_add_provider_openrouter_connect =
+      'models_screens.add_provider.openrouter_connect';
+  static const models_screens_add_provider_openrouter_code =
+      'models_screens.add_provider.openrouter_code';
+  static const models_screens_add_provider_openrouter_failed =
+      'models_screens.add_provider.openrouter_failed';
+  static const models_screens_add_provider_openrouter_local =
+      'models_screens.add_provider.openrouter_local';
+  static const models_screens_add_provider_openrouter_method_label =
+      'models_screens.add_provider.openrouter_method_label';
+  static const models_screens_add_provider_openrouter_method_api_key =
+      'models_screens.add_provider.openrouter_method_api_key';
+  static const models_screens_add_provider_openrouter_method_oauth =
+      'models_screens.add_provider.openrouter_method_oauth';
+  static const models_screens_add_provider_openrouter_auth_methods =
+      'models_screens.add_provider.openrouter_auth_methods';
+  static const models_screens_add_provider_openrouter_ready =
+      'models_screens.add_provider.openrouter_ready';
   static const models_screens_add_provider_use_device_code =
       'models_screens.add_provider.use_device_code';
   static const models_screens_add_provider_oauth_waiting =
@@ -959,6 +977,8 @@ abstract class LocaleKeys {
       'chats_screens.chat_conversation.attachment_audio_model_unsupported';
   static const chats_screens_chat_conversation_attachment_audio_local_unavailable =
       'chats_screens.chat_conversation.attachment_audio_local_unavailable';
+  static const chats_screens_chat_conversation_attachment_model_required =
+      'chats_screens.chat_conversation.attachment_model_required';
   static const chats_screens_chat_conversation_a2ui_image_loading =
       'chats_screens.chat_conversation.a2ui_image_loading';
   static const chats_screens_chat_conversation_a2ui_image_error =

@@ -19,6 +19,7 @@
 
 # Local environment
 .env
+apps/auravibes_app/macos/Runner/Configs/Local.xcconfig
 
 # VS Code launch and task configuration is intentionally trackable.
 #.vscode/

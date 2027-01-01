@@ -197,18 +197,39 @@ class _AuraInputState extends State<AuraInput> {
     final header = widget.header;
     final footer = widget.footer;
     final identifier = widget.identifier;
+    final padding = _getPadding();
+    final typography = context.auraTheme.typography;
+    final sizes = context.auraTheme.interactionSizes;
+    // A single line fits the theme density. Taller fields keep their padding.
+    // On touch the field alone is the tap target, so the border is extra.
+    final vertical = (widget.minLines ?? 1) > 1
+        ? padding.top
+        : sizes.verticalPadding(
+            // Touch must reach the target size even past the usual padding.
+            sizes.isCompact ? padding.top : sizes.minimumTargetSize,
+            _getTextStyle(auraColors, typography: typography).fontSize! *
+                typography.lineHeightBase,
+            border: sizes.isCompact ? 1 : 0,
+          );
     final textField = TextFormField(
       controller: widget.controller,
       initialValue: widget.initialValue,
       focusNode: _requiredFocusNode,
       decoration: InputDecoration(
-        hint: widget.placeholder,
-        hintStyle: _getHintStyle(
-          auraColors,
-          typography: context.auraTheme.typography,
-        ),
-        isDense: false,
-        contentPadding: EdgeInsets.zero,
+        // InputDecoration ignores hintStyle when hint is a widget.
+        hint: switch (widget.placeholder) {
+          final placeholder? => DefaultTextStyle.merge(
+            style: .new(
+              color: auraColors.onSurfaceVariant.withValues(alpha: 0.75),
+            ),
+            child: placeholder,
+          ),
+          null => null,
+        },
+        isDense: true,
+        // Inside the decorator, so taps on the padding reach the field.
+        contentPadding: .symmetric(vertical: vertical),
+        visualDensity: VisualDensity.standard,
         border: InputBorder.none,
       ),
       keyboardType: widget.keyboardType,
@@ -240,8 +261,14 @@ class _AuraInputState extends State<AuraInput> {
 
     return AuraFieldWrapper(
       child: Padding(
-        padding: _getPadding(),
+        // The field pads itself; only the slots need the outer padding.
+        padding: padding.copyWith(
+          top: header == null ? 0 : vertical,
+          bottom: footer == null ? 0 : vertical,
+        ),
         child: Column(
+          mainAxisAlignment: .center,
+          mainAxisSize: .min,
           children: [
             ?header,
             Row(
@@ -315,25 +342,6 @@ class _AuraInputState extends State<AuraInput> {
 
     return TextStyle(
       color: widget.enabled ? colors.onSurface : colors.onSurfaceVariant,
-      fontSize: fontSize,
-      fontWeight: typography.fontWeightRegular,
-      height: typography.lineHeightBase,
-      fontFamily: typography.bodyFontFamily,
-    );
-  }
-
-  TextStyle _getHintStyle(
-    AuraColorScheme colors, {
-    required AuraTypographyScale typography,
-  }) {
-    final fontSize = switch (widget.size) {
-      AuraInputSize.small => typography.fontSizeSm,
-      AuraInputSize.medium => typography.fontSizeBase,
-      AuraInputSize.large => typography.fontSizeLg,
-    };
-
-    return TextStyle(
-      color: colors.onSurfaceVariant.withValues(alpha: 0.7),
       fontSize: fontSize,
       fontWeight: typography.fontWeightRegular,
       height: typography.lineHeightBase,

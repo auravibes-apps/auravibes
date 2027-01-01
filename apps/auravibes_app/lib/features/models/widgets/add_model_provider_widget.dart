@@ -15,12 +15,14 @@ import 'package:auravibes_app/features/models/providers/api_model_repository_pro
 import 'package:auravibes_app/features/models/widgets/enhanced_model_input.dart';
 import 'package:auravibes_app/features/models/widgets/model_choice_explanation.dart';
 import 'package:auravibes_app/features/models/widgets/model_logo.dart';
+import 'package:auravibes_app/features/models/widgets/openrouter_authorization_field.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_capabilities.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_ref.dart';
 import 'package:auravibes_app/features/workspaces/providers/workspace_session_provider.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/router/draft_exit_guard.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
+import 'package:auravibes_app/services/openrouter_authorization.dart';
 import 'package:auravibes_app/utils/open_system_browser.dart';
 import 'package:auravibes_app/widgets/setup_page_frame.dart';
 import 'package:auravibes_app/widgets/text_locale.dart';
@@ -868,12 +870,14 @@ class const _AddModelProviderSelection({
   required final String? modelId,
   required final bool isCodex,
   required final bool isOAuth,
+  required final bool useOpenRouterOAuth,
 });
 
 typedef _SelectedModelProviderState = ({
   bool hasModel,
   ModelProviderAuthMode authMode,
   String? modelId,
+  bool useOpenRouterOAuth,
 });
 
 typedef _AddModelProviderControls = ({
@@ -909,6 +913,7 @@ _AddModelProviderSelection _addModelProviderSelection(
   modelId: selected.modelId,
   isCodex: ModelProviderOAuthProfiles.isCodexProvider(selected.modelId),
   isOAuth: selected.authMode == ModelProviderAuthMode.oauth2,
+  useOpenRouterOAuth: selected.useOpenRouterOAuth,
 );
 
 _SelectedModelProviderState _watchSelectedModelProvider(
@@ -920,6 +925,7 @@ _SelectedModelProviderState _watchSelectedModelProvider(
       hasModel: value.modelId != null,
       authMode: value.authMode,
       modelId: value.modelId,
+      useOpenRouterOAuth: value.useOpenRouterOAuth,
     ),
   ),
 );
@@ -1216,14 +1222,156 @@ class const _ModelProviderCredentialFieldsView({
 class const _ModelProviderSecretFieldsVisibility({
   required final _AddModelProviderFormValues values,
   required final VoidCallback onSubmit,
+}) extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final request = values.request;
+    if (!OpenRouterAuthorization.isOpenRouter(
+      request.runtime.selection.modelId,
+    )) {
+      return _GenericModelProviderSecretFields(
+        request: request,
+        onSubmit: onSubmit,
+      );
+    }
+
+    return _OpenRouterSecretFields(
+      workspaceId: request.workspaceId,
+      capabilities: request.capabilities,
+      onSubmit: onSubmit,
+    );
+  }
+}
+
+class const _GenericModelProviderSecretFields({
+  required final _AddModelProviderFormRequest request,
+  required final VoidCallback onSubmit,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext _) => values.request.runtime.selection.isOAuth
-      ? const SizedBox.shrink()
-      : _ModelProviderSecretFields(
-          workspaceId: values.request.workspaceId,
+  Widget build(BuildContext _) {
+    if (request.runtime.selection.isOAuth) return const SizedBox.shrink();
+
+    return _ModelProviderSecretFields(
+      workspaceId: request.workspaceId,
+      onSubmit: onSubmit,
+    );
+  }
+}
+
+class const _OpenRouterSecretFields({
+  required final String workspaceId,
+  required final WorkspaceCapabilities capabilities,
+  required final VoidCallback onSubmit,
+}) extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final supportsOAuth =
+        OpenRouterAuthorization.supportsOAuth('openrouter') &&
+        capabilities == WorkspaceCapabilities.local;
+    if (!supportsOAuth) {
+      return _OpenRouterManualSecretFields(
+        workspaceId: workspaceId,
+        onSubmit: onSubmit,
+      );
+    }
+
+    return _OpenRouterMethodFields(
+      workspaceId: workspaceId,
+      onSubmit: onSubmit,
+    );
+  }
+}
+
+class const _OpenRouterManualSecretFields({
+  required final String workspaceId,
+  required final VoidCallback onSubmit,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext _) => Column(
+    crossAxisAlignment: .start,
+    children: [
+      _ModelProviderSecretFields(workspaceId: workspaceId, onSubmit: onSubmit),
+      const AuraSizedBox(height: .md),
+      const TextLocale(LocaleKeys.models_screens_add_provider_openrouter_local),
+    ],
+  );
+}
+
+class const _OpenRouterMethodFields({
+  required final String workspaceId,
+  required final VoidCallback onSubmit,
+}) extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final provider = addModelProviderStateProvider(workspaceId);
+    final useOAuth = ref.watch(
+      provider.select((value) => value.useOpenRouterOAuth),
+    );
+
+    return _OpenRouterMethodBody(
+      useOAuth: useOAuth,
+      onChanged: (enabled) =>
+          ref.read(provider.notifier).setOpenRouterOAuth(enabled),
+      workspaceId: workspaceId,
+      onSubmit: onSubmit,
+    );
+  }
+}
+
+class const _OpenRouterMethodBody({
+  required final bool useOAuth,
+  required final ValueChanged<bool> onChanged,
+  required final String workspaceId,
+  required final VoidCallback onSubmit,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext _) => Column(
+    crossAxisAlignment: .start,
+    children: [
+      _OpenRouterAuthMethodPicker(useOAuth: useOAuth, onChanged: onChanged),
+      const AuraSizedBox(height: .xl),
+      if (useOAuth)
+        OpenRouterAuthorizationField(workspaceId: workspaceId)
+      else
+        _ModelProviderSecretFields(
+          workspaceId: workspaceId,
           onSubmit: onSubmit,
-        );
+        ),
+    ],
+  );
+}
+
+class const _OpenRouterAuthMethodPicker({
+  required final bool useOAuth,
+  required final ValueChanged<bool> onChanged,
+}) extends StatelessWidget {
+  static const List<AuraChoiceOption<bool>> _options = [
+    AuraChoiceOption(
+      value: false,
+      label: TextLocale(
+        LocaleKeys.models_screens_add_provider_openrouter_method_api_key,
+      ),
+    ),
+    AuraChoiceOption(
+      value: true,
+      label: TextLocale(
+        LocaleKeys.models_screens_add_provider_openrouter_method_oauth,
+      ),
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) => AuraChoicePicker<bool>(
+    options: _options,
+    value: [useOAuth],
+    onChanged: (values) {
+      if (values case [final enabled]) onChanged(enabled);
+    },
+    presentation: .chips,
+    label: const TextLocale(
+      LocaleKeys.models_screens_add_provider_openrouter_method_label,
+    ),
+  );
 }
 
 class const _ModelProviderNameField({required final String workspaceId})
@@ -1710,8 +1858,21 @@ class const _CreateButtonActions({
   ({bool isSubmitting, bool disabled}) get _oauthState =>
       (isSubmitting: isSubmitting, disabled: disabled);
 
+  bool get _hideForOpenRouter {
+    final selection = values.request.runtime.selection;
+
+    return OpenRouterAuthorization.isOpenRouter(selection.modelId) &&
+        selection.useOpenRouterOAuth &&
+        disabled &&
+        !isSubmitting &&
+        !isTesting;
+  }
+
   @override
   Widget build(BuildContext _) {
+    if (_hideForOpenRouter) {
+      return const SizedBox.shrink();
+    }
     if (!values.request.runtime.selection.isOAuth) {
       return _ApiKeyCreateActions(
         callbacks: callbacks,
@@ -2355,12 +2516,13 @@ class const _ModelProviderSelectionContent({
   required final bool showHeading,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => state.models == null
+  Widget build(BuildContext context) => state.hasLoadFailed
       ? _ReloadModelProvidersButton(
           onPressed: () => _reloadModelProviders(ref, workspaceId),
         )
       : _SelectModelProviderView(
           searchQuery: state.searchQuery,
+          isLoading: state.models == null,
           filteredModels: state.filteredModels,
           onSearchChanged: state.onSearchChanged,
           onModelSelected: state.onModelSelected,
@@ -2370,6 +2532,7 @@ class const _ModelProviderSelectionContent({
 
 class const _ModelProviderSelectionState({
   required final List<ApiModelProviderEntity>? models,
+  required final bool hasLoadFailed,
   required final String searchQuery,
   required final List<ApiModelProviderEntity> filteredModels,
   required final ValueChanged<String> onSearchChanged,
@@ -2386,6 +2549,7 @@ _ModelProviderSelectionState _useModelProviderSelection(
 
   return _buildModelProviderSelectionState(
     models,
+    _watchModelProvidersFailed(ref, workspaceId),
     searchQuery,
     addModelProvider,
   );
@@ -2393,6 +2557,7 @@ _ModelProviderSelectionState _useModelProviderSelection(
 
 _ModelProviderSelectionState _buildModelProviderSelectionState(
   List<ApiModelProviderEntity>? models,
+  bool hasLoadFailed,
   ValueNotifier<String> searchQuery,
   AddModelProviderState addModelProvider,
 ) {
@@ -2400,6 +2565,7 @@ _ModelProviderSelectionState _buildModelProviderSelectionState(
 
   return _ModelProviderSelectionState(
     models: models,
+    hasLoadFailed: hasLoadFailed,
     searchQuery: searchQuery.value,
     filteredModels: filteredModels,
     onSearchChanged: (value) => searchQuery.value = value,
@@ -2419,6 +2585,11 @@ List<ApiModelProviderEntity>? _watchModelProviders(
   WidgetRef ref,
   String workspaceId,
 ) => ref.watch(apiModelProvidersProvider(workspaceId: workspaceId)).value;
+
+bool _watchModelProvidersFailed(WidgetRef ref, String workspaceId) => ref.watch(
+  apiModelProvidersProvider(workspaceId: workspaceId)
+      .select((providers) => providers.hasError && !providers.hasValue),
+);
 
 AddModelProviderState _watchAddModelProviderNotifier(
   WidgetRef ref,
@@ -2454,6 +2625,7 @@ List<ApiModelProviderEntity> _filterModelProviders(
 
 class const _SelectModelProviderView({
   required final String searchQuery,
+  required final bool isLoading,
   required final List<ApiModelProviderEntity> filteredModels,
   required final ValueChanged<String> onSearchChanged,
   required final ValueChanged<String> onModelSelected,
@@ -2468,10 +2640,12 @@ class const _SelectModelProviderView({
         showHeading: showHeading,
       ),
       Expanded(
-        child: _ModelProviderResults(
-          models: filteredModels,
-          onModelSelected: onModelSelected,
-        ),
+        child: isLoading
+            ? const Center(child: AuraSpinner())
+            : _ModelProviderResults(
+                models: filteredModels,
+                onModelSelected: onModelSelected,
+              ),
       ),
     ],
   );
@@ -2585,10 +2759,15 @@ class const _ModelProviderListItem({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext _) {
+    final isOpenRouter = OpenRouterAuthorization.isOpenRouter(model.id);
     final authMode = ModelProviderAuthMode.forProviderId(model.id);
 
     return AuraCard(
-      child: _ModelProviderListItemContent(model: model, authMode: authMode),
+      child: _ModelProviderListItemContent(
+        model: model,
+        authMode: authMode,
+        isOpenRouter: isOpenRouter,
+      ),
       onTap: () => onSelected(model.id),
     );
   }
@@ -2597,6 +2776,7 @@ class const _ModelProviderListItem({
 class const _ModelProviderListItemContent({
   required final ApiModelProviderEntity model,
   required final ModelProviderAuthMode authMode,
+  required final bool isOpenRouter,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext _) => Row(
@@ -2609,18 +2789,21 @@ class const _ModelProviderListItemContent({
         ),
       ),
       const AuraSizedBox(width: .md),
-      _ModelProviderAuthBadge(authMode: authMode),
+      _ModelProviderAuthBadge(authMode: authMode, isOpenRouter: isOpenRouter),
     ],
   );
 }
 
 class const _ModelProviderAuthBadge({
   required final ModelProviderAuthMode authMode,
+  required final bool isOpenRouter,
 }) extends StatelessWidget {
-  String get _labelKey => switch (authMode) {
-    .apiKey => LocaleKeys.service_connections_create_api_key_label,
-    .oauth2 => LocaleKeys.mcp_modal_auth_oauth,
-  };
+  String get _labelKey => isOpenRouter
+      ? LocaleKeys.models_screens_add_provider_openrouter_auth_methods
+      : switch (authMode) {
+          .apiKey => LocaleKeys.service_connections_create_api_key_label,
+          .oauth2 => LocaleKeys.mcp_modal_auth_oauth,
+        };
 
   @override
   Widget build(BuildContext _) =>

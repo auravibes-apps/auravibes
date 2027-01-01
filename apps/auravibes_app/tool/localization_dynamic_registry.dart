@@ -790,6 +790,22 @@ const localizationDynamicKeyRegistry = <LocalizationDynamicRegistry>[
     },
   ),
   LocalizationDynamicRegistry(
+    family: 'workspace-actions',
+    sites: [
+      DynamicTranslationSite(
+        file: 'features/workspaces/widgets/workspace_selector.dart',
+        method: 'TextLocale',
+        keyExpression: 'entry.labelKey',
+      ),
+    ],
+    keys: {
+      'workspace_management.title',
+      'navigation.create_workspace',
+      'navigation.connect_cloud',
+      'navigation.workspace_settings',
+    },
+  ),
+  LocalizationDynamicRegistry(
     family: 'workspace-history-approval',
     sites: [
       DynamicTranslationSite(
@@ -1754,7 +1770,9 @@ const localizationDynamicKeyRegistry = <LocalizationDynamicRegistry>[
       DynamicTranslationSite(
         file: 'features/chats/screens/message_bookmarks_screen.dart',
         method: 'tr',
-        keyExpression: 'CloudAppErrors.localizationKey(error)',
+        keyExpression:
+            'CloudAppErrors.localizationKey( error, '
+            'fallback: LocaleKeys.cloud_errors_unavailable, )',
       ),
       DynamicTranslationSite(
         file: 'features/chats/screens/message_bookmarks_screen.dart',
@@ -1776,7 +1794,7 @@ const localizationDynamicKeyRegistry = <LocalizationDynamicRegistry>[
       DynamicTranslationSite(
         file: 'features/workspaces/widgets/workspace_item_failure.dart',
         method: 'TextLocale',
-        keyExpression: '_fallbackKey(error, fallbackKey)',
+        keyExpression: '_errorKey(error, fallbackKey)',
       ),
     ],
     keys: {

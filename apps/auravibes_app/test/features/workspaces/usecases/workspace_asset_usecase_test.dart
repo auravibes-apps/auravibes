@@ -188,7 +188,13 @@ void main() {
     );
     final _ = await expectLater(
       other.preview(asset.id),
-      throwsA(isA<WorkspaceAssetException>()),
+      throwsA(
+        isA<WorkspaceAssetException>().having(
+          (error) => error.failure,
+          'an asset this workspace does not have is missing, not denied',
+          WorkspaceAssetFailure.unavailable,
+        ),
+      ),
     );
     await store.writeAsset(asset.id, .fromList('wrong'.codeUnits));
     final _ = await expectLater(

@@ -189,11 +189,7 @@ class const _AuraTileSurface({required final _AuraTileAppearance appearance})
     final tile = AnimatedContainer(
       padding: _tilePadding(appearance),
       decoration: _tileDecoration(appearance),
-      child: _AuraTileContent(
-        appearance: appearance,
-        loadingColor: _tileTextColor(appearance),
-        textStyle: _tileTextStyle(appearance),
-      ),
+      child: _AuraTileContent(appearance: appearance),
       duration: appearance.theme.animation.normal,
     );
     if (appearance.tile.onTap == null) return tile;
@@ -203,15 +199,12 @@ class const _AuraTileSurface({required final _AuraTileAppearance appearance})
 }
 
 class _AuraTileContent extends StatelessWidget {
-  new({
-    required _AuraTileAppearance appearance,
-    required Color loadingColor,
-    required TextStyle textStyle,
-  }) : _child = _AuraTileContentBuilder.build(
-         appearance: appearance,
-         loadingColor: loadingColor,
-         textStyle: textStyle,
-       );
+  new({required _AuraTileAppearance appearance})
+    : _child = _AuraTileContentBuilder.build(
+        appearance: appearance,
+        loadingColor: _tileTextColor(appearance),
+        textStyle: _tileTextStyle(appearance),
+      );
 
   final Widget _child;
 
@@ -497,11 +490,17 @@ double _tileFontSize(_AuraTileAppearance appearance) {
   };
 }
 
-FontWeight _tileFontWeight(_AuraTileAppearance appearance) =>
-    switch (appearance.tile.size) {
-      .small || .medium => appearance.theme.typography.fontWeightMedium,
-      .large => appearance.theme.typography.fontWeightSemibold,
-    };
+FontWeight _tileFontWeight(_AuraTileAppearance appearance) {
+  final typography = appearance.theme.typography;
+  if (appearance.tile.variant == .selected) {
+    return typography.fontWeightSemibold;
+  }
+
+  return switch (appearance.tile.size) {
+    .small || .medium => typography.fontWeightMedium,
+    .large => typography.fontWeightSemibold,
+  };
+}
 
 Color _tileTextColor(_AuraTileAppearance appearance) {
   final tile = appearance.tile;
@@ -522,17 +521,32 @@ Color _tileVariantTextColor(AuraTileVariant variant, AuraColorScheme colors) =>
     };
 
 EdgeInsets _tilePadding(_AuraTileAppearance appearance) {
-  final spacing = appearance.theme.spacing;
+  final theme = appearance.theme;
 
-  return _tilePaddingForSize(appearance.tile.size, spacing);
+  return _tilePaddingForSize(
+    appearance.tile.size,
+    theme.spacing,
+    isCompact: theme.interactionSizes.isCompact,
+  );
 }
 
-EdgeInsets _tilePaddingForSize(AuraTileSize size, AuraSpacingScale spacing) =>
-    _tilePaddingValues(switch (size) {
-      .small => (vertical: spacing.sm, horizontal: spacing.md),
-      .medium => (vertical: spacing.md, horizontal: spacing.lg),
-      .large => (vertical: spacing.lg, horizontal: spacing.xl),
-    });
+const _mediumTileVerticalPadding = 10.0;
+
+EdgeInsets _tilePaddingForSize(
+  AuraTileSize size,
+  AuraSpacingScale spacing, {
+  required bool isCompact,
+}) => _tilePaddingValues(switch (size) {
+  .small => (
+    vertical: isCompact ? spacing.xs : spacing.sm,
+    horizontal: spacing.md,
+  ),
+  .medium => (
+    vertical: isCompact ? spacing.xs : _mediumTileVerticalPadding,
+    horizontal: spacing.md,
+  ),
+  .large => (vertical: spacing.lg, horizontal: spacing.xl),
+});
 
 EdgeInsets _tilePaddingValues(({double vertical, double horizontal}) values) =>
     EdgeInsets.symmetric(

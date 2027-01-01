@@ -5,6 +5,7 @@ import 'package:auravibes_ui/src/colors/aura_color_range.dart';
 import 'package:auravibes_ui/src/colors/value_color.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme_scope.dart';
 import 'package:auravibes_ui/src/tokens/design_tokens.dart';
+import 'package:flutter/foundation.dart';
 // Retain Material; ponytail: Remove after UI decoupling.
 // ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart';
@@ -349,8 +350,8 @@ class AuraTheme {
     this.spacing = const AuraSpacingScale._standard(),
     this.borderRadius = const AuraBorderRadiusScale._standard(),
     this.globalBorderRadiusLevel,
-    this.typography = const AuraTypographyScale._standard(),
-    this.interactionSizes = const AuraInteractionSizeScale(),
+    this._typography,
+    this._interactionSizes,
   }) : _resolvedBorderRadiusValues = null;
 
   new _interpolated({required _AuraThemeLerpValues values})
@@ -359,8 +360,8 @@ class AuraTheme {
       spacing = values.geometry.spacing,
       borderRadius = values.geometry.borderRadius,
       globalBorderRadiusLevel = values.globalBorderRadiusLevel,
-      typography = values.appearance.typography,
-      interactionSizes = values.appearance.interactionSizes,
+      _typography = values.appearance.typography,
+      _interactionSizes = values.appearance.interactionSizes,
       _resolvedBorderRadiusValues = values.geometry.resolvedBorderRadiusValues;
 
   /// Color scheme for the theme.
@@ -381,14 +382,25 @@ class AuraTheme {
   /// When null, each component's selector remains in use.
   final AuraBorderRadius? globalBorderRadiusLevel;
 
-  /// Theme-owned typography scale (rethemeable, lerp-able).
-  final AuraTypographyScale typography;
+  final AuraTypographyScale? _typography;
 
-  /// Theme-owned minimum size for interactive targets.
-  final AuraInteractionSizeScale interactionSizes;
+  final AuraInteractionSizeScale? _interactionSizes;
 
   // Holds per-selector values during lerp so a scope level change can animate.
   final _ResolvedBorderRadiusValues? _resolvedBorderRadiusValues;
+
+  /// Theme-owned typography scale (rethemeable, lerp-able).
+  ///
+  /// Follows [defaultTargetPlatform] unless the theme sets one.
+  AuraTypographyScale get typography =>
+      _typography ?? AuraTypographyScale.forPlatform(defaultTargetPlatform);
+
+  /// Theme-owned minimum size for interactive targets.
+  ///
+  /// Follows [defaultTargetPlatform] unless the theme sets one.
+  AuraInteractionSizeScale get interactionSizes =>
+      _interactionSizes ??
+      AuraInteractionSizeScale.forPlatform(defaultTargetPlatform);
 
   /// Returns a copy with selected theme values replaced.
   AuraTheme copyWith({
@@ -407,8 +419,8 @@ class AuraTheme {
       borderRadius: borderRadius ?? this.borderRadius,
       globalBorderRadiusLevel:
           globalBorderRadiusLevel ?? this.globalBorderRadiusLevel,
-      typography: typography ?? this.typography,
-      interactionSizes: interactionSizes ?? this.interactionSizes,
+      typography: typography ?? _typography,
+      interactionSizes: interactionSizes ?? _interactionSizes,
     );
   }
 
@@ -432,20 +444,45 @@ class AuraTheme {
       borderRadius.resolve(globalBorderRadiusLevel ?? value);
 }
 
-/// Theme-owned minimum size for interactive targets.
+/// Theme-owned density: the minimum size for interactive targets and controls.
 @immutable
 class AuraInteractionSizeScale {
-  static const _minimumAllowedTargetSize = 48.0;
+  static const _desktopTargetSize = 32.0;
+  static const _iosTargetSize = 44.0;
+  static const _androidTargetSize = 48.0;
+  static const _paddedSides = 2;
 
   /// Creates an interaction size scale.
-  const new({this.minimumTargetSize = _minimumAllowedTargetSize})
+  const new({this.minimumTargetSize = _androidTargetSize})
     : assert(
-        minimumTargetSize >= _minimumAllowedTargetSize,
-        'minimumTargetSize cannot be smaller than 48 logical pixels',
+        minimumTargetSize >= _desktopTargetSize,
+        'minimumTargetSize cannot be smaller than 32 logical pixels',
       );
+
+  /// The density of [platform]: 32 on desktop, 44 on iOS and 48 on Android.
+  factory forPlatform(TargetPlatform platform) => switch (platform) {
+    .macOS || .windows || .linux => const AuraInteractionSizeScale(
+      minimumTargetSize: _desktopTargetSize,
+    ),
+    .iOS => const AuraInteractionSizeScale(minimumTargetSize: _iosTargetSize),
+    .android || .fuchsia => const AuraInteractionSizeScale(),
+  };
 
   /// Smallest permitted width and height for an interactive target.
   final double minimumTargetSize;
+
+  /// Whether this is the compact, pointer-driven desktop density.
+  bool get isCompact => minimumTargetSize < _iosTargetSize;
+
+  /// Shrinks [maxPadding] so one line of [contentHeight] plus [border] on
+  /// both sides fits a control of [minimumTargetSize].
+  double verticalPadding(
+    double maxPadding,
+    double contentHeight, {
+    double border = 0,
+  }) => ((minimumTargetSize - contentHeight) / _paddedSides - border)
+      .clamp(0, maxPadding)
+      .toDouble();
 
   /// Linearly interpolate between two interaction size scales.
   AuraInteractionSizeScale lerp(AuraInteractionSizeScale other, double t) {
@@ -570,7 +607,7 @@ class AuraBorderRadiusScale {
   static const _smallValue = 2.0;
   static const _mediumValue = 6.0;
   static const _largeValue = 8.0;
-  static const _extraLargeValue = 16.0;
+  static const _extraLargeValue = 10.0;
   static const _fullValue = 9999.0;
 
   /// Creates a border-radius scale.
@@ -739,6 +776,22 @@ class AuraTypographyScale {
        letterSpacingTight = letterSpacing.core.tight,
        letterSpacingNormal = letterSpacing.core.normal,
        letterSpacingWide = letterSpacing.wide;
+
+  /// The scale of [platform]: a 14px body on desktop, 16px on touch.
+  factory forPlatform(TargetPlatform platform) => switch (platform) {
+    .macOS || .windows || .linux => const AuraTypographyScale(
+      fontSizeXs: 11,
+      fontSizeSm: 12,
+      fontSizeBase: 14,
+      fontSizeLg: 16,
+      fontSizeXl: 18,
+      fontSize2Xl: 21,
+      fontSize3Xl: 26,
+      fontSize4Xl: 31,
+      fontSize5Xl: 42,
+    ),
+    .iOS || .android || .fuchsia => const AuraTypographyScale._standard(),
+  };
 
   /// Design-system standard typography scale.
   const new _standard()

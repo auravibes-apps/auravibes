@@ -1,6 +1,6 @@
 # Agent operations
 
-Read only the section relevant to PR base freshness, PR delivery and review, PR check monitoring, GitHub CLI merge preflight, CI failure diagnosis, Codemagic release triage, database queries, or native Flutter driver control.
+Read only the section relevant to PR base freshness, PR delivery and review, PR check monitoring, GitHub CLI merge preflight, CI failure diagnosis, Codemagic release triage, local macOS signing, database queries, or native Flutter driver control.
 
 ## PR base freshness
 
@@ -168,6 +168,27 @@ results `stale` when HEAD or the source fingerprint no longer matches.
 
 - From repo root, run `fvm dart run tool/db_query.dart "SELECT ..."` to query the dev database scoped by VS Code's `DB_HASH_SOURCE`, which defaults to the current repo path. Use `--hash-source PATH` for another workspace.
 - Use `--database-directory PATH` when the platform documents directory needs an override. Results print as JSON lines; a missing scoped database fails without creating a file.
+
+## Local macOS signing
+
+Run the macOS app locally from `apps/auravibes_app` with an Apple Development identity from your own team. If the app fails to sign with `Provisioning profile "Mac Team Provisioning Profile: me.auravibes.*" doesn't include signing certificate "Apple Development: <name> (<team>)"`, or if an unsigned build fails at runtime with `A required entitlement is not present` / `-34018` from `flutter_secure_storage`, configure a local signing override instead of editing the tracked Xcode project.
+
+Create the gitignored `apps/auravibes_app/macos/Runner/Configs/Local.xcconfig` and set your team and identity from `security find-identity -v -p codesigning`:
+
+```xcconfig
+DEVELOPMENT_TEAM = YOUR_TEAM_ID
+CODE_SIGN_IDENTITY[sdk=macosx*] = Apple Development
+```
+
+`Signing.xcconfig` includes `Local.xcconfig` when present and otherwise keeps the default `DEVELOPMENT_TEAM = D2J7V42XTN`. Do not commit `Local.xcconfig` or change `project.pbxproj` for a personal team.
+
+Unsigned or `--no-codesign` builds (`CODE_SIGNING_ALLOWED=NO` too) do not get the keychain entitlement, so keychain-backed features such as `flutter_secure_storage` and SIWC fail with `A required entitlement is not present` (`-34018`). Use a real development signing identity to test those features.
+
+To confirm the resolved settings:
+
+```sh
+xcodebuild -project apps/auravibes_app/macos/Runner.xcodeproj -scheme dev -configuration Debug-dev -showBuildSettings | grep -E 'DEVELOPMENT_TEAM|CODE_SIGN_IDENTITY'
+```
 
 ## Flutter MCP Control
 

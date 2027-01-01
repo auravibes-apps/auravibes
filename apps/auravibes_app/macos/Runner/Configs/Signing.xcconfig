@@ -1,0 +1,8 @@
+// Default macOS signing settings. Local.xcconfig is gitignored and can override
+// DEVELOPMENT_TEAM or CODE_SIGN_IDENTITY for a developer's own certificate.
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY[sdk=macosx*] = Apple Development
+DEVELOPMENT_TEAM = D2J7V42XTN
+PROVISIONING_PROFILE_SPECIFIER =
+
+#include? "Local.xcconfig"

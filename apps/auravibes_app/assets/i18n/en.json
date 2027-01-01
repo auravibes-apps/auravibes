@@ -184,6 +184,15 @@
       "create_button": "Create Provider",
       "save_changes": "Save changes",
       "connect_browser": "Connect ChatGPT plan",
+      "openrouter_connect": "Authorize with OpenRouter",
+      "openrouter_code": "Paste the one-time code from OpenRouter",
+      "openrouter_failed": "Authorization failed or expired. Start again with OpenRouter.",
+      "openrouter_local": "OpenRouter sign-in is available only in local workspaces in the mobile and desktop apps. In cloud or web workspaces, add an API key.",
+      "openrouter_method_label": "Connection method",
+      "openrouter_method_api_key": "API key",
+      "openrouter_method_oauth": "Authorize with OpenRouter",
+      "openrouter_auth_methods": "API key or OAuth",
+      "openrouter_ready": "Authorized. Test the connection to continue.",
       "use_device_code": "Use device code",
       "oauth_waiting": "Waiting for authorization...",
       "cancel_connection": "Cancel connection",
@@ -198,15 +207,15 @@
       "device_code_link_actions_title": "Open verification link?",
       "device_code_open_browser": "Open browser",
       "device_code_copy_link": "Copy link",
-"oauth_callback": {
-"success_title": "Authorization received",
-"success_message": "AuraVibes is finishing sign-in.",
-"error_title": "Sign-in could not continue",
-"error_message": "Return to AuraVibes to see the error and try again.",
-"return_button": "Return to AuraVibes",
-"fallback": "If AuraVibes did not open, select the button above.",
-"manual_return": "Switch back to AuraVibes to finish sign-in."
-},
+      "oauth_callback": {
+        "success_title": "Authorization received",
+        "success_message": "AuraVibes is finishing sign-in.",
+        "error_title": "Sign-in could not continue",
+        "error_message": "Return to AuraVibes to see the error and try again.",
+        "return_button": "Return to AuraVibes",
+        "fallback": "If AuraVibes did not open, select the button above.",
+        "manual_return": "Switch back to AuraVibes to finish sign-in."
+      },
       "sections": {
         "advanced": "Advanced"
       },
@@ -650,6 +659,7 @@
       "attachment_image_local_unavailable": "Image attachments are unavailable on this platform or in this workspace.",
       "attachment_audio_model_unsupported": "The selected model doesn't support audio input. Switch to a model that accepts audio.",
       "attachment_audio_local_unavailable": "Audio attachments are unavailable on this platform or in this workspace.",
+      "attachment_model_required": "No model is selected. Choose a model to add attachments.",
       "a2ui_image_loading": "Loading image…",
       "a2ui_image_error": "Image unavailable",
       "attachment_unsupported": "Current model does not support this input.",
@@ -2006,10 +2016,10 @@
   },
   "cloud_errors": {
     "authentication_required": "Sign in again to continue.",
-    "permission_denied": "You do not have permission for this cloud action.",
+    "permission_denied": "You do not have permission to do this.",
     "not_found": "The requested cloud resource was not found.",
     "validation": "The cloud request is invalid.",
-    "conflict": "The cloud resource changed. Refresh and try again.",
+    "conflict": "This item changed. Refresh and try again.",
     "malformed_resource": "Cloud data could not be loaded safely.",
     "unavailable": "The cloud service is unavailable. Try again.",
     "upload_provenance_unavailable": "This older upload has no verified gateway registration and cannot be safely resumed."

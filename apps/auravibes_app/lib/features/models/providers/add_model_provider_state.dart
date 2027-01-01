@@ -18,6 +18,7 @@ import 'package:auravibes_app/features/workspaces/providers/workspace_session_pr
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
 import 'package:auravibes_app/services/openai_siwc_service.dart';
+import 'package:auravibes_app/services/openrouter_authorization.dart';
 import 'package:collection/collection.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:logging/logging.dart';
@@ -96,9 +97,35 @@ extension AddModelProviderStateFields on AddModelProviderState {
   }
 
   void setKey(String newKey) {
+    if (_value.useOpenRouterOAuth) return;
     if (_value.key == newKey) return;
     _value = _value.copyWith(key: newKey);
     _invalidateConnectionVerification();
+  }
+
+  void setOpenRouterOAuth(bool enabled) {
+    if (!OpenRouterAuthorization.supportsOAuth(_value.modelId)) return;
+    if (_value.useOpenRouterOAuth == enabled) return;
+    _value = _value.copyWith(useOpenRouterOAuth: enabled, key: null, url: null);
+    _invalidateConnectionVerification();
+  }
+
+  Future<bool> authorizeOpenRouter(
+    OpenRouterAuthorization attempt,
+    String code,
+  ) async {
+    if (!_hasOpenRouterOAuth(this)) return false;
+    final version = _connectionVersion;
+    final key = await attempt.exchange(code);
+    if (key == null ||
+        !_isCurrentModelProviderVerification(version) ||
+        !_hasOpenRouterOAuth(this)) {
+      return false;
+    }
+    _value = _value.copyWith(key: key, url: null);
+    _invalidateConnectionVerification();
+
+    return true;
   }
 
   void setModel(String? newValue) {
@@ -108,28 +135,21 @@ extension AddModelProviderStateFields on AddModelProviderState {
   }
 
   AddModelProviderModel _stateForModel(String? modelId) {
-    final model = _modelForId(modelId);
     final authMode = ModelProviderAuthMode.forProviderId(modelId);
+    final isolate = _isIsolatedModel(this, modelId);
 
     return _value.copyWith(
       modelId: modelId,
-      name: model?.name ?? _providerNameFor(modelId),
+      name: _modelNameFor(this, modelId),
       authMode: authMode,
-      key: _value.authMode == authMode ? _value.key : null,
+      useOpenRouterOAuth: false,
+      key: isolate || _value.authMode != authMode ? null : _value.key,
+      url: isolate ? null : _value.url,
     );
   }
 
-  String? _providerNameFor(String? modelId) =>
-      ModelProviderOAuthProfiles.isCodexProvider(modelId)
-      ? ModelProviderOAuthProfiles.displayName
-      : null;
-
-  ApiModelProviderEntity? _modelForId(String? modelId) => _providerRef
-      .watch(apiModelProvidersProvider(workspaceId: _workspace))
-      .value
-      ?.firstWhereOrNull((model) => model.id == modelId);
-
   void setUrl(String? newUrl) {
+    if (_value.useOpenRouterOAuth) return;
     if (_value.url == newUrl) return;
     _value = _value.copyWith(url: newUrl);
     _invalidateConnectionVerification();
@@ -148,6 +168,30 @@ extension AddModelProviderStateFields on AddModelProviderState {
     );
   }
 }
+
+bool _hasOpenRouterOAuth(AddModelProviderState state) =>
+    state._value.useOpenRouterOAuth &&
+    OpenRouterAuthorization.supportsOAuth(state._value.modelId);
+
+bool _isIsolatedModel(AddModelProviderState state, String? modelId) =>
+    OpenRouterAuthorization.isOpenRouter(modelId) ||
+    OpenRouterAuthorization.isOpenRouter(state._value.modelId);
+
+String? _modelNameFor(AddModelProviderState state, String? modelId) =>
+    _modelForId(state, modelId)?.name ?? _providerNameFor(modelId);
+
+String? _providerNameFor(String? modelId) =>
+    ModelProviderOAuthProfiles.isCodexProvider(modelId)
+    ? ModelProviderOAuthProfiles.displayName
+    : null;
+
+ApiModelProviderEntity? _modelForId(
+  AddModelProviderState state,
+  String? modelId,
+) => state._providerRef
+    .watch(apiModelProvidersProvider(workspaceId: state._workspace))
+    .value
+    ?.firstWhereOrNull((model) => model.id == modelId);
 
 extension AddModelProviderVerificationActions on AddModelProviderState {
   Future<ModelProviderVerification?> verifyModelProvider() async {
@@ -189,6 +233,9 @@ extension AddModelProviderVerificationActions on AddModelProviderState {
     String modelId,
   ) async {
     final store = await _modelConnectionStore();
+    if (modelId != _value.modelId) {
+      throw const ProviderVerificationMismatchException();
+    }
 
     return await store.verifyModelConnection(
       .new(
@@ -400,6 +447,9 @@ extension on AddModelProviderState {
   ) async {
     final key = _value.key;
     if (key == null || key.trim().isEmpty) return null;
+    if (modelId != _value.modelId) {
+      throw const ProviderVerificationMismatchException();
+    }
 
     return await repo.createModelConnection(
       .new(

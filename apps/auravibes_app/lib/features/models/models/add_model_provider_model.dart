@@ -14,6 +14,7 @@ abstract class const AddModelProviderModel._() with _$AddModelProviderModel {
     String? modelId,
     String? key,
     String? url,
+    @Default(false) bool useOpenRouterOAuth,
     @Default(ModelProviderAuthMode.apiKey) ModelProviderAuthMode authMode,
     @Default(false) bool isTestingConnection,
     @Default(false) bool isConnectionVerified,

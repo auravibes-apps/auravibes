@@ -184,6 +184,15 @@
       "create_button": "Crear Proveedor",
       "save_changes": "Guardar cambios",
       "connect_browser": "Conectar plan de ChatGPT",
+      "openrouter_connect": "Autorizar con OpenRouter",
+      "openrouter_code": "Pega el código de un solo uso de OpenRouter",
+      "openrouter_failed": "La autorización falló o venció. Vuelve a empezar con OpenRouter.",
+      "openrouter_local": "El inicio de sesión de OpenRouter solo está disponible en espacios de trabajo locales en las apps móviles y de escritorio. En espacios de trabajo en la nube o web, agrega una clave de API.",
+      "openrouter_method_label": "Método de conexión",
+      "openrouter_method_api_key": "Clave de API",
+      "openrouter_method_oauth": "Autorizar con OpenRouter",
+      "openrouter_auth_methods": "Clave de API u OAuth",
+      "openrouter_ready": "Autorizado. Prueba la conexión para continuar.",
       "use_device_code": "Usar código de dispositivo",
       "oauth_waiting": "Esperando autorización...",
       "cancel_connection": "Cancelar conexión",
@@ -198,15 +207,15 @@
       "device_code_link_actions_title": "¿Abrir enlace de verificación?",
       "device_code_open_browser": "Abrir navegador",
       "device_code_copy_link": "Copiar enlace",
-"oauth_callback": {
-"success_title": "Autorización recibida",
-"success_message": "AuraVibes está terminando la conexión.",
-"error_title": "No se pudo completar la conexión",
-"error_message": "Vuelve a AuraVibes para ver el error e intentarlo de nuevo.",
-"return_button": "Volver a AuraVibes",
-"fallback": "Si AuraVibes no se abrió, selecciona el botón de arriba.",
-"manual_return": "Vuelve a AuraVibes para terminar la conexión."
-},
+      "oauth_callback": {
+        "success_title": "Autorización recibida",
+        "success_message": "AuraVibes está terminando la conexión.",
+        "error_title": "No se pudo completar la conexión",
+        "error_message": "Vuelve a AuraVibes para ver el error e intentarlo de nuevo.",
+        "return_button": "Volver a AuraVibes",
+        "fallback": "Si AuraVibes no se abrió, selecciona el botón de arriba.",
+        "manual_return": "Vuelve a AuraVibes para terminar la conexión."
+      },
       "sections": {
         "advanced": "Avanzado"
       },
@@ -650,6 +659,7 @@
       "attachment_image_local_unavailable": "Las imágenes adjuntas no están disponibles en esta plataforma o espacio de trabajo.",
       "attachment_audio_model_unsupported": "El modelo seleccionado no admite audio. Cambia a un modelo que acepte audio.",
       "attachment_audio_local_unavailable": "El audio adjunto no está disponible en esta plataforma o espacio de trabajo.",
+      "attachment_model_required": "No hay ningún modelo seleccionado. Elige un modelo para añadir adjuntos.",
       "a2ui_image_loading": "Cargando imagen…",
       "a2ui_image_error": "Imagen no disponible",
       "attachment_unsupported": "El modelo actual no admite esta entrada.",
@@ -2006,10 +2016,10 @@
   },
   "cloud_errors": {
     "authentication_required": "Inicia sesión de nuevo para continuar.",
-    "permission_denied": "No tienes permiso para esta acción en la nube.",
+    "permission_denied": "No tienes permiso para hacer esto.",
     "not_found": "No se encontró el recurso solicitado en la nube.",
     "validation": "La solicitud a la nube no es válida.",
-    "conflict": "El recurso en la nube cambió. Actualiza e inténtalo de nuevo.",
+    "conflict": "Este elemento cambió. Actualiza e inténtalo de nuevo.",
     "malformed_resource": "Los datos de la nube no se pudieron cargar de forma segura.",
     "unavailable": "El servicio en la nube no está disponible. Inténtalo de nuevo.",
     "upload_provenance_unavailable": "Esta carga antigua no tiene un registro verificado en la pasarela y no se puede reanudar de forma segura."

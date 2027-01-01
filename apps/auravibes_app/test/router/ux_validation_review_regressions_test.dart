@@ -129,7 +129,7 @@ void main() {
               find.byKey(const ValueKey<String>('workspace_choice')),
             );
             await f.settle(tester);
-            await tester.tap(find.text('Second workspace / Local').last);
+            await tester.tap(find.text('Second workspace').last);
           } else {
             await tester.tap(find.text('Connections').first);
           }

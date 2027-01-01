@@ -32,12 +32,15 @@ abstract final class CloudAppErrors {
     }
   }
 
-  static String localizationKey(Object error) => switch (error) {
+  static String localizationKey(
+    Object error, {
+    String fallback = LocaleKeys.workspace_management_unexpected_error,
+  }) => switch (error) {
     ChatSharingDeniedException(:final localizationKey) => localizationKey,
     CloudAppException(:final localizationKey) => localizationKey,
     UnsupportedWorkspaceCapabilityException(:final localizationKey) =>
       localizationKey,
-    _ => LocaleKeys.cloud_errors_unavailable,
+    _ => fallback,
   };
 
   static Never translateException(Object error, CloudOperationContext context) {

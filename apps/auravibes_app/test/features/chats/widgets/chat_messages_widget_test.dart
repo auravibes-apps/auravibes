@@ -407,7 +407,10 @@ void main() {
 
       final label = find.text('Forked from Original');
       expect(label, findsOneWidget);
-      final target = find.ancestor(of: label, matching: find.byType(InkWell));
+      final target = find.ancestor(
+        of: label,
+        matching: find.byType(AuraPressable),
+      );
       expect(target, findsOneWidget);
       final initialTargetSize = tester.getSize(target);
       expect(initialTargetSize.width, greaterThanOrEqualTo(48));
@@ -786,7 +789,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text('The cloud service is unavailable. Try again.'),
+        find.text('An unexpected error occurred. Please try again.'),
         findsOneWidget,
       );
       expect(find.text('Recent message'), findsOneWidget);
@@ -2419,6 +2422,33 @@ void main() {
       expect(runtime.hasSurfaceIssue(message.id), isTrue);
       expect(find.byType(ChatA2uiSurfaceHost), findsOneWidget);
       expect(find.text('This UI could not be loaded.'), findsOneWidget);
+      expect(find.textContaining('A2UI diagnostic'), findsNothing);
+
+      final copied = <String?>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        (call) async {
+          if (call.method == 'Clipboard.setData') {
+            copied.add(
+              (call.arguments as Map<Object?, Object?>)['text'] as String?,
+            );
+          }
+
+          return null;
+        },
+      );
+      addTearDown(
+        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ),
+      );
+      await tester.tap(find.byTooltip('Copy diagnostic details'));
+      await tester.pump();
+      expect(
+        copied.single,
+        allOf(contains('broken-surface'), contains('malformedPayload')),
+      );
     });
 
     testWidgets('does not close a live A2UI turn before metadata persists', (

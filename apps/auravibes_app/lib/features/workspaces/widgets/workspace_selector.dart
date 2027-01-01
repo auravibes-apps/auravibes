@@ -241,15 +241,14 @@ class const _WorkspaceSelectorContent({
         onSwitch: onSwitch,
         trailingAction: trailingAction,
       ),
-      _WorkspaceLocationIndicator(
+      _WorkspaceLocationRow(
         workspace: _selectedWorkspace(workspaces, workspaceId),
-      ),
-      _WorkspaceActionSelector(
         switchState: switchState,
         isNavigationPending: isNavigationPending,
         onNavigate: onNavigate,
       ),
     ],
+    spacing: .xs,
     crossAxisAlignment: .stretch,
   );
 }
@@ -265,6 +264,24 @@ WorkspaceEntity? _selectedWorkspace(
   }
 
   return null;
+}
+
+class const _WorkspaceLocationRow({
+  required final WorkspaceEntity? workspace,
+  required final WorkspaceSwitchState switchState,
+  required final bool isNavigationPending,
+  required final ValueChanged<String?> onNavigate,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(child: _WorkspaceLocationIndicator(workspace: workspace)),
+      _WorkspaceActionMenu(
+        isEnabled: !isNavigationPending && switchState.status != .loading,
+        onNavigate: onNavigate,
+      ),
+    ],
+  );
 }
 
 class const _WorkspaceLocationIndicator({
@@ -430,39 +447,51 @@ class const _WorkspaceSwitchRetryButton({
   );
 }
 
-class const _WorkspaceActionSelector({
-  required final WorkspaceSwitchState switchState,
-  required final bool isNavigationPending,
+class const _WorkspaceActionMenu({
+  required final bool isEnabled,
   required final ValueChanged<String?> onNavigate,
-}) extends StatelessWidget {
+}) extends HookWidget {
   @override
-  Widget build(BuildContext context) => AuraDropdownSelector<String>(
-    options: _workspaceActionOptions,
-    key: const ValueKey<String>('workspace_actions'),
-    onChanged: onNavigate,
-    placeholder: const TextLocale(LocaleKeys.navigation_workspace_actions),
-    isEnabled: !isNavigationPending && switchState.status != .loading,
+  Widget build(BuildContext context) {
+    final controller = useMemoized(AuraPopupMenuController.new);
+
+    return AuraPopupMenu(
+      child: _WorkspaceActionButton(
+        onPressed: isEnabled ? controller.toggle : null,
+      ),
+      items: _workspaceActionItems(onNavigate),
+      controller: controller,
+      key: const ValueKey<String>('workspace_actions'),
+    );
+  }
+}
+
+class const _WorkspaceActionButton({required final VoidCallback? onPressed})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => AuraIconButton(
+    icon: Icons.more_horiz,
+    onPressed: onPressed,
+    tooltip: LocaleKeys.navigation_workspace_actions.tr(),
   );
 }
 
-const _workspaceActionOptions = <AuraDropdownOption<String>>[
-  AuraDropdownOption(
-    value: 'manage',
-    child: TextLocale(LocaleKeys.workspace_management_title),
-  ),
-  AuraDropdownOption(
-    value: 'create',
-    child: TextLocale(LocaleKeys.navigation_create_workspace),
-  ),
-  if (AppEnvConfig.cloudEnabled)
-    AuraDropdownOption(
-      value: 'connect',
-      child: TextLocale(LocaleKeys.navigation_connect_cloud),
+List<AuraPopupMenuItem> _workspaceActionItems(
+  ValueChanged<String?> onNavigate,
+) => [
+  for (final entry in _workspaceActions)
+    AuraPopupMenuItem(
+      title: TextLocale(entry.labelKey),
+      onTap: () => onNavigate(entry.action),
     ),
-  AuraDropdownOption(
-    value: 'settings',
-    child: TextLocale(LocaleKeys.navigation_workspace_settings),
-  ),
+];
+
+const _workspaceActions = <({String action, String labelKey})>[
+  (action: 'manage', labelKey: LocaleKeys.workspace_management_title),
+  (action: 'create', labelKey: LocaleKeys.navigation_create_workspace),
+  if (AppEnvConfig.cloudEnabled)
+    (action: 'connect', labelKey: LocaleKeys.navigation_connect_cloud),
+  (action: 'settings', labelKey: LocaleKeys.navigation_workspace_settings),
 ];
 
 class const _WorkspaceChoices({
@@ -497,7 +526,11 @@ class _WorkspaceOptionsLoaded extends StatelessWidget {
            for (final workspace in workspaces)
              AuraDropdownOption(
                value: workspace.id,
-               child: Text('${workspace.name} / ${_identity(workspace)}'),
+               child: Text(workspace.name, overflow: .ellipsis, maxLines: 1),
+               trailing: AuraText(
+                 child: Text(_identity(workspace)),
+                 style: .caption,
+               ),
                identifier: 'workspace_option_${workspace.id}',
              ),
          ],
