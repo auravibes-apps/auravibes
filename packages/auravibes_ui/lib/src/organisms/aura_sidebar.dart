@@ -507,6 +507,7 @@ class const _AuraSidebarAnimatedLabel({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRect(
+    clipper: const _SidebarLabelClipper(),
     child: Opacity(
       opacity: _SidebarExpansion.of(context),
       child: ExcludeSemantics(
@@ -515,6 +516,17 @@ class const _AuraSidebarAnimatedLabel({
       ),
     ),
   );
+}
+
+class const _SidebarLabelClipper() extends CustomClipper<Rect> {
+  static const _glyphOverhang = 1.0;
+
+  @override
+  Rect getClip(Size size) =>
+      .fromLTRB(-_glyphOverhang, 0, size.width + _glyphOverhang, size.height);
+
+  @override
+  bool shouldReclip(_SidebarLabelClipper oldClipper) => false;
 }
 
 class const _AuraSidebarLabelLayout({required final Widget label})
