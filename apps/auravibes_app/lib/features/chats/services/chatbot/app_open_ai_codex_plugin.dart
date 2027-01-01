@@ -148,6 +148,7 @@ extension on AppOpenAICodexPlugin {
           .parse('https://api.openai.com/v1/responses'),
           abortTrigger: context.cancel?.whenCancelled,
         )
+        ..followRedirects = false
         ..headers.addAll({
           'authorization': 'Bearer ${accessToken.trim()}',
           'content-type': 'application/json',

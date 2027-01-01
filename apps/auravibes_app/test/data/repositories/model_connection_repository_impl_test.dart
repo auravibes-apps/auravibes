@@ -734,6 +734,37 @@ void main() {
         ).called(1);
       });
 
+      test(
+        'rejects saved key reuse for a different provider or workspace',
+        () async {
+          when(() => mockConnectionsDao.getModelConnectionById('conn-1'))
+              .thenAnswer((_) async => connectionRow);
+          when(() => mockProvidersDao.getProviderById(any()))
+              .thenAnswer((_) async => providerRow);
+          for (final (:workspace, :provider) in [
+            (workspace: 'ws-1', provider: 'other'),
+            (workspace: 'other', provider: 'openai'),
+          ]) {
+            await expectLater(
+              repository.verifyModelConnection(
+                .new(
+                  workspaceId: workspace,
+                  providerId: provider,
+                  connectionId: 'conn-1',
+                  expectedRevision: null,
+                  url: null,
+                  key: null,
+                ),
+              ),
+              throwsA(isA<ProviderVerificationMismatchException>()),
+            );
+          }
+          final _ = verifyNever(
+            () => mockEncryptionService.readCredential(any()),
+          );
+        },
+      );
+
       test('encrypts replacement key', () async {
         final updatedRow = connectionRow.copyWith(
           encryptedAuthValue: const Value('encrypted-new-key'),
