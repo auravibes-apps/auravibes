@@ -5,6 +5,7 @@ import 'package:auravibes_app/widgets/responsive_shell_layout.dart';
 import 'package:auravibes_app/widgets/responsive_sliding_drawer_controller.dart';
 import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:go_router/go_router.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,6 +48,7 @@ class AppWithResponsiveDrawer extends StatefulWidget {
 
 class _AppWithResponsiveDrawerState extends State<AppWithResponsiveDrawer> {
   final ResponsiveSlidingDrawerController _controller = .new();
+  final GlobalKey _sidebarToggleKey = .new();
   GoRouter? _router;
   Uri? _previousRoute;
   bool? _isSidebarCompactOverride;
@@ -131,6 +133,12 @@ class const _ResponsiveDrawerShell({
       isDesktop: isDesktop,
       isExpanded: !isCompact,
     ),
+    desktopDrawerBuilder: (context, progress) => _AppDrawerNavigation(
+      state: state,
+      isDesktop: true,
+      isExpanded: !isCompact,
+      expansionProgress: progress,
+    ),
     body: _ResponsiveDrawerBody(state: state),
     isDarkMode: state._isDarkMode,
     controller: state._controller,
@@ -154,6 +162,7 @@ class const _AppDrawerNavigation({
   required final _AppWithResponsiveDrawerState state,
   required final bool isDesktop,
   required final bool isExpanded,
+  final double expansionProgress = 1,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -161,6 +170,7 @@ class const _AppDrawerNavigation({
       state: state,
       isDesktop: isDesktop,
       isExpanded: isExpanded,
+      expansionProgress: expansionProgress,
       padding: _safePadding(context),
     );
   }
@@ -182,6 +192,7 @@ class const _AppDrawerSurface({
   required final _AppWithResponsiveDrawerState state,
   required final bool isDesktop,
   required final bool isExpanded,
+  required final double expansionProgress,
   required final EdgeInsetsDirectional padding,
 }) extends StatelessWidget {
   @override
@@ -190,6 +201,7 @@ class const _AppDrawerSurface({
       state: state,
       isDesktop: isDesktop,
       isExpanded: isExpanded,
+      expansionProgress: expansionProgress,
       padding: padding,
     ),
   );
@@ -199,6 +211,7 @@ class const _AppDrawerSidebar({
   required final _AppWithResponsiveDrawerState state,
   required final bool isDesktop,
   required final bool isExpanded,
+  required final double expansionProgress,
   required final EdgeInsetsDirectional padding,
 }) extends StatelessWidget {
   @override
@@ -209,14 +222,46 @@ class const _AppDrawerSidebar({
       navigationItems: app.navigationItems,
       onNavigationTap: app.onNavigationTap,
       isExpanded: isExpanded,
+      expansionProgress: expansionProgress,
       selectedIndex: app.selectedIndex,
       header: _AppDrawerHeader(
         state: state,
         isDesktop: isDesktop,
         isExpanded: isExpanded,
+        expansionProgress: expansionProgress,
       ),
-      middleSection: isExpanded
+      middleSection: !isDesktop
           ? _SidebarConversationsSection(workspaceId: app.workspaceId)
+          : expansionProgress > 0
+          ? LayoutBuilder(
+              builder: (context, constraints) => ClipRect(
+                child: Opacity(
+                  opacity: expansionProgress,
+                  child: IgnorePointer(
+                    ignoring: !isExpanded,
+                    child: ExcludeFocus(
+                      excluding: !isExpanded,
+                      child: ExcludeSemantics(
+                        excluding: !isExpanded,
+                        child: OverflowBox(
+                          fit: OverflowBoxFit.deferToChild,
+                          alignment: AlignmentDirectional.centerStart,
+                          minWidth: constraints.maxWidth < 200
+                              ? 200
+                              : constraints.maxWidth,
+                          maxWidth: constraints.maxWidth < 200
+                              ? 200
+                              : constraints.maxWidth,
+                          child: _SidebarConversationsSection(
+                            workspaceId: app.workspaceId,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
           : null,
       padding: padding,
     );
@@ -227,12 +272,15 @@ class const _AppDrawerHeader({
   required final _AppWithResponsiveDrawerState state,
   required final bool isDesktop,
   required final bool isExpanded,
+  required final double expansionProgress,
 }) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => _WorkspaceHeader(
     workspaceId: state.widget.workspaceId,
     isDesktop: isDesktop,
     isExpanded: isExpanded,
+    expansionProgress: expansionProgress,
+    toggleKey: state._sidebarToggleKey,
     onToggle: state._toggleDesktopSidebar,
   );
 }
@@ -241,6 +289,8 @@ class const _WorkspaceHeader({
   required final String workspaceId,
   required final bool isDesktop,
   required final bool isExpanded,
+  required final double expansionProgress,
+  required final GlobalKey toggleKey,
   required final VoidCallback onToggle,
 }) extends StatelessWidget {
   @override
@@ -248,6 +298,8 @@ class const _WorkspaceHeader({
     workspaceId: workspaceId,
     isDesktop: isDesktop,
     isExpanded: isExpanded,
+    expansionProgress: expansionProgress,
+    toggleKey: toggleKey,
     onToggle: onToggle,
   );
 }
@@ -256,21 +308,99 @@ class const _WorkspaceHeaderContent({
   required final String workspaceId,
   required final bool isDesktop,
   required final bool isExpanded,
+  required final double expansionProgress,
+  required final GlobalKey toggleKey,
   required final VoidCallback onToggle,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: .min,
-    children: [
-      if (isExpanded)
-        _ExpandedWorkspaceHeader(
-          workspaceId: workspaceId,
-          isDesktop: isDesktop,
-          onToggle: onToggle,
-        ),
-      if (isDesktop && !isExpanded) _CompactWorkspaceHeader(onToggle: onToggle),
-    ],
-  );
+  Widget build(BuildContext context) => isDesktop
+      ? LayoutBuilder(
+          builder: (context, constraints) {
+            final expandedWidth = expansionProgress > 0
+                ? (80 + (constraints.maxWidth - 80) / expansionProgress).clamp(
+                    150.0,
+                    400.0,
+                  )
+                : 150.0;
+            final narrow = expandedWidth < 256;
+            final embeddedToggle =
+                isExpanded && expansionProgress == 1 && !narrow;
+            final selectorWidth = narrow || embeddedToggle
+                ? expandedWidth
+                : expandedWidth - 56;
+            final toggle = _DesktopSidebarToggle(
+              key: toggleKey,
+              isExpanded: isExpanded,
+              onToggle: onToggle,
+              tooltip: _sidebarToggleTooltip(isExpanded, context),
+            );
+            return Stack(
+              children: [
+                const SizedBox(height: 64, width: double.infinity),
+                if (expansionProgress > 0)
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(
+                      top: narrow ? 64 : 0,
+                      end: narrow || embeddedToggle ? 0 : 56,
+                    ),
+                    child: SizeTransition(
+                      sizeFactor: AlwaysStoppedAnimation(expansionProgress),
+                      axisAlignment: -1,
+                      child: ClipRect(
+                        child: OverflowBox(
+                          fit: OverflowBoxFit.deferToChild,
+                          alignment: AlignmentDirectional.centerStart,
+                          minWidth: selectorWidth,
+                          maxWidth: selectorWidth,
+                          child: Opacity(
+                            opacity: expansionProgress,
+                            child: ExcludeFocus(
+                              excluding: !isExpanded,
+                              child: ExcludeSemantics(
+                                excluding: !isExpanded,
+                                child: IgnorePointer(
+                                  ignoring: expansionProgress < 1,
+                                  child: _WorkspaceSelectorHeader(
+                                    workspaceId: workspaceId,
+                                    trailingAction: embeddedToggle
+                                        ? toggle
+                                        : null,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                if (!embeddedToggle)
+                  PositionedDirectional(
+                    top: 0,
+                    start:
+                        (constraints.maxWidth - 64) *
+                        (1 + expansionProgress) /
+                        2,
+                    width: 64,
+                    child: toggle,
+                  ),
+              ],
+            );
+          },
+        )
+      : Column(
+          mainAxisSize: .min,
+          children: [
+            if (isExpanded)
+              _ExpandedWorkspaceHeader(
+                workspaceId: workspaceId,
+                isDesktop: isDesktop,
+                onToggle: onToggle,
+              ),
+            if (isDesktop && !isExpanded)
+              _CompactWorkspaceHeader(onToggle: onToggle),
+          ],
+        );
 }
 
 class const _ExpandedWorkspaceHeader({
@@ -302,6 +432,7 @@ class const _CompactWorkspaceHeader({required final VoidCallback onToggle})
 }
 
 class const _DesktopSidebarToggle({
+  super.key,
   required final bool isExpanded,
   required final VoidCallback onToggle,
   required final String tooltip,
@@ -309,7 +440,7 @@ class const _DesktopSidebarToggle({
   @override
   Widget build(BuildContext context) => AuraPadding(
     child: Align(
-      alignment: .centerRight,
+      alignment: isExpanded ? .centerRight : .center,
       child: AuraIconButton(
         icon: isExpanded ? Icons.menu_open : Icons.menu,
         onPressed: onToggle,

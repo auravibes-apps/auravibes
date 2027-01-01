@@ -7,6 +7,7 @@ import 'package:auravibes_ui/src/tokens/tokens.dart';
 // Retain Material; ponytail: Remove after UI decoupling.
 // ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 
 /// A generic sidebar organism component that provides navigation functionality.
 ///
@@ -22,6 +23,7 @@ class AuraSidebar extends StatelessWidget {
     required this.navigationItems,
     required this.onNavigationTap,
     this.isExpanded = true,
+    this.expansionProgress,
     this.selectedIndex = 0,
     this.header,
     this.middleSection,
@@ -32,6 +34,10 @@ class AuraSidebar extends StatelessWidget {
 
   /// Whether the sidebar is currently expanded.
   final bool isExpanded;
+
+  /// Current expansion transition, from zero (compact) to one (expanded).
+  /// Defaults to the settled state when no transition is supplied.
+  final double? expansionProgress;
 
   /// List of navigation items to display.
   final List<AuraNavigationData> navigationItems;
@@ -59,18 +65,33 @@ class AuraSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final isLtr = Directionality.of(context) == TextDirection.ltr;
 
-    return _AuraSidebarShell(
-      decoration: _sidebarDecoration(context.auraColors, isLtr),
-      isExpanded: isExpanded,
-      navigationItems: navigationItems,
-      selectedIndex: selectedIndex,
-      onNavigationTap: onNavigationTap,
-      padding: padding,
-      header: header,
-      middleSection: middleSection,
-      footer: footer,
+    return _SidebarExpansion(
+      progress: (expansionProgress ?? (isExpanded ? 1.0 : 0.0)).clamp(0.0, 1.0),
+      child: _AuraSidebarShell(
+        decoration: _sidebarDecoration(context.auraColors, isLtr),
+        isExpanded: isExpanded,
+        navigationItems: navigationItems,
+        selectedIndex: selectedIndex,
+        onNavigationTap: onNavigationTap,
+        padding: padding,
+        header: header,
+        middleSection: middleSection,
+        footer: footer,
+      ),
     );
   }
+}
+
+class const _SidebarExpansion({
+  required final double progress,
+  required super.child,
+}) extends InheritedWidget {
+  static double of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_SidebarExpansion>()!.progress;
+
+  @override
+  bool updateShouldNotify(_SidebarExpansion oldWidget) =>
+      progress != oldWidget.progress;
 }
 
 /// Represents a navigation item in the sidebar.
@@ -366,8 +387,9 @@ class const _AuraSidebarItemView({
   Widget build(BuildContext context) {
     final content = _AuraSidebarItemContent(
       icon: item.icon,
-      label: isExpanded ? item.label : const SizedBox.shrink(),
+      label: item.label,
       selected: selected,
+      isExpanded: isExpanded,
     );
     if (isExpanded || item.semanticLabel != null) return content;
 
@@ -392,17 +414,54 @@ class const _AuraSidebarItemContent({
   required final Widget icon,
   required final Widget label,
   required final bool selected,
+  required final bool isExpanded,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    final progress = _SidebarExpansion.of(context);
+
     return AuraPadding(
       child: AuraText(
-        child: AuraRow(
+        child: Stack(
+          alignment: AlignmentDirectional.centerStart,
           children: [
-            icon,
-            AuraFlexItem(child: label),
+            Padding(
+              padding: EdgeInsetsDirectional.only(start: 8 * (1 - progress)),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                heightFactor: 1,
+                child: icon,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 32),
+              child: ClipRect(
+                child: Opacity(
+                  opacity: progress,
+                  child: ExcludeSemantics(
+                    excluding: !isExpanded,
+                    child: LayoutBuilder(
+                      builder: (context, constraints) => OverflowBox(
+                        fit: OverflowBoxFit.deferToChild,
+                        alignment: AlignmentDirectional.centerStart,
+                        minWidth: constraints.maxWidth < 200
+                            ? 200
+                            : constraints.maxWidth,
+                        maxWidth: constraints.maxWidth < 200
+                            ? 200
+                            : constraints.maxWidth,
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          heightFactor: 1,
+                          child: label,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ],
-          spacing: .sm,
         ),
         tint: selected ? AuraTint.primary : null,
       ),

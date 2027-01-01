@@ -884,6 +884,12 @@ void main() {
           Focus.of(tester.element(find.byIcon(Icons.menu_open))).requestFocus();
           final _ = await tester.pump();
           final _ = await tester.sendKeyEvent(.enter);
+          final start = tester.getTopLeft(find.text('Tools screen')).dx;
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 125));
+          final middle = tester.getTopLeft(find.text('Tools screen')).dx;
+          expect(middle, lessThan(start));
+          expect(middle, greaterThan(start - 240));
           final _ = await tester.pumpAndSettle();
 
           expect(
