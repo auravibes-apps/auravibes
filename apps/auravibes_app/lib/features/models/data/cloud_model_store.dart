@@ -64,13 +64,7 @@ mixin _CloudModelStoreVerificationMethods {
     final key = request.key?.trim();
     final connectionId = request.connectionId;
     if (connectionId != null && (key == null || key.isEmpty)) {
-      await _requireMatchingConnection(request, connectionId);
-
-      return await _verifyCloudDraftModelConnection(
-        _usecases,
-        request,
-        connectionId,
-      );
+      return await _verifySavedConnection(request, connectionId);
     }
     if (key == null || key.isEmpty) {
       throw StateError('Model provider API key is required');
@@ -81,6 +75,15 @@ mixin _CloudModelStoreVerificationMethods {
       request,
       key,
     );
+  }
+
+  Future<ModelProviderVerification> _verifySavedConnection(
+    ModelProviderVerificationRequest request,
+    String id,
+  ) async {
+    await _requireMatchingConnection(request, id);
+
+    return await _verifyCloudDraftModelConnection(_usecases, request, id);
   }
 
   Future<void> _requireMatchingConnection(
