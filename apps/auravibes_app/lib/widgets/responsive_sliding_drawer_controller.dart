@@ -78,6 +78,8 @@ class _ResponsiveSlidingDrawerState
   static const _desktopMinDrawerWidth = 150.0;
   static const _desktopMaxDrawerWidth = 400.0;
   static const _desktopCompactDrawerWidth = 80.0;
+  // Default expanded width at desktop density; resizing still overrides it.
+  static const _compactDensityDrawerWidth = 260.0;
   static const _desktopDrawerWidthPreferenceKey = 'app_desktop_drawer_width';
   static const _swipeVelocityThreshold = 500.0;
   static const _dragPercentageThreshold = 0.3;
@@ -197,8 +199,9 @@ extension _ResponsiveSlidingDrawerDependencies
 
   void _initializeDesktopDrawerWidth() {
     final screenWidth = MediaQuery.sizeOf(context).width;
-    _desktopDrawerWidth ??=
-        _ResponsiveSlidingDrawerState._desktopOpenRatio * screenWidth;
+    _desktopDrawerWidth ??= context.auraTheme.interactionSizes.isCompact
+        ? _ResponsiveSlidingDrawerState._compactDensityDrawerWidth
+        : _ResponsiveSlidingDrawerState._desktopOpenRatio * screenWidth;
     _desktopDrawerWidth = _requiredDesktopDrawerWidth.clamp(
       _ResponsiveSlidingDrawerState._desktopMinDrawerWidth,
       _ResponsiveSlidingDrawerState._desktopMaxDrawerWidth,

@@ -426,7 +426,7 @@ InputDecoration _markdownInputDecoration(
   return .new(
     hintText: LocaleKeys.markdown_editor_editor_label.tr(context: context),
     hintStyle: textStyle.copyWith(
-      color: colors.onSurfaceVariant.withValues(alpha: 0.6),
+      color: colors.onSurfaceVariant.withValues(alpha: 0.75),
     ),
     contentPadding: EdgeInsets.zero,
     border: .none,

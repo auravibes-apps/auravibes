@@ -43,7 +43,7 @@ jobs:
 
       - name: Update app goldens
         working-directory: apps/auravibes_app
-        run: flutter test --no-pub --tags=golden --update-goldens
+        run: flutter test --no-pub --tags=golden --update-goldens --dart-define=AURAVIBES_SERVER_URL=https://example.com
 
       - name: Update shared UI goldens
         working-directory: packages/auravibes_ui
@@ -74,8 +74,8 @@ jobs:
         with:
           name: ui-goldens-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            apps/auravibes_app/test/**/goldens/*.png
-            packages/auravibes_ui/test/**/goldens/*.png
+            apps/auravibes_app/test/**/goldens/**/*.png
+            packages/auravibes_ui/test/**/goldens/**/*.png
             widgetbook/test/goldens/linux/*.png
           if-no-files-found: error
           retention-days: 7

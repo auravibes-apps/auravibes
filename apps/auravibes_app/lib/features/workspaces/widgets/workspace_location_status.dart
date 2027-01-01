@@ -37,6 +37,6 @@ class const WorkspaceLocationStatus({
         ],
       ],
     ),
-    padding: const .horizontal(.sm),
+    padding: const .horizontal(.md),
   );
 }

@@ -28,6 +28,7 @@ class const WorkspaceItemLists({
   required final ValueChanged<String> onOpenView,
   required final ValueChanged<String> onOpenFile,
   required final ValueChanged<Object> onEdit,
+  required final VoidCallback onRetry,
   final Set<WorkspaceDirectoryItemKey>? selection,
   final ValueChanged<WorkspaceDirectoryMoveItem>? onSelect,
   super.key,
@@ -59,7 +60,7 @@ class const _State(
   @override
   Widget build(BuildContext context) {
     final failure = folders.error ?? tables.error ?? views.error ?? files.error;
-    if (failure != null) return WorkspaceItemFailure(error: failure);
+    if (failure != null) return _LoadFailure(failure, owner.onRetry);
 
     return _Loaded(
       owner,
@@ -69,6 +70,21 @@ class const _State(
       files.value,
     );
   }
+}
+
+class const _LoadFailure(final Object error, final VoidCallback onRetry)
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      WorkspaceItemFailure(error: error),
+      AuraButton(
+        onPressed: onRetry,
+        child: const TextLocale(LocaleKeys.route_state_retry),
+        identifier: 'workspace_directory_retry',
+      ),
+    ],
+  );
 }
 
 class const _Loaded(

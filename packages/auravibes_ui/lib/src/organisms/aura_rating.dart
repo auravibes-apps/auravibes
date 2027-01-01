@@ -1,3 +1,4 @@
+import 'package:auravibes_ui/src/atoms/aura_focus_ring.dart';
 import 'package:auravibes_ui/src/atoms/aura_interaction_scope.dart';
 import 'package:auravibes_ui/src/atoms/aura_interaction_target.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
@@ -109,6 +110,7 @@ class const _AuraRatingStar({
     child: IconButton(
       onPressed: _onPressed,
       tooltip: '$index',
+      style: .new(side: AuraFocusRing.buttonSide(context.auraColors.primary)),
       icon: Icon(selected ? Icons.star : Icons.star_border, color: color),
     ),
   );

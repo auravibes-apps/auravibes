@@ -1,10 +1,12 @@
-import 'package:auravibes_ui/src/atoms/aura_text.dart';
+import 'package:auravibes_ui/src/tokens/aura_theme.dart';
 import 'package:auravibes_ui/src/tokens/design_tokens.dart';
 import 'package:flutter/foundation.dart';
 // Retain Material; ponytail: Remove after UI decoupling.
 // ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
+
+const _titleFontSize = 17.0;
 
 /// App bar following the Aura design system.
 class AuraAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -47,32 +49,42 @@ class AuraAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) => _AuraAppBarContent(
     appBar: this,
     brightness: Theme.of(context).brightness,
+    titleStyle: .new(
+      color: context.auraColors.foregroundOnSurface,
+      fontSize: _titleFontSize,
+      fontWeight: context.auraTheme.typography.fontWeightSemibold,
+      fontFamily: context.auraTheme.typography.headingFontFamily,
+    ),
   ).child;
 }
 
 class _AuraAppBarContent {
-  new({required AuraAppBar appBar, required Brightness brightness})
-    : child = AppBar(
-        leading: appBar.leading,
-        title: switch (appBar.title) {
-          final title? => DefaultTextStyle.merge(
-            softWrap: false,
-            overflow: .ellipsis,
-            maxLines: 1,
-            child: AuraText(child: title, style: .heading5),
-          ),
-          _ => null,
-        },
-        actions: appBar.actions,
-        bottom: appBar.bottom,
-        elevation: 0,
-        backgroundColor: DesignColors.transparent,
-        centerTitle: true,
-        leadingWidth: appBar.leadingWidth,
-        systemOverlayStyle: brightness == Brightness.dark
-            ? SystemUiOverlayStyle.light
-            : SystemUiOverlayStyle.dark,
-      );
+  new({
+    required AuraAppBar appBar,
+    required Brightness brightness,
+    required TextStyle titleStyle,
+  }) : child = AppBar(
+         leading: appBar.leading,
+         title: switch (appBar.title) {
+           final title? => DefaultTextStyle.merge(
+             style: titleStyle,
+             softWrap: false,
+             overflow: .ellipsis,
+             maxLines: 1,
+             child: title,
+           ),
+           _ => null,
+         },
+         actions: appBar.actions,
+         bottom: appBar.bottom,
+         elevation: 0,
+         backgroundColor: DesignColors.transparent,
+         centerTitle: true,
+         leadingWidth: appBar.leadingWidth,
+         systemOverlayStyle: brightness == Brightness.dark
+             ? SystemUiOverlayStyle.light
+             : SystemUiOverlayStyle.dark,
+       );
 
   final Widget child;
 }

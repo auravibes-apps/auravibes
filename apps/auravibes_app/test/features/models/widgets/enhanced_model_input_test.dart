@@ -1,5 +1,4 @@
 import 'package:auravibes_app/features/models/widgets/enhanced_model_input.dart';
-import 'package:auravibes_ui/ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -82,24 +81,36 @@ void main() {
       expect(widget.workspaceId, 'ws-1');
     });
 
-    testWidgets('renders validation error and hint', (tester) async {
-      await tester.runAsync(() async {
-        await tester.pumpWidget(
-          const TestableApp(
-            child: Scaffold(
-              body: EnhancedModelInput(workspaceId: 'ws-1', fieldType: .name),
+    for (final (:fieldType, :error) in const [
+      (fieldType: ModelInputFieldType.name, error: 'Name is required'),
+      (fieldType: ModelInputFieldType.key, error: 'API key is required'),
+    ]) {
+      testWidgets('shows "$error" only after the field was edited', (
+        tester,
+      ) async {
+        await tester.runAsync(() async {
+          await tester.pumpWidget(
+            TestableApp(
+              child: Scaffold(
+                body: EnhancedModelInput(
+                  workspaceId: 'ws-1',
+                  fieldType: fieldType,
+                ),
+              ),
             ),
-          ),
-        );
-      });
-      final pumpCount = await tester.pumpAndSettle();
-      expect(pumpCount, isNonNegative);
+          );
+        });
+        final _ = await tester.pumpAndSettle();
+        final input = find.byType(EditableText);
+        expect(input, findsOneWidget);
+        expect(find.text(error), findsNothing);
 
-      expect(find.text('Name is required'), findsOneWidget);
-      expect(
-        find.byWidgetPredicate((widget) => widget is AuraInput),
-        findsOneWidget,
-      );
-    });
+        await tester.enterText(input, 'typed value');
+        final _ = await tester.pumpAndSettle();
+        await tester.enterText(input, '');
+        final _ = await tester.pumpAndSettle();
+        expect(find.text(error), findsOneWidget);
+      });
+    }
   });
 }

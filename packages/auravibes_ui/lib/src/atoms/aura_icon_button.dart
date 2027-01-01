@@ -1,4 +1,5 @@
 import 'package:auravibes_ui/src/atoms/aura_corner_radius_scope.dart';
+import 'package:auravibes_ui/src/atoms/aura_focus_ring.dart';
 import 'package:auravibes_ui/src/atoms/aura_icon.dart';
 import 'package:auravibes_ui/src/atoms/aura_tooltip.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
@@ -275,6 +276,7 @@ class _AuraIconButtonButtonData {
                ),
                splashFactory: NoSplash.splashFactory,
              ).copyWith(
+               side: AuraFocusRing.buttonSide(colors.primary),
                overlayColor: .resolveWith((states) {
                  if (states.contains(WidgetState.pressed)) {
                    return Colors.transparent;

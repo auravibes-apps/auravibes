@@ -69,10 +69,10 @@ void main() {
     level = AuraBorderRadius.xl;
     await tester.pumpWidget(buildWidget());
     await tester.pump(const Duration(milliseconds: 100));
-    expect(resolvedRadius, closeTo(9, 0.1));
+    expect(resolvedRadius, closeTo(6, 0.1));
 
     await tester.pump(const Duration(milliseconds: 100));
-    expect(resolvedRadius, 16);
+    expect(resolvedRadius, 10);
     expect(resolvedTheme.borderRadius, AuraTheme.light.borderRadius);
     expect(find.byType(AuraThemeScope), findsOneWidget);
 
@@ -85,7 +85,7 @@ void main() {
     );
     expect(resolvedTheme.colors.primary, updatedColors.primary);
     expect(resolvedMaterialPrimary, updatedColors.primary);
-    expect(resolvedRadius, 16);
+    expect(resolvedRadius, 10);
     expect(find.byType(AuraThemeScope), findsOneWidget);
   });
 }

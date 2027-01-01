@@ -461,6 +461,26 @@ void main() {
     });
   });
 
+  testWidgets('new chat without a model asks for one before attaching', (
+    tester,
+  ) async {
+    await _pumpNewChatWithinPausedBranch(
+      tester,
+      overrides: _newChatOverrides().skip(1).toList(),
+      tickerEnabled: true,
+    );
+    await tester.tap(find.byIcon(Icons.tune_rounded));
+    final _ = await tester.pumpAndSettle();
+
+    expect(
+      find.byTooltip(
+        'No model is selected. Choose a model to add attachments.',
+      ),
+      findsWidgets,
+    );
+    expect(find.byTooltip(RegExp('The selected model')), findsNothing);
+  });
+
   testWidgets('new chat selects tool access before first message', (
     tester,
   ) async {

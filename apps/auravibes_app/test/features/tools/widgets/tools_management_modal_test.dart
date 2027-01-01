@@ -92,8 +92,9 @@ class _DataGroupedConversationToolsNotifier(
 
 Future<void> _pumpModal(
   WidgetTester tester,
-  List<ConversationToolsGroupWithTools> groups,
-) async {
+  List<ConversationToolsGroupWithTools> groups, {
+  Locale startLocale = const Locale('en'),
+}) async {
   await tester.runAsync(() async {
     await tester.pumpWidget(
       TestableApp(
@@ -119,6 +120,7 @@ Future<void> _pumpModal(
           ),
         ],
         workspaceId: _workspaceId,
+        startLocale: startLocale,
       ),
     );
   });
@@ -177,6 +179,23 @@ void main() {
       expect(find.byType(Dialog), findsOneWidget);
       expect(find.text('No tools added'), findsOneWidget);
       expect(find.text('Select + to add a tool.'), findsNothing);
+    });
+
+    testWidgets('header fits a phone in Spanish with larger text', (
+      tester,
+    ) async {
+      await tester.binding.setSurfaceSize(const Size(390, 844));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+      final groups = [
+        _defaultGroup([_toolState()]),
+      ];
+      await _pumpModal(tester, groups, startLocale: const Locale('es'));
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Gestionar herramientas'), findsOneWidget);
     });
 
     testWidgets('filters conversation tools by name or description', (

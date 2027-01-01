@@ -84,6 +84,7 @@ class const _AgentsScreenLayout({
       workspaceId: workspaceId,
     ),
     appBar: _AgentsAppBar(destinations: destinations, onCreate: onCreate),
+    constrainContentWidth: false,
   );
 }
 

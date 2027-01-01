@@ -242,7 +242,8 @@ _ComputedBrandPair _computedBrandPair(double hue, bool isLight) => (
 _BrandColorRequest _primaryBrandRequest(double hue, bool isLight) => (
   hue: hue,
   isLight: isLight,
-  lightLightness: 0.5,
+  // Keeps tinted text at 4.5:1 on its own 12% fill for every hue.
+  lightLightness: 0.49,
   darkLightness: 0.86,
   chroma: isLight ? 0.17 : 0.12,
   range: isLight ? AuraColorRange.lightAction : AuraColorRange.darkPastel,
@@ -331,26 +332,13 @@ _ComputedSurfaceForegrounds _computedSurfaceForegroundValues(
   bool isLight,
 ) => (
   onSurface: _computedSurfaceForeground(surface.surface, isLight),
-  onSurfaceVariant: _computedSurfaceVariantForeground(
-    surface.surfaceVariant,
-    isLight,
-  ),
+  // In dark mode onColor() solves to white, the same as body text.
+  onSurfaceVariant: isLight ? DesignColors.neutral700 : DesignColors.neutral300,
   onBackground: _computedSurfaceForeground(surface.background, isLight),
 );
 
 Color _computedSurfaceForeground(AuraComputedColor surface, bool isLight) =>
-    _computedForegroundColor(DesignColors.neutral900, surface, isLight);
-
-Color _computedSurfaceVariantForeground(
-  AuraComputedColor surface,
-  bool isLight,
-) => _computedForegroundColor(DesignColors.neutral700, surface, isLight);
-
-Color _computedForegroundColor(
-  Color lightColor,
-  AuraComputedColor darkSurface,
-  bool isLight,
-) => isLight ? lightColor : darkSurface.onColor();
+    isLight ? DesignColors.neutral900 : surface.onColor();
 
 AuraComputedColor _computedColor(double hue, double lightness, double chroma) =>
     AuraComputedColor.gamutMapped(

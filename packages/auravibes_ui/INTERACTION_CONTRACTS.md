@@ -7,6 +7,14 @@ resolved color for its interaction layer, not a background-color parameter.
 Pass an opaque theme color. The primitive applies fixed 8% hover/focus and 16%
 pressed layers; put a component's persistent background in `decoration`.
 
+## Density
+
+`AuraTheme.interactionSizes` owns the minimum target and single-line control
+height. Unless a theme overrides it, it follows `defaultTargetPlatform`: 32px
+on macOS, Windows and Linux (web included), 44px on iOS and 48px on Android.
+The theme enforces a 32px floor. Do not add per-screen platform checks or fixed
+48px sizes.
+
 ## Interactive State and Visual Validation
 
 Treat interaction states as part of the component contract, not as incidental
@@ -25,8 +33,7 @@ For underline tabs, preserve this hierarchy and geometry:
 - pressed: a 16% state layer limited to the tab hit target;
 - selected: persistent primary text plus a 2px primary indicator;
 - tab target: use `context.auraTheme.interactionSizes.minimumTargetSize`,
-  including horizontal padding; default is 48px and the theme enforces a 48px
-  floor;
+  including horizontal padding (see [Density](#density));
 - tab strip: one 1px divider below the full strip, with no per-tab border;
 - state-layer radius: `AuraBorderRadius.md` (6px); do not make the underline a
   filled pill or let the state background span the whole strip.

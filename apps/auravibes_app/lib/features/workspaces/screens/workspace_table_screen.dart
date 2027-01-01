@@ -42,6 +42,7 @@ class const WorkspaceTableScreen({
           : AppScreen(
               child: _TableState(screen: this, draftOpen: draftOpen),
               appBar: _TableToolbar(screen: this, draftOpen: draftOpen),
+              constrainContentWidth: false,
             ),
       canPop: !draftOpen.value,
     );

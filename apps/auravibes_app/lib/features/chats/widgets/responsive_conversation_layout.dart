@@ -546,7 +546,11 @@ _ConversationPanelMode _conversationPanelMode(
   _ConversationLayoutSizingRequest request,
 ) {
   final availableWidth = request.availableWidth;
-  final hasWideLayout = availableWidth >= DesignBreakpoints.lg;
+  final hasWideLayout =
+      availableWidth >=
+      ResponsiveConversationLayout.minimumMainContentWidth +
+          _dividerHitWidth +
+          ResponsiveConversationLayout.minimumSidePanelWidth;
   final showSideBySide = request.sidePanelVisible && hasWideLayout;
 
   return (

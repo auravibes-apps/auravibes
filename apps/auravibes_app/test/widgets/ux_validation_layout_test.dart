@@ -943,6 +943,50 @@ void main() {
     }
   });
 
+  testWidgets('conversation panel sits beside chat in a 1280 window', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = .macOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final fixture = await UxValidationFixture.create();
+    final _ = await fixture.pump(
+      tester,
+      '/workspaces/${fixture.workspaceId}/chats/${fixture.chatId}',
+      size: const Size(1280, 800),
+    );
+    await tester.tap(find.byTooltip('Open sidebar'));
+    await fixture.settle(tester);
+
+    expect(
+      find.byKey(const ValueKey('chat_side_panel_resize_handle')),
+      findsOneWidget,
+    );
+    expect(find.byType(ChatInputWidget).hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await fixture.close(tester);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('conversation without a model asks for one before attaching', (
+    tester,
+  ) async {
+    final fixture = await UxValidationFixture.create();
+    final _ = await fixture.pump(
+      tester,
+      '/workspaces/${fixture.workspaceId}/chats/${fixture.chatId}',
+    );
+    await tester.tap(find.byIcon(Icons.tune_rounded));
+    await fixture.settle(tester);
+
+    expect(
+      find.byTooltip(
+        'No model is selected. Choose a model to add attachments.',
+      ),
+      findsWidgets,
+    );
+    await fixture.close(tester);
+  });
+
   testWidgets('conversation task brief capture flow', (tester) async {
     final fixture = await UxValidationFixture.create();
     const size = Size(466, 678);
@@ -1783,7 +1827,7 @@ void main() {
   });
 
   for (final route in const ['new', 'existing']) {
-    testWidgets('compact $route chat keeps network disclosure in the header', (
+    testWidgets('compact $route chat keeps network disclosure in the menu', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
@@ -1807,20 +1851,16 @@ void main() {
           scale: 1,
           dark: false,
         );
-        final disclosure = find.byKey(
-          const ValueKey('local_workspace_network_disclosure'),
-        );
-        final agent = find.bySemanticsIdentifier('chat_agent_selector');
-        expect(disclosure, findsOneWidget);
-        expect(agent, findsOneWidget);
         expect(
-          tester.getCenter(disclosure).dy,
-          closeTo(tester.getCenter(agent).dy, 1),
+          find.bySemanticsIdentifier('chat_agent_selector'),
+          findsOneWidget,
         );
-        await tester.tap(disclosure);
+        await tester.tap(find.byIcon(Icons.tune_rounded));
+        final _ = await tester.pumpAndSettle();
+        await tester.tap(find.text('Local storage does not mean offline.'));
         final _ = await tester.pumpAndSettle();
         expect(
-          find.text('Local storage does not mean offline.'),
+          find.textContaining('Sending a message sends its text'),
           findsOneWidget,
         );
         await fixture.close(tester);
@@ -1992,7 +2032,7 @@ void main() {
           }
           if (name == 'CloudTools') {
             if (!ResponsiveShellLayout.isCompactDesktop(viewport.size.width)) {
-              expect(find.text('Design studio / Cloud'), findsOneWidget);
+              expect(find.text('Design studio'), findsOneWidget);
             }
             expect(find.text('Select + to add a tool.'), findsNothing);
             expect(find.byIcon(Icons.add), findsNothing);

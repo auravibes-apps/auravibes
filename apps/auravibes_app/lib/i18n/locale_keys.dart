@@ -977,6 +977,8 @@ abstract class LocaleKeys {
       'chats_screens.chat_conversation.attachment_audio_model_unsupported';
   static const chats_screens_chat_conversation_attachment_audio_local_unavailable =
       'chats_screens.chat_conversation.attachment_audio_local_unavailable';
+  static const chats_screens_chat_conversation_attachment_model_required =
+      'chats_screens.chat_conversation.attachment_model_required';
   static const chats_screens_chat_conversation_a2ui_image_loading =
       'chats_screens.chat_conversation.a2ui_image_loading';
   static const chats_screens_chat_conversation_a2ui_image_error =

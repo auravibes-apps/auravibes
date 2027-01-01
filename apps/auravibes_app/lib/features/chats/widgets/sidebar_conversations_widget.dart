@@ -149,6 +149,7 @@ class const _SidebarConversationsLoaded({
 
     return visibleChats.isEmpty
         ? const Column(
+            crossAxisAlignment: .stretch,
             children: [
               _SidebarConversationsSectionHeader(),
               _SidebarConversationsEmptyState(),
@@ -205,6 +206,7 @@ class const _SidebarConversationsList({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
+    crossAxisAlignment: .stretch,
     children: [
       const _SidebarConversationsSectionHeader(),
       for (final chat in chats)
@@ -266,10 +268,13 @@ class const _SidebarConversationsError<T extends Object>({
 class const _SidebarConversationsSectionHeader() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
+    // The large inset lines the text up with the navigation icons.
     return Padding(
-      padding: EdgeInsets.symmetric(
-        vertical: context.auraTheme.fromSpacing(.xs),
-        horizontal: context.auraTheme.fromSpacing(.sm),
+      padding: EdgeInsetsDirectional.fromSTEB(
+        context.auraTheme.fromSpacing(.lg),
+        context.auraTheme.fromSpacing(.md),
+        context.auraTheme.fromSpacing(.sm),
+        context.auraTheme.fromSpacing(.xs),
       ),
       child: const AuraText(
         child: TextLocale(LocaleKeys.sidebar_recent_chats),
@@ -284,13 +289,12 @@ class const _SidebarConversationsEmptyState() extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.symmetric(
-        vertical: context.auraTheme.fromSpacing(.md),
-        horizontal: context.auraTheme.fromSpacing(.sm),
+        vertical: context.auraTheme.fromSpacing(.xs),
+        horizontal: context.auraTheme.fromSpacing(.lg),
       ),
       child: const AuraText(
         child: TextLocale(LocaleKeys.sidebar_no_recent_chats),
         style: .bodySmall,
-        textAlign: .center,
       ),
     );
   }
@@ -315,12 +319,15 @@ class const _SidebarConversationsViewAllAction({
   required final String workspaceId,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => AuraButton(
-    onPressed: () => ChatsRoute(workspaceId: workspaceId).go(context),
-    child: const TextLocale(LocaleKeys.sidebar_view_all_chats),
+  Widget build(BuildContext context) => AuraTile(
+    child: const AuraText(
+      child: TextLocale(LocaleKeys.sidebar_view_all_chats),
+      style: .bodySmall,
+      tint: .primary,
+    ),
+    onTap: () => ChatsRoute(workspaceId: workspaceId).go(context),
     variant: .ghost,
     size: .small,
-    isFullWidth: true,
   );
 }
 
@@ -496,7 +503,8 @@ class const _SidebarConversationTileTrailing({
   Widget build(BuildContext context) {
     return AuraRow(
       children: [
-        _SidebarConversationStatus(content: content, status: status),
+        if (status.isAgentWorking || status.hasBrowserTabs)
+          _SidebarConversationStatus(content: content, status: status),
         _SidebarConversationTileMenu(content: content, status: status),
       ],
     );

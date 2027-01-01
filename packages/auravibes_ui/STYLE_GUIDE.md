@@ -6,8 +6,9 @@ This guide establishes the **const-first design pattern** for the AuraVibes UI c
 
 Shared components and tokens follow the [visual blacklist](../../.agents/skills/ux-view-clarity/references/visual-design-rules.md#assessing-generic-looking-ui), including accessible alternatives for prohibited treatments.
 
-`AuraCardStyle.glass` is a compatibility alias for the bordered surface. Input
-height tokens are 48, 56, and 64 logical pixels. Components accept optional
+`AuraCardStyle.glass` is a compatibility alias for the bordered surface.
+Single-line inputs, dropdowns and buttons follow the theme density (see
+[interaction contracts](INTERACTION_CONTRACTS.md#density)). Components accept optional
 semantic labels from callers; applications supply localized labels when the
 visible child does not describe a control or status. Date/time picker and dialog
 labels use host-provided Material localizations when an override is omitted;

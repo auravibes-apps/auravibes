@@ -7,6 +7,7 @@ import 'package:auravibes_app/features/chats/models/conversation_archive.dart';
 import 'package:auravibes_app/features/chats/services/chat_attachment_modality.dart';
 import 'package:auravibes_app/features/chats/services/local_chat_attachment_service.dart';
 import 'package:auravibes_app/features/chats/widgets/chat_input_widget.dart';
+import 'package:auravibes_app/features/chats/widgets/chat_reasoning_controls.dart';
 import 'package:auravibes_app/features/skills/models/available_skill.dart';
 import 'package:auravibes_app/features/skills/providers/conversation_skill_selector_provider.dart';
 import 'package:auravibes_app/features/skills/providers/conversation_skill_selector_state.dart';
@@ -30,6 +31,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:riverpod/riverpod.dart';
 
 import '../../../helpers/test_provider_scope.dart';
+
+/// Mirrors the app scroll behavior, which adds a scrollbar on every platform.
+class const _AlwaysScrollbarBehavior() extends MaterialScrollBehavior {
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => Scrollbar(child: child, controller: details.controller);
+}
 
 void main() {
   test('AttachmentDisplayNames.unique keeps first label unchanged', () {
@@ -95,6 +106,7 @@ void main() {
     WorkspaceSession workspaceSession = const WorkspaceSession(
       LocalWorkspaceRef(localWorkspaceId: 'ws-1'),
     ),
+    ScrollBehavior? scrollBehavior,
   }) {
     Key? chatInputKey(String? conversationId) {
       if (reuseChatInputForContextChanges) {
@@ -230,6 +242,7 @@ void main() {
                 ...context.localizationDelegates,
               ],
               supportedLocales: context.supportedLocales,
+              scrollBehavior: scrollBehavior,
             );
           },
         ),
@@ -544,7 +557,7 @@ void main() {
     }
   });
 
-  testWidgets('skills count stays visible at zero and narrow width', (
+  testWidgets('narrow composer keeps skills in the options menu', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 800);
@@ -563,7 +576,13 @@ void main() {
         skillSelectorState: _skillSelectorState(0),
       ),
     );
-    expect(find.text('0'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('chat_skills_button')),
+      findsNothing,
+    );
+    await tester.tap(find.byIcon(Icons.tune_rounded));
+    final _ = await tester.pumpAndSettle();
+    expect(find.text('Conversation skills'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1628,8 +1647,8 @@ void main() {
         )
         .map((scope) => scope.radius)
         .toList();
-    expect(composerRadii, contains(16));
-    expect(composerRadii, contains(12));
+    expect(composerRadii, contains(10));
+    expect(composerRadii, contains(6));
     expect(
       find.byKey(const ValueKey<String>('chat_voice_button')),
       kIsWeb ? findsNothing : findsOneWidget,
@@ -1664,6 +1683,207 @@ void main() {
     );
 
     sendCompleter.complete();
+  });
+
+  group('typing', () {
+    final sent = <String>[];
+    setUp(sent.clear);
+
+    void testDesktop(String description, WidgetTesterCallback callback) {
+      testWidgets(
+        description,
+        callback,
+        variant: TargetPlatformVariant.desktop(),
+      );
+    }
+
+    void testMobile(String description, WidgetTesterCallback callback) {
+      testWidgets(
+        description,
+        callback,
+        variant: const TargetPlatformVariant({.android, .iOS}),
+      );
+    }
+
+    Future<EditableText> pumpComposer(
+      WidgetTester tester, [
+      String text = 'Hello agent',
+    ]) async {
+      final _ = await pumpAndInit(
+        tester,
+        buildSubject(onSendMessage: (draft) => sent.add(draft.text)),
+      );
+      await tester.enterText(find.byType(EditableText), text);
+      await tester.pump();
+
+      return tester.widget<EditableText>(find.byType(EditableText));
+    }
+
+    Future<bool> pressReturn(
+      WidgetTester tester, {
+      LogicalKeyboardKey? modifier,
+    }) async {
+      if (modifier != null) {
+        final _ = await tester.sendKeyDownEvent(modifier);
+      }
+      final handled = await tester.sendKeyEvent(.enter);
+      if (modifier != null) {
+        final _ = await tester.sendKeyUpEvent(modifier);
+      }
+      await tester.pump();
+
+      return handled;
+    }
+
+    testDesktop('Return sends and keeps focus', (tester) async {
+      final field = await pumpComposer(tester);
+
+      expect(await pressReturn(tester), isTrue);
+
+      expect(sent, ['Hello agent']);
+      expect(field.controller.text, isEmpty);
+      expect(field.focusNode.hasFocus, isTrue);
+    });
+
+    testDesktop('holding Return sends once', (tester) async {
+      final field = await pumpComposer(tester);
+
+      final _ = await tester.sendKeyDownEvent(.enter);
+      await tester.pump();
+      expect(await tester.sendKeyRepeatEvent(.enter), isTrue);
+      final _ = await tester.sendKeyUpEvent(.enter);
+
+      expect(sent, ['Hello agent']);
+      expect(field.controller.text, isEmpty);
+    });
+
+    testDesktop('Shift+Return leaves the newline to the text field', (
+      tester,
+    ) async {
+      final field = await pumpComposer(tester);
+
+      expect(await pressReturn(tester, modifier: .shiftLeft), isFalse);
+      // The platform inserts the newline, then reports the input action.
+      expect(
+        tester.testTextInput.setClientArgs?['inputAction'],
+        'TextInputAction.newline',
+      );
+      await tester.testTextInput.receiveAction(.newline);
+      await tester.pump();
+
+      expect(sent, isEmpty);
+      expect(field.controller.text, 'Hello agent');
+      expect(field.focusNode.hasFocus, isTrue);
+    });
+
+    testDesktop('Return commits an active IME composition before sending', (
+      tester,
+    ) async {
+      final _ = await pumpComposer(tester);
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'nihao',
+          selection: .collapsed(offset: 5),
+          composing: .new(start: 0, end: 5),
+        ),
+      );
+      await tester.pump();
+
+      expect(await pressReturn(tester), isFalse);
+      expect(sent, isEmpty);
+
+      await tester.enterText(find.byType(EditableText), 'committed');
+      await tester.pump();
+      expect(await pressReturn(tester), isTrue);
+      expect(sent, ['committed']);
+    });
+
+    testDesktop('send button keeps focus in the composer', (tester) async {
+      final field = await pumpComposer(tester);
+
+      await tester.tap(find.byIcon(Icons.arrow_upward).hitTestable());
+      await tester.pump();
+
+      expect(sent, ['Hello agent']);
+      expect(field.focusNode.hasFocus, isTrue);
+    });
+
+    testMobile('Return leaves the newline to the text field', (tester) async {
+      final field = await pumpComposer(tester);
+
+      expect(await pressReturn(tester), isFalse);
+      expect(
+        tester.testTextInput.setClientArgs?['inputAction'],
+        'TextInputAction.newline',
+      );
+      await tester.testTextInput.receiveAction(.newline);
+      await tester.pump();
+
+      expect(sent, isEmpty);
+      expect(field.focusNode.hasFocus, isTrue);
+    });
+
+    for (final modifier in <LogicalKeyboardKey>[.metaLeft, .controlLeft]) {
+      testMobile('${modifier.debugName}+Return sends', (tester) async {
+        final _ = await pumpComposer(tester, 'first\nsecond');
+
+        expect(await pressReturn(tester, modifier: modifier), isTrue);
+
+        expect(sent, ['first\nsecond']);
+      });
+    }
+
+    testMobile('send button does not reopen a closed keyboard', (tester) async {
+      final field = await pumpComposer(tester);
+      field.focusNode.unfocus();
+      await tester.pump();
+
+      await tester.tap(find.byIcon(Icons.arrow_upward).hitTestable());
+      await tester.pump();
+
+      expect(sent, ['Hello agent']);
+      expect(field.focusNode.hasFocus, isFalse);
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
+    testWidgets('grows to eight lines, then scrolls', (tester) async {
+      tester.view.physicalSize = const Size(900, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final _ = await pumpComposer(tester, 'one');
+      final input = find.byType(EditableText);
+      final line = tester.getSize(input).height;
+
+      Future<double> heightFor(int lines) async {
+        await tester.enterText(input, List.filled(lines, 'x').join('\n'));
+        final _ = await tester.pumpAndSettle();
+
+        return tester.getSize(input).height;
+      }
+
+      expect(await heightFor(5), moreOrLessEquals(line * 5, epsilon: 1));
+      expect(await heightFor(8), moreOrLessEquals(line * 8, epsilon: 1));
+      expect(await heightFor(20), moreOrLessEquals(line * 8, epsilon: 1));
+    });
+
+    testWidgets('shrinks when the keyboard opens', (tester) async {
+      tester.view.physicalSize = const Size(375, 667);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final _ = await pumpComposer(tester, List.filled(20, 'x').join('\n'));
+      final input = find.byType(EditableText);
+      final closed = tester.getSize(input).height;
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      final _ = await tester.pumpAndSettle();
+
+      expect(tester.getSize(input).height, lessThan(closed));
+      expect(
+        tester.getSize(find.byType(AuraInput)).height,
+        lessThan(667 - 300),
+      );
+      expect(tester.takeException(), isNull);
+    });
   });
 
   testWidgets('sends attachment-only drafts once', (tester) async {
@@ -2714,6 +2934,7 @@ void main() {
     expect(await tester.sendKeyEvent(.tab), isTrue);
     expect(await tester.sendKeyEvent(.tab), isTrue);
     expect(await tester.sendKeyEvent(.tab), isTrue);
+    expect(await tester.sendKeyEvent(.tab), isTrue);
 
     expect(await tester.sendKeyEvent(.enter), isTrue);
     final pumpCount = await tester.pumpAndSettle();
@@ -2723,10 +2944,80 @@ void main() {
     expect(find.text('reasoning settings'), findsOneWidget);
   });
 
-  testWidgets('composer controls share one row in requested order', (
+  for (final (:width, :rows) in const [
+    (width: 320.0, rows: 2),
+    (width: 390.0, rows: 1),
+  ]) {
+    testWidgets('composer controls use $rows row(s) at ${width}pt', (
+      tester,
+    ) async {
+      overridePlatform(.iOS);
+      tester.view.physicalSize = .new(width, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final _ = await pumpAndInit(
+        tester,
+        buildSubject(
+          onSendMessage: (_) {
+            final _ = Object();
+          },
+          onToolAccessModeChanged: (_) => _noop(),
+          locale: const Locale('es'),
+          modelSheetControl: const Text('sheet model'),
+          agentSheetControl: const Text('sheet agent'),
+          modelCompactControl: const Text(
+            'compact model',
+            overflow: .ellipsis,
+            maxLines: 1,
+          ),
+          agentCompactControl: const Text('compact agent'),
+          reasoningSettingsControl: const Text('reasoning settings'),
+        ),
+      );
+
+      // The model keeps its name; the agent keeps its name once wrapped.
+      expect(find.text('compact model'), findsOneWidget);
+      expect(
+        find.text('compact agent'),
+        rows == 2 ? findsOneWidget : findsNothing,
+      );
+      double center(String key) =>
+          tester.getCenter(find.byKey(ValueKey<String>(key))).dy;
+      expect(
+        center('chat_agent_selector'),
+        closeTo(center('chat_attachment_options_button'), 1),
+      );
+      expect(
+        center('chat_send_button') - center('chat_attachment_options_button'),
+        rows == 2 ? greaterThan(20) : closeTo(0, 1),
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byKey(const ValueKey<String>('chat_reasoning_selector')),
+        findsNothing,
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('chat_model_selector')),
+      );
+      final pumpCount = await tester.pumpAndSettle();
+      expect(pumpCount, greaterThanOrEqualTo(0));
+
+      expect(find.text('sheet model'), findsOneWidget);
+      expect(find.text('reasoning settings'), findsOneWidget);
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
+
+  testWidgets('model list and reasoning settings scroll independently', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(320, 800);
+    overridePlatform(.iOS);
+    tester.view.physicalSize = const Size(390, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -2734,55 +3025,34 @@ void main() {
     final _ = await pumpAndInit(
       tester,
       buildSubject(
-        onSendMessage: (_) {
-          final _ = Object();
-        },
-        onToolAccessModeChanged: (_) => _noop(),
-        locale: const Locale('es'),
-        modelSheetControl: const Text('sheet model'),
-        agentSheetControl: const Text('sheet agent'),
-        modelCompactControl: const Text(
-          'compact model',
-          overflow: .ellipsis,
-          maxLines: 1,
+        onSendMessage: (_) => _noop(),
+        modelSheetControl: ListView(children: const [Text('sheet model')]),
+        modelCompactControl: const Text('compact model'),
+        reasoningSettingsControl: ChatReasoningControls(
+          options: [
+            const ReasoningOption.toggle(),
+            ReasoningOption.effort(['low', 'medium', 'high', 'xhigh']),
+          ],
+          value: null,
+          onChanged: (_) => _noop(),
         ),
-        agentCompactControl: const Text('compact agent'),
-        reasoningSettingsControl: const Text('reasoning settings'),
+        scrollBehavior: const _AlwaysScrollbarBehavior(),
       ),
     );
-
-    expect(find.text('compact model'), findsOneWidget);
-    expect(find.text('compact agent'), findsOneWidget);
-    expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
-    final controlKeys = [
-      'chat_attachment_options_button',
-      'chat_tool_access_mode',
-      'chat_model_selector',
-      'chat_voice_button',
-      'chat_send_button',
-    ];
-    final centers = [
-      for (final key in controlKeys)
-        tester.getCenter(find.byKey(ValueKey<String>(key))),
-    ];
-    for (var index = 1; index < centers.length; index++) {
-      expect(centers[index - 1].dy, closeTo(centers[index].dy, 1));
-      if (index > 0) {
-        expect(centers[index - 1].dx, lessThan(centers[index].dx));
-      }
-    }
-    expect(tester.takeException(), isNull);
-    expect(
-      find.byKey(const ValueKey<String>('chat_reasoning_selector')),
-      findsNothing,
+    await tester.tap(find.byKey(const ValueKey<String>('chat_model_selector')));
+    final _ = await tester.pumpAndSettle();
+    final effort = find.byKey(
+      const ValueKey<String>('chat_reasoning_effort_disclosure'),
     );
+    await tester.tap(effort);
+    final _ = await tester.pumpAndSettle();
+    final top = tester.getTopLeft(effort).dy;
+    await tester.drag(effort, const Offset(0, -60));
+    final _ = await tester.pumpAndSettle();
 
-    await tester.tap(find.text('compact model'));
-    final pumpCount = await tester.pumpAndSettle();
-    expect(pumpCount, greaterThanOrEqualTo(0));
-
-    expect(find.text('sheet model'), findsOneWidget);
-    expect(find.text('reasoning settings'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    expect(tester.getTopLeft(effort).dy, lessThan(top));
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('model selector opens from blank space inside its target', (
@@ -2846,7 +3116,7 @@ void main() {
   });
 
   testWidgets('compact agent control opens sheet control', (tester) async {
-    tester.view.physicalSize = const Size(400, 800);
+    tester.view.physicalSize = const Size(800, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -2870,7 +3140,7 @@ void main() {
   });
 
   testWidgets('agent tile opens sheet', (tester) async {
-    tester.view.physicalSize = const Size(400, 800);
+    tester.view.physicalSize = const Size(800, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -2902,7 +3172,7 @@ void main() {
       () => FocusManager.instance.highlightStrategy = previousStrategy,
     );
 
-    tester.view.physicalSize = const Size(400, 800);
+    tester.view.physicalSize = const Size(800, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

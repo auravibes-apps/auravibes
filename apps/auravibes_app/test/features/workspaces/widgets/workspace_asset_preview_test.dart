@@ -11,6 +11,7 @@ import 'package:auravibes_ui/ui.dart';
 import 'package:crypto/crypto.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -105,19 +106,58 @@ void main() {
     final pending = Completer<WorkspaceFile>();
     metadata = pending;
     repository.denied = true;
-    await tester.tap(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is AuraButton &&
-            widget.identifier == 'workspace_file_reload',
-      ),
-    );
+    expect(find.text('Reload'), findsNothing);
+    ProviderScope.containerOf(tester.element(find.byType(WorkspaceFileScreen)))
+      ..invalidate(workspaceAssetPreviewProvider('one', 'asset'))
+      ..invalidate(workspaceFileProvider('one', 'file'));
     final _ = await tester.pump();
     expect(find.text('Private notes'), findsNothing);
     pending.complete(file);
     final _ = await tester.pumpAndSettle();
     expect(find.text('Private notes'), findsNothing);
+    final reload = find.widgetWithText(AuraButton, 'Reload');
+    expect(reload, findsOneWidget);
+    expect(tester.getSize(reload).width, lessThan(400));
+    repository.denied = false;
+    await tester.tap(reload);
+    final _ = await tester.pumpAndSettle();
+    expect(find.text('Private notes'), findsOneWidget);
+    expect(reload, findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('file that fails to load shows one inline Reload', (
+    tester,
+  ) async {
+    var attempts = 0;
+    await tester.runAsync(() async {
+      await tester.pumpWidget(
+        TestableApp(
+          child: Scaffold(
+            body: WorkspaceFileScreen(
+              workspaceId: 'one',
+              fileId: 'file',
+              onBack: () => fail('Back should not be invoked'),
+            ),
+          ),
+          overrides: [
+            workspaceFileProvider('one', 'file').overrideWith((ref) async {
+              attempts++;
+              // An Error skips the automatic provider retry.
+              throw StateError('disk failure');
+            }),
+          ],
+          workspaceId: 'one',
+        ),
+      );
+    });
+    final _ = await tester.pumpAndSettle();
+    final reload = find.widgetWithText(AuraButton, 'Reload');
+    expect(reload, findsOneWidget);
+    expect(tester.getSize(reload).width, lessThan(400));
+    await tester.tap(reload);
+    final _ = await tester.pumpAndSettle();
+    expect(attempts, 2);
   });
 
   testWidgets(
@@ -153,7 +193,9 @@ void main() {
       );
       final pending = Completer<WorkspaceAsset>();
       repository.pending = pending;
-      await tester.tap(find.text('Reload'));
+      ProviderScope.containerOf(
+        tester.element(find.byType(WorkspaceAssetPreviewPanel)),
+      ).invalidate(workspaceAssetPreviewProvider('one', 'asset'));
       final _ = await tester.pump();
       expect(find.text(prefix), findsNothing);
       pending.completeError(const WorkspaceAssetException(.denied));

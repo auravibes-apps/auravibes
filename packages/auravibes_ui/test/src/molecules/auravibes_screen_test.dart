@@ -100,13 +100,9 @@ void main() {
       expect(find.byType(AuraAppBar), findsOneWidget);
       expect(find.byType(AppBar), findsOneWidget);
 
-      final title = tester.widget<AuraText>(
-        find.descendant(
-          of: find.byType(AppBar),
-          matching: find.byType(AuraText),
-        ),
-      );
-      expect(title.style, AuraTextStyle.heading5);
+      final title = DefaultTextStyle.of(tester.element(find.text('My Screen')))
+          .style;
+      expect(title.fontSize, 17);
 
       final appBar = tester.widget<AppBar>(find.byType(AppBar));
       expect(appBar.leadingWidth, leadingWidth);

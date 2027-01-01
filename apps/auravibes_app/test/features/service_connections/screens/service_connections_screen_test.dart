@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/data/database/drift/app_database.dart';
 import 'package:auravibes_app/data/repositories/model_connection_repository.dart';
 import 'package:auravibes_app/data/repositories/service_connection_repository.dart';
@@ -24,6 +25,7 @@ import 'package:auravibes_app/features/service_connections/screens/service_conne
 import 'package:auravibes_app/features/service_connections/usecases/delete_service_connection_usecase.dart';
 import 'package:auravibes_app/features/service_connections/usecases/service_connections_action_usecase.dart';
 import 'package:auravibes_app/features/service_connections/usecases/test_mcp_connection_usecase.dart';
+import 'package:auravibes_app/features/tools/widgets/add_mcp_modal.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_ref.dart';
 import 'package:auravibes_app/features/workspaces/providers/workspace_access_provider.dart';
 import 'package:auravibes_app/features/workspaces/providers/workspace_session_provider.dart';
@@ -31,6 +33,7 @@ import 'package:auravibes_app/providers/app_providers.dart';
 import 'package:auravibes_app/router/workspace_navigation.dart';
 import 'package:auravibes_app/services/encryption_service.dart';
 import 'package:auravibes_app/services/secret_key_manager.dart';
+import 'package:auravibes_app/widgets/aura_legacy_material_bridge.dart';
 import 'package:auravibes_ui/ui.dart';
 import 'package:cryptography/cryptography.dart';
 import 'package:drift/drift.dart' hide isNull;
@@ -514,6 +517,36 @@ void main() {
       findsOneWidget,
     );
   });
+
+  // The define is compile time, so run this file without it to cover the case.
+  if (!AppEnvConfig.cloudEnabled) {
+    testWidgets('services add opens the MCP form when cloud is off', (
+      tester,
+    ) async {
+      _addWidgetTearDown(tester);
+      final container = _syncTestContainer(
+        .new(syncApiModelsUseCase: _MockSyncApiModelsUseCase()),
+        connections: [
+          _mcpConnection(name: 'Notion', displayStatus: .connected),
+        ],
+      );
+      addTearDown(container.dispose);
+      await _pumpScreen(
+        tester,
+        container,
+        _syncWorkspaceId,
+        view: .services,
+        legacyMaterialBridge: true,
+      );
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('service_connections_add')),
+      );
+      final _ = await tester.pumpAndSettle();
+
+      expect(find.byType(AddMcpModal), findsOneWidget);
+    });
+  }
 
   testWidgets('shows catalog connectors and filters by offered tools', (
     tester,
@@ -1334,6 +1367,7 @@ Future<void> _pumpScreen(
   Locale locale = const Locale('en'),
   ConnectionDestination view = .overview,
   Size surfaceSize = const Size(1000, 1200),
+  bool legacyMaterialBridge = false,
 }) async {
   await tester.binding.setSurfaceSize(surfaceSize);
   addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -1351,8 +1385,15 @@ Future<void> _pumpScreen(
                     workspaceId: workspaceId,
                     view: view,
                   ),
-                  builder: (context, child) =>
-                      AuraSnackBarHost(child: child ?? const SizedBox.shrink()),
+                  builder: (context, child) {
+                    final host = AuraSnackBarHost(
+                      child: child ?? const SizedBox.shrink(),
+                    );
+
+                    return legacyMaterialBridge
+                        ? AuraLegacyMaterialBridge(child: host)
+                        : host;
+                  },
                   theme: .new(fontFamily: 'Inter'),
                   locale: context.locale,
                   localizationsDelegates: [

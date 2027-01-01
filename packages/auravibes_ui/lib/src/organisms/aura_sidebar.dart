@@ -422,50 +422,61 @@ class const _AuraSidebarItemContent({
 
     return AuraPadding(
       child: AuraText(
-        child: Stack(
-          alignment: AlignmentDirectional.centerStart,
-          children: [
-            Padding(
-              padding: EdgeInsetsDirectional.only(start: 8 * (1 - progress)),
-              child: Align(
-                alignment: AlignmentDirectional.centerStart,
-                heightFactor: 1,
-                child: icon,
+        // Weight marks selection without relying on color.
+        child: DefaultTextStyle.merge(
+          style: TextStyle(
+            fontWeight: selected
+                ? context.auraTheme.typography.fontWeightSemibold
+                : null,
+          ),
+          child: Stack(
+            alignment: AlignmentDirectional.centerStart,
+            children: [
+              Padding(
+                padding: EdgeInsetsDirectional.only(start: 8 * (1 - progress)),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  heightFactor: 1,
+                  child: icon,
+                ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 32),
-              child: ClipRect(
-                child: Opacity(
-                  opacity: progress,
-                  child: ExcludeSemantics(
-                    excluding: !isExpanded,
-                    child: LayoutBuilder(
-                      builder: (context, constraints) => OverflowBox(
-                        fit: OverflowBoxFit.deferToChild,
-                        alignment: AlignmentDirectional.centerStart,
-                        minWidth: constraints.maxWidth < 200
-                            ? 200
-                            : constraints.maxWidth,
-                        maxWidth: constraints.maxWidth < 200
-                            ? 200
-                            : constraints.maxWidth,
-                        child: Align(
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 32),
+                child: ClipRect(
+                  child: Opacity(
+                    opacity: progress,
+                    child: ExcludeSemantics(
+                      excluding: !isExpanded,
+                      child: LayoutBuilder(
+                        builder: (context, constraints) => OverflowBox(
+                          fit: OverflowBoxFit.deferToChild,
                           alignment: AlignmentDirectional.centerStart,
-                          heightFactor: 1,
-                          child: label,
+                          minWidth: constraints.maxWidth < 200
+                              ? 200
+                              : constraints.maxWidth,
+                          maxWidth: constraints.maxWidth < 200
+                              ? 200
+                              : constraints.maxWidth,
+                          child: Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            heightFactor: 1,
+                            child: label,
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
         tint: selected ? AuraTint.primary : null,
       ),
-      padding: const .symmetric(horizontal: .md, vertical: .sm),
+      padding: .symmetric(
+        horizontal: .md,
+        vertical: context.auraTheme.interactionSizes.isCompact ? .xs : .sm,
+      ),
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:auravibes_app/features/workspaces/models/workspace_query_filter_validation.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_record_change.dart';
@@ -122,7 +123,8 @@ class _ColumnWidthLoad(
 
 class _Draft {
   new(this.selecting, this.draftOpen)
-    : query = useState(const WorkspaceRecordQuery()),
+    : compact = MediaQuery.sizeOf(useContext()).width < DesignBreakpoints.sm,
+      query = useState(const WorkspaceRecordQuery()),
       controls = useState(false),
       selected = useState<Map<String, WorkspaceRecord>>({}),
       hiddenColumns = useState(<String>{}),
@@ -145,6 +147,7 @@ class _Draft {
     return _Draft(selectionMode ?? localSelection, draftOpen ?? localDraft);
   }
 
+  final bool compact;
   final ValueNotifier<WorkspaceRecordQuery> query;
   final ValueNotifier<bool> controls;
   final ValueNotifier<bool> selecting;
@@ -746,10 +749,12 @@ class const _SpreadsheetCell(
 
   void _edit() {
     if (owner.draft.editing.value) return;
-    owner.draft.active.value = (record: record.id, column: column.id);
-    owner.draft.values.value = {...record.values};
-    owner.draft.editing.value = true;
-    owner.draft.draftOpen.value = true;
+    // The phone keyboard scrolls the grid until the column header is gone.
+    if (owner.draft.compact && _editsInline(column.type)) {
+      owner.onRecord(record);
+    } else {
+      _openCellEditor(this);
+    }
   }
 
   KeyEventResult _key(FocusNode _, KeyEvent event) {
@@ -794,6 +799,19 @@ class const _SpreadsheetCell(
     if (!ref.context.mounted) return;
     _finishCellSave(owner.draft, owner.browser.workspaceId, ref);
   }
+}
+
+bool _editsInline(WorkspaceColumnType type) => switch (type) {
+  .text || .number || .url || .email || .phone => true,
+  _ => false,
+};
+
+void _openCellEditor(_SpreadsheetCell cell) {
+  final draft = cell.owner.draft;
+  draft.active.value = (record: cell.record.id, column: cell.column.id);
+  draft.values.value = {...cell.record.values};
+  draft.editing.value = true;
+  draft.draftOpen.value = true;
 }
 
 class const _CellSelection(final _SpreadsheetCell cell, final FocusNode focus) {
@@ -1024,7 +1042,10 @@ class const _CellContainer(final _CellBox box, final ColorScheme colors)
       border: box._border(colors),
     ),
     width: _width,
-    height: _cellHeight,
+    height: max(
+      _cellHeight,
+      MediaQuery.textScalerOf(context).scale(_cellHeight),
+    ),
     child: _CellTextStyle(box, colors),
   );
 }
@@ -1036,6 +1057,8 @@ class const _CellTextStyle(final _CellBox box, final ColorScheme colors)
     style: .new(
       color: box.cell._editing ? colors.onPrimaryContainer : colors.onSurface,
     ),
+    overflow: .ellipsis,
+    maxLines: 1,
     child: _CellContentSelector(box.cell, box.action, box.ref, box.link),
   );
 }
@@ -1340,10 +1363,7 @@ class const _SpreadsheetEditor(
 ) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    if (switch (cell.column.type) {
-      .text || .number || .url || .email || .phone => true,
-      _ => false,
-    }) {
+    if (_editsInline(cell.column.type)) {
       return _InlineScalarEditor(cell, action, ref);
     }
 

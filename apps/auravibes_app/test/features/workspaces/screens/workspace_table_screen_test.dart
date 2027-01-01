@@ -10,6 +10,7 @@ import 'package:auravibes_app/features/workspaces/screens/workspace_items_screen
 import 'package:auravibes_app/features/workspaces/screens/workspace_table_screen.dart';
 import 'package:auravibes_app/features/workspaces/usecases/organize_workspace_tables_usecase.dart';
 import 'package:auravibes_app/features/workspaces/widgets/workspace_record_browser.dart';
+import 'package:auravibes_app/features/workspaces/widgets/workspace_record_editor.dart';
 import 'package:auravibes_app/features/workspaces/widgets/workspace_record_fields.dart';
 import 'package:auravibes_app/features/workspaces/widgets/workspace_reference_label.dart';
 import 'package:auravibes_app/providers/app_providers.dart';
@@ -18,6 +19,7 @@ import 'package:auravibes_ui/ui.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -501,6 +503,70 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final textScale in [1.0, 2.0]) {
+    testWidgets('long names stay on one whole line at ${textScale}x text', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = textScale;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await _pumpPhoneTable(tester);
+
+      final name = tester.renderObject<RenderParagraph>(
+        find.text(_longName(0)),
+      );
+      expect(
+        name.getMaxIntrinsicHeight(name.size.width),
+        lessThanOrEqualTo(name.size.height),
+      );
+    });
+  }
+
+  for (final row in [0, 4, 9]) {
+    testWidgets('editing row $row on a phone keeps the column name in view', (
+      tester,
+    ) async {
+      await _pumpPhoneTable(tester);
+
+      final cell = find.byKey(ValueKey('workspace_cell_row-${row}_label'));
+      await tester.tap(cell);
+      final _ = await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.edit_outlined));
+      final _ = await tester.pumpAndSettle();
+
+      final field = find.byWidgetPredicate(
+        (widget) =>
+            widget is AuraInput &&
+            widget.identifier == 'workspace_record_value',
+      );
+      final input = find.descendant(
+        of: field,
+        matching: find.byType(EditableText),
+      );
+      await tester.showKeyboard(input);
+      tester.view.viewInsets = const FakeViewPadding(bottom: 336);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pump();
+      final _ = await tester.pumpAndSettle();
+
+      expect(
+        tester.widget<EditableText>(input).controller.text,
+        _longName(row),
+      );
+      final name = find.descendant(
+        of: find.byType(WorkspaceRecordEditor),
+        matching: find.text('Name'),
+      );
+      final list = find
+          .ancestor(of: field, matching: find.byType(Scrollable))
+          .first;
+      expect(
+        tester.getRect(name).top,
+        greaterThanOrEqualTo(tester.getRect(list).top),
+      );
+      expect(tester.getRect(input).bottom, lessThanOrEqualTo(508));
+    });
+  }
 
   testWidgets('arrow keys move cell selection and Enter edits selected cell', (
     tester,
@@ -1288,6 +1354,59 @@ void main() {
     expect(find.byType(DataTable), findsOneWidget);
     expect(find.text('Saved on selection'), findsWidgets);
   });
+}
+
+String _longName(int row) => 'Quarterly customer research interview notes $row';
+
+Future<void> _pumpPhoneTable(WidgetTester tester) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(390, 844);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  addTearDown(tester.view.resetPhysicalSize);
+  const table = WorkspaceTable(
+    id: 'table',
+    name: 'Contacts',
+    labelColumnId: 'label',
+    columns: [
+      WorkspaceColumn(id: 'label', name: 'Name'),
+      WorkspaceColumn(id: 'notes', name: 'Notes'),
+    ],
+    revision: 1,
+    schemaRevision: 1,
+  );
+  await tester.runAsync(
+    () => tester.pumpWidget(
+      TestableApp(
+        child: const WorkspaceTableScreen(
+          workspaceId: 'one',
+          tableId: 'table',
+          onBack: _noop,
+        ),
+        overrides: [
+          workspaceTableProvider(
+            'one',
+            'table',
+          ).overrideWith((ref) async => table),
+          workspaceRecordQueryProvider.overrideWith(
+            (ref, arguments) async => WorkspaceRecordPage(
+              records: [
+                for (var row = 0; row < 12; row++)
+                  WorkspaceRecord(
+                    id: 'row-$row',
+                    tableId: 'table',
+                    values: {'label': _longName(row)},
+                    revision: 1,
+                  ),
+              ],
+              hasMore: false,
+            ),
+          ),
+        ],
+        workspaceId: 'one',
+      ),
+    ),
+  );
+  final _ = await tester.pumpAndSettle();
 }
 
 Future<void> _settleDatabase(WidgetTester tester) async {

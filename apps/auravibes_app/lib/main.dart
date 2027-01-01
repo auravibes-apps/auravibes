@@ -634,7 +634,10 @@ ThemeData _buildBaseThemeCore(_AuraThemeParts parts) {
   final foundation = _baseThemeFoundation(parts);
 
   return _baseThemeInputStyle(
-    _baseThemeInteractionColors(foundation, colors),
+    _baseThemeButtonStyle(
+      _baseThemeInteractionColors(foundation, colors),
+      colors,
+    ),
     colors,
   );
 }
@@ -652,11 +655,39 @@ ThemeData _baseThemeInteractionColors(
   ThemeData theme,
   AuraColorScheme colors,
 ) => theme.copyWith(
-  focusColor: colors.surfaceVariant,
+  focusColor: _focusFill(colors, theme.brightness),
   highlightColor: Colors.transparent,
   hoverColor: Colors.transparent,
+  listTileTheme: const .new(shape: AuraFocusRingBorder()),
   splashColor: Colors.transparent,
 );
+
+/// Accent-hued ink focus color: 3:1 on surfaces, 4.5:1 under body text.
+///
+/// Menu items and ink wells fill with this color, so full primary would hide
+/// their labels.
+Color _focusFill(AuraColorScheme colors, Brightness brightness) =>
+    AuraComputedColor.gamutMapped(
+      hue: OKLCHColor.fromColor(colors.primary).hue,
+      lightness: brightness == Brightness.light ? 0.62 : 0.55,
+      chroma: 0.06,
+    ).toColor();
+
+ThemeData _baseThemeButtonStyle(ThemeData theme, AuraColorScheme colors) {
+  final focusRing = AuraFocusRing.buttonSide(colors.primary);
+
+  return theme.copyWith(
+    filledButtonTheme: .new(style: .new(side: focusRing)),
+    outlinedButtonTheme: .new(style: .new(side: focusRing)),
+    textButtonTheme: .new(
+      style: .new(
+        overlayColor: _focusOnlyOverlay(colors.surfaceVariant),
+        side: focusRing,
+        splashFactory: NoSplash.splashFactory,
+      ),
+    ),
+  );
+}
 
 ThemeData _baseThemeInputStyle(ThemeData theme, AuraColorScheme colors) {
   final primary = colors.primary;
@@ -664,12 +695,6 @@ ThemeData _baseThemeInputStyle(ThemeData theme, AuraColorScheme colors) {
   return theme.copyWith(
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       splashColor: Colors.transparent,
-    ),
-    textButtonTheme: .new(
-      style: .new(
-        overlayColor: _focusOnlyOverlay(colors.surfaceVariant),
-        splashFactory: NoSplash.splashFactory,
-      ),
     ),
     textSelectionTheme: .new(
       cursorColor: primary,
@@ -879,11 +904,15 @@ DialogThemeData _auraBaseDialogTheme(
 
 IconButtonThemeData _auraIconButtonTheme(AuraColorScheme colors) {
   return IconButtonThemeData(
-    style: IconButton.styleFrom(
-      foregroundColor: colors.onSurfaceVariant,
-      disabledForegroundColor: colors.outline,
-      splashFactory: NoSplash.splashFactory,
-    ).copyWith(overlayColor: _focusOnlyOverlay(colors.surfaceVariant)),
+    style:
+        IconButton.styleFrom(
+          foregroundColor: colors.onSurfaceVariant,
+          disabledForegroundColor: colors.outline,
+          splashFactory: NoSplash.splashFactory,
+        ).copyWith(
+          overlayColor: _focusOnlyOverlay(colors.surfaceVariant),
+          side: AuraFocusRing.buttonSide(colors.primary),
+        ),
   );
 }
 

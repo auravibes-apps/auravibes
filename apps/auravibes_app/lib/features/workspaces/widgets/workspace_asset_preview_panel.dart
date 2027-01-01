@@ -26,7 +26,10 @@ class const WorkspaceAssetPreviewPanel({
     return Column(
       mainAxisSize: .min,
       crossAxisAlignment: .stretch,
-      children: [_ReloadAsset(this), _PreviewResult(this, value)],
+      children: [
+        _PreviewResult(this, value),
+        if (value.hasError) _ReloadAsset(this),
+      ],
     );
   }
 }
@@ -35,7 +38,7 @@ class const _ReloadAsset(final WorkspaceAssetPreviewPanel owner)
     extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => Align(
-    alignment: Alignment.centerRight,
+    alignment: AlignmentDirectional.centerStart,
     child: AuraButton(
       onPressed: () => ref.invalidate(
         workspaceAssetPreviewProvider(owner.workspaceId, owner.assetId),

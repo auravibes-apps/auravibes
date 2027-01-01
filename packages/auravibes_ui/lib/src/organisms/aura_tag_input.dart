@@ -1,3 +1,4 @@
+import 'package:auravibes_ui/src/atoms/aura_focus_ring.dart';
 import 'package:auravibes_ui/src/atoms/aura_interaction_scope.dart';
 import 'package:auravibes_ui/src/atoms/aura_text.dart';
 import 'package:auravibes_ui/src/molecules/aura_badge.dart';
@@ -199,10 +200,14 @@ class const _AuraTagRemoveButton({
       onPressed: enabled ? onRemove : null,
       tooltip: removeLabel,
       constraints: .new(minWidth: targetSize, minHeight: targetSize),
+      style: _focusRingStyle(context),
       icon: const Icon(Icons.close, size: 16),
     );
   }
 }
+
+ButtonStyle _focusRingStyle(BuildContext context) =>
+    .new(side: AuraFocusRing.buttonSide(context.auraColors.primary));
 
 class _AuraTagInputData {
   const new({
