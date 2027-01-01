@@ -586,7 +586,6 @@ class const _CompactWorkspaceHeader({required final VoidCallback onToggle})
 }
 
 class const _DesktopSidebarToggle({
-  super.key,
   required final bool isExpanded,
   required final VoidCallback onToggle,
   required final String tooltip,
