@@ -43,7 +43,7 @@ jobs:
 
       - name: Update app goldens
         working-directory: apps/auravibes_app
-        run: flutter test --no-pub --tags=golden --update-goldens
+        run: flutter test --no-pub --tags=golden --update-goldens --dart-define=AURAVIBES_SERVER_URL=https://example.com
 
       - name: Update shared UI goldens
         working-directory: packages/auravibes_ui
