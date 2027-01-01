@@ -739,9 +739,7 @@ class const _DesktopPanelTranslation({
   @override
   Widget build(BuildContext context) => Transform.translate(
     offset: .new(_offset, 0),
-    child: ClipRect(
-      child: _DrawerFocusBox(state: state, width: width),
-    ),
+    child: _DrawerFocusBox(state: state, width: width),
   );
 }
 

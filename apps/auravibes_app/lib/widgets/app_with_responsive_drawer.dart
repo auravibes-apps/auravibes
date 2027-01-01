@@ -220,6 +220,8 @@ class const _AppDrawerSidebar({
   required final double expansionProgress,
   required final EdgeInsetsDirectional padding,
 }) extends StatelessWidget {
+  double? get _desktopProgress => isDesktop ? expansionProgress : null;
+
   @override
   Widget build(BuildContext context) {
     final app = state.widget;
@@ -228,7 +230,7 @@ class const _AppDrawerSidebar({
       navigationItems: app.navigationItems,
       onNavigationTap: app.onNavigationTap,
       isExpanded: isExpanded,
-      expansionProgress: isDesktop ? expansionProgress : null,
+      expansionProgress: _desktopProgress,
       selectedIndex: app.selectedIndex,
       header: _AppDrawerHeader(
         state: state,

@@ -7,7 +7,6 @@ import 'package:auravibes_ui/src/tokens/tokens.dart';
 // Retain Material; ponytail: Remove after UI decoupling.
 // ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show OverflowBoxFit;
 
 /// A generic sidebar organism component that provides navigation functionality.
 ///
@@ -535,7 +534,7 @@ class const _AuraSidebarLabelOverflow({
     alignment: .centerStart,
     minWidth: width,
     maxWidth: width,
-    fit: OverflowBoxFit.deferToChild,
+    fit: .deferToChild,
     child: Align(
       alignment: AlignmentDirectional.centerStart,
       heightFactor: 1,
