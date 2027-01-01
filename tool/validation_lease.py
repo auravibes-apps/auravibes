@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Serialize validation commands across linked worktrees."""
+"""Serialize validation commands within one worktree."""
 
-# shortcut: separate clones and shared caches remain unlocked, add scoped locks if races recur.
+# shortcut: other worktrees and shared caches remain unlocked, add scoped locks if races recur.
 from datetime import datetime, timezone
 import fcntl
 import json
@@ -233,9 +233,9 @@ def read_active_owner(lock_path):
         os.close(fd)
 
 
-def _common_git_dir():
+def _worktree_git_dir():
     result = subprocess.run(
-        ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
+        ["git", "rev-parse", "--absolute-git-dir"],
         check=True,
         capture_output=True,
         text=True,
@@ -244,7 +244,7 @@ def _common_git_dir():
 
 
 def _validation_lock_path():
-    return _common_git_dir() / LOCK_NAME
+    return _worktree_git_dir() / LOCK_NAME
 
 
 def _prepend_pinned_sdk_bin(environment, working_directory):

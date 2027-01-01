@@ -184,16 +184,29 @@ class ValidationLeaseTest(unittest.TestCase):
                 fcntl.flock(first_fd, fcntl.LOCK_UN)
                 os.close(first_fd)
 
-    def test_lock_path_uses_shared_git_common_dir(self):
+    def test_linked_worktrees_use_separate_locks(self):
         with tempfile.TemporaryDirectory() as temp_dir:
-            common_dir = Path(temp_dir) / "common"
-            common_dir.mkdir()
-            with patch(
-                "validation_lease._common_git_dir", return_value=common_dir
+            main_tree = Path(temp_dir) / "main"
+            linked_tree = Path(temp_dir) / "linked"
+            identity = ["-c", "user.name=Test", "-c", "user.email=test@example.test"]
+            for command in (
+                ["init", "-q", str(main_tree)],
+                ["-C", str(main_tree), *identity, "commit", "-qm", "base", "--allow-empty"],
+                ["-C", str(main_tree), "worktree", "add", "-q", str(linked_tree)],
             ):
-                lock_path = _validation_lock_path()
+                subprocess.run(["git", *command], check=True, capture_output=True)
 
-            self.assertEqual(lock_path, common_dir / LOCK_NAME)
+            paths = []
+            original = Path.cwd()
+            try:
+                for tree in (main_tree, linked_tree):
+                    os.chdir(tree)
+                    paths.append(_validation_lock_path())
+            finally:
+                os.chdir(original)
+
+            self.assertEqual({path.name for path in paths}, {LOCK_NAME})
+            self.assertNotEqual(*paths)
 
     def test_main_blocks_before_waiting_for_lease(self):
         with (
