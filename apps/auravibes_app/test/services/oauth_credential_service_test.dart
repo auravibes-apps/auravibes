@@ -224,6 +224,7 @@ void main() {
               ModelProviderOAuthProfiles.tokenEndpoint,
             );
             expect(options.followRedirects, isFalse);
+
             return ResponseBody.fromString(
               jsonEncode({
                 'access_token': 'new-access',
@@ -240,7 +241,6 @@ void main() {
       final fixture = await createFixture();
       final credentialId = await _insertOAuthCredential(
         fixture,
-        serviceId: 'openai-codex',
         secret: const ServiceConnectionSecretOAuth2(
           accessToken: 'old-access',
           refreshToken: 'old-refresh',
@@ -248,6 +248,7 @@ void main() {
         metadata: const ServiceConnectionMetadata(
           tokenEndpoint: ModelProviderOAuthProfiles.tokenEndpoint,
         ),
+        serviceId: 'openai-codex',
         expiresAt: DateTime.now().subtract(const Duration(minutes: 1)),
       );
       final service = OAuthCredentialService(

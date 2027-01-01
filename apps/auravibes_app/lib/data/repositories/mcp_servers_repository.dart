@@ -203,15 +203,19 @@ Future<_McpServerSettingsMutation> _prepareMcpServerSettingsMutation(
 Future<void> _applyMcpServerSettings(
   _McpServerSettingsMutation mutation,
 ) async {
+  _requireFreshMcpCredentials(mutation);
+  final identityChanged = _mcpSettingsAffectIdentity(mutation);
+  final nextConnectionId = await _updateMcpCredential(mutation);
+  await _writeMcpServerSettings(mutation, nextConnectionId, identityChanged);
+  await _updateMcpToolGroup(mutation, identityChanged);
+}
+
+void _requireFreshMcpCredentials(_McpServerSettingsMutation mutation) {
   if (mutation.server.url != mutation.update.url &&
       mutation.server.serviceConnectionId != null &&
       mutation.update.secretChange == .preserve) {
     throw const FormatException('A new MCP endpoint requires new credentials.');
   }
-  final identityChanged = _mcpSettingsAffectIdentity(mutation);
-  final nextConnectionId = await _updateMcpCredential(mutation);
-  await _writeMcpServerSettings(mutation, nextConnectionId, identityChanged);
-  await _updateMcpToolGroup(mutation, identityChanged);
 }
 
 Future<void> _updateMcpToolGroup(

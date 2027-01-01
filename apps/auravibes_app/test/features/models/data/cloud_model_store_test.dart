@@ -534,6 +534,11 @@ void main() {
           requiresSnapshot: false,
         ),
       ),
+      verifyDraft:
+          ({required connectionId, required expectedRevision, url}) async {
+            called = true;
+            throw StateError('Unexpected verification');
+          },
       list: (_) async => [
         ModelConnectionView(
           id: 'connection',
@@ -545,20 +550,15 @@ void main() {
           updatedAt: now,
         ),
       ],
-      verifyDraft:
-          ({required connectionId, required expectedRevision, url}) async {
-            called = true;
-            throw StateError('Unexpected verification');
-          },
     );
     final store = CloudModelStore('workspace', .new(gateway));
-    for (final (workspace, provider) in [
-      ('workspace', 'other'),
-      ('other', 'openai'),
+    for (final (:workspace, :provider) in [
+      (workspace: 'workspace', provider: 'other'),
+      (workspace: 'other', provider: 'openai'),
     ]) {
       await expectLater(
         store.verifyModelConnection(
-          ModelProviderVerificationRequest(
+          .new(
             workspaceId: workspace,
             providerId: provider,
             connectionId: 'connection',

@@ -741,13 +741,13 @@ void main() {
               .thenAnswer((_) async => connectionRow);
           when(() => mockProvidersDao.getProviderById(any()))
               .thenAnswer((_) async => providerRow);
-          for (final (workspace, provider) in [
-            ('ws-1', 'other'),
-            ('other', 'openai'),
+          for (final (:workspace, :provider) in [
+            (workspace: 'ws-1', provider: 'other'),
+            (workspace: 'other', provider: 'openai'),
           ]) {
             await expectLater(
               repository.verifyModelConnection(
-                ModelProviderVerificationRequest(
+                .new(
                   workspaceId: workspace,
                   providerId: provider,
                   connectionId: 'conn-1',
@@ -759,7 +759,9 @@ void main() {
               throwsA(isA<ProviderVerificationMismatchException>()),
             );
           }
-          verifyNever(() => mockEncryptionService.readCredential(any()));
+          final _ = verifyNever(
+            () => mockEncryptionService.readCredential(any()),
+          );
         },
       );
 

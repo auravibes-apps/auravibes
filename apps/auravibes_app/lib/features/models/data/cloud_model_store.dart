@@ -64,22 +64,36 @@ mixin _CloudModelStoreVerificationMethods {
     final key = request.key?.trim();
     final connectionId = request.connectionId;
     if (connectionId != null && (key == null || key.isEmpty)) {
-      final connections = await _usecases.watchConnections().first;
-      final connection = connections
-          .where((item) => item.id == connectionId)
-          .firstOrNull;
-      if (request.workspaceId != _workspaceId ||
-          connection == null ||
-          connection.providerId != request.providerId) {
-        throw const ProviderVerificationMismatchException();
-      }
-      return _verifyCloudDraftModelConnection(_usecases, request, connectionId);
+      await _requireMatchingConnection(request, connectionId);
+
+      return await _verifyCloudDraftModelConnection(
+        _usecases,
+        request,
+        connectionId,
+      );
     }
     if (key == null || key.isEmpty) {
       throw StateError('Model provider API key is required');
     }
 
-    return _verifyApiKeyModelConnection(_modelProviderServices, request, key);
+    return await _verifyApiKeyModelConnection(
+      _modelProviderServices,
+      request,
+      key,
+    );
+  }
+
+  Future<void> _requireMatchingConnection(
+    ModelProviderVerificationRequest request,
+    String id,
+  ) async {
+    final connections = await _usecases.watchConnections().first;
+    final connection = connections.where((item) => item.id == id).firstOrNull;
+    if (request.workspaceId != _workspaceId ||
+        connection == null ||
+        connection.providerId != request.providerId) {
+      throw const ProviderVerificationMismatchException();
+    }
   }
 
   Future<void> _requireCreateVerification(
