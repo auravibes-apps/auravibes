@@ -262,21 +262,29 @@ class const _AnimatedConversationsSection({
         _minContentWidth,
         double.infinity,
       );
-      return ClipRect(
-        child: _SidebarTransitionVisibility(
-          progress: progress,
-          isExpanded: isExpanded,
-          ignoring: !isExpanded,
-          child: OverflowBox(
-            fit: OverflowBoxFit.deferToChild,
-            alignment: AlignmentDirectional.centerStart,
-            minWidth: width,
-            maxWidth: width,
-            child: _SidebarConversationsSection(workspaceId: workspaceId),
-          ),
-        ),
+      return _SidebarTransitionVisibility(
+        progress: progress,
+        isExpanded: isExpanded,
+        ignoring: !isExpanded,
+        child: _ConversationsClip(workspaceId: workspaceId, width: width),
       );
     },
+  );
+}
+
+class const _ConversationsClip({
+  required final String workspaceId,
+  required final double width,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: OverflowBox(
+      fit: OverflowBoxFit.deferToChild,
+      alignment: AlignmentDirectional.centerStart,
+      minWidth: width,
+      maxWidth: width,
+      child: _SidebarConversationsSection(workspaceId: workspaceId),
+    ),
   );
 }
 
@@ -381,6 +389,11 @@ class const _DesktopWorkspaceHeader({
   static const _toggleWidth = 64.0;
   static const _selectorGap = 56.0;
 
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => _buildFrame(context, constraints),
+  );
+
   double _expandedWidth(double width) => progress > 0
       ? (_compactWidth + (width - _compactWidth) / progress).clamp(
           _minimumWidth,
@@ -388,29 +401,27 @@ class const _DesktopWorkspaceHeader({
         )
       : _minimumWidth;
 
-  @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) {
-      final width = _expandedWidth(constraints.maxWidth);
-      final narrow = width < _narrowWidth;
-      final embedded = isExpanded && progress == 1 && !narrow;
-      final toggle = _DesktopSidebarToggle(
-        key: toggleKey,
-        isExpanded: isExpanded,
-        onToggle: onToggle,
-        tooltip: _sidebarToggleTooltip(isExpanded, context),
-      );
-      return _DesktopWorkspaceHeaderFrame(
-        workspaceId: workspaceId,
-        availableWidth: constraints.maxWidth,
-        selectorWidth: narrow || embedded ? width : width - _selectorGap,
-        progress: progress,
-        isExpanded: isExpanded,
-        narrow: narrow,
-        embedded: embedded,
-        toggle: toggle,
-      );
-    },
+  Widget _buildFrame(BuildContext context, BoxConstraints constraints) {
+    final width = _expandedWidth(constraints.maxWidth);
+    final narrow = width < _narrowWidth;
+    final embedded = isExpanded && progress == 1 && !narrow;
+    return _DesktopWorkspaceHeaderFrame(
+      workspaceId: workspaceId,
+      availableWidth: constraints.maxWidth,
+      selectorWidth: narrow || embedded ? width : width - _selectorGap,
+      progress: progress,
+      isExpanded: isExpanded,
+      narrow: narrow,
+      embedded: embedded,
+      toggle: _buildToggle(context),
+    );
+  }
+
+  Widget _buildToggle(BuildContext context) => _DesktopSidebarToggle(
+    key: toggleKey,
+    isExpanded: isExpanded,
+    onToggle: onToggle,
+    tooltip: _sidebarToggleTooltip(isExpanded, context),
   );
 }
 

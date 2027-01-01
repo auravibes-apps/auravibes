@@ -132,13 +132,6 @@ class _ResponsiveSlidingDrawerState
     return controller;
   }
 
-  double _bodyOffset(double drawerWidth) {
-    final padding = MediaQuery.paddingOf(context);
-    final leadingPadding = isDrawerOnLeft ? padding.left : padding.right;
-
-    return (drawerWidth - leadingPadding) * _requiredController.value;
-  }
-
   @override
   void initState() {
     super.initState();
@@ -181,6 +174,13 @@ class _ResponsiveSlidingDrawerState
         ? _DesktopDrawerLayout(state: this)
         : _MobileDrawerLayout(state: this),
   );
+
+  double _bodyOffset(double drawerWidth) {
+    final padding = MediaQuery.paddingOf(context);
+    final leadingPadding = isDrawerOnLeft ? padding.left : padding.right;
+
+    return (drawerWidth - leadingPadding) * _requiredController.value;
+  }
 
   void _rebuild(VoidCallback callback) => setState(callback);
 }
