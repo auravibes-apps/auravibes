@@ -53,5 +53,4 @@ else
     set -- test/integration "$@"
   fi
 fi
-exec python3 "$root/tool/validation_lease.py" --label server-integration -- \
-  bash -c 'fvm dart run tool/check_test_credentials.dart && exec fvm dart test "$@"' server-integration "$@"
+exec bash -c 'fvm dart run tool/check_test_credentials.dart && exec fvm dart test "$@"' server-integration "$@"

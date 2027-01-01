@@ -35,26 +35,23 @@ AuraVibes is an AI-powered Flutter app for conversations, agents, and workspace 
 
 | Task                    | Command                                                                      |
 | ----------------------- | ---------------------------------------------------------------------------- |
-| Worktree setup          | `fvm use "$(python3 -c 'import json; print(json.load(open(".fvmrc"))["flutter"])')" --skip-pub-get`, then `python3 tool/validation_lease.py -- fvm dart run melos bootstrap` |
-| Workspace bootstrap     | `python3 tool/validation_lease.py -- fvm dart run melos bootstrap` |
+| Worktree setup          | `fvm use "$(python3 -c 'import json; print(json.load(open(".fvmrc"))["flutter"])')" --skip-pub-get`, then `fvm dart run melos bootstrap` |
+| Workspace bootstrap     | `fvm dart run melos bootstrap` |
 | App/UI focused test     | `fvm flutter test test/path/to/file_test.dart --no-pub` from target package; on macOS add `--exclude-tags=golden` and run [goldens on Linux](docs/testing/responsive-shell-goldens.md) |
-| App fatal analyzer      | `python3 tool/validation_lease.py -- fvm dart analyze apps/auravibes_app --fatal-infos --fatal-warnings --format=machine` |
-| Local server integration | `fvm dart run melos run test:integration` (entrypoint owns the lease; no outer lease) |
+| App fatal analyzer      | `fvm dart analyze apps/auravibes_app --fatal-infos --fatal-warnings --format=machine` |
+| Local server integration | `fvm dart run melos run test:integration` |
 | Engine focused test     | `fvm dart test test/path/to/file_test.dart` from `packages/auravibes_engine` |
-| Fast fix before pushing | `fvm dart run melos run check:fast` (no lease) |
-| Tests the PR will run   | `fvm dart run melos run test:affected` (no lease) |
-| Changed Dart analysis   | `python3 tool/validation_lease.py -- fvm dart run melos run validate:changed` |
-| Changed-file local preflight | `python3 tool/validation_lease.py -- fvm dart run melos run preflight:changed` |
-| Validation              | `python3 tool/validation_lease.py -- fvm dart run melos run validate:quick` (same form for `validate` and `validate:ci`) |
-| Asset/clean scripts     | `python3 tool/validation_lease.py -- fvm dart run melos run generate:icons` (same form for `clean` and `generate:flavors`) |
-| Code generation         | `python3 tool/validation_lease.py -- fvm dart run melos run generate` (same form for `generate:localization` and `generate:serverpod`) |
-| Generated drift check    | `python3 tool/validation_lease.py -- fvm dart run melos run validate:generated` (clean worktree) |
+| Fast fix before pushing | `fvm dart run melos run check:fast` |
+| Tests the PR will run   | `fvm dart run melos run test:affected` |
+| Changed Dart analysis   | `fvm dart run melos run validate:changed` |
+| Changed-file local preflight | `fvm dart run melos run preflight:changed` |
+| Validation              | `fvm dart run melos run validate:quick` (same form for `validate` and `validate:ci`) |
+| Asset/clean scripts     | `fvm dart run melos run generate:icons` (same form for `clean` and `generate:flavors`) |
+| Code generation         | `fvm dart run melos run generate` (same form for `generate:localization` and `generate:serverpod`) |
+| Generated drift check    | `fvm dart run melos run validate:generated` (clean worktree) |
 
 - Script definitions and package filters live in root `pubspec.yaml`.
 - For a new checkout or worktree, use the `fvm use` command above, then bootstrap before running `--no-pub` checks.
-- Run analyzer, full test suite, code generation, bootstrap, build, and workspace validation commands through `tool/validation_lease.py`. `check:fast` and focused test files need no lease. Use the table’s self-leasing form for local server integration. From a package directory, use the lease's absolute path via `$(git rev-parse --show-toplevel)`.
-- The lease serializes validation within one worktree only; other worktrees never block it. If occupied, it reports the owner and waits up to 30 minutes; pass `--wait-timeout <seconds>` before `--` to change the limit. Use `python3 tool/agent_worktree.py status --lease-only` for the current owner. Omit `--lease-only` to inspect all worktrees.
-- Temp-volume stats are advisory; quotas and container limits may still reject writes.
 
 ## Git context
 
@@ -121,7 +118,7 @@ AuraVibes is an AI-powered Flutter app for conversations, agents, and workspace 
 - If a requested Codex review rejects its configured model as unsupported, retry once with a model supported by the current host. Report a blocker if none is available.
 - Local checks never block a push; the PR checks are the merge gate. Before
   pushing Dart changes, run `fvm dart run melos run check:fast` (sorts imports
-  and formats changed files, no lease) and the focused tests for what you
+  and formats changed files) and the focused tests for what you
   changed, then push. Run analysis, `preflight:changed`, or broader gates only
   when asked or to diagnose a failure. Verify required GitHub checks before
   reporting PR checks complete.

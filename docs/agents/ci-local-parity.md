@@ -14,7 +14,7 @@ Run the changed-file checks from the repository root. The default compares
 `origin/main` with the current working tree, including untracked files:
 
 ```sh
-python3 tool/validation_lease.py -- fvm dart run melos run preflight:changed
+fvm dart run melos run preflight:changed
 ```
 
 Use `-- --dry-run` to print the formatter, workspace import-sort check,

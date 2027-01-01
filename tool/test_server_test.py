@@ -47,10 +47,6 @@ with open(os.environ['CALL_LOG'], 'a') as f:
 if 'check_test_credentials.dart' in ' '.join(sys.argv): sys.exit(int(os.environ.get('CREDENTIAL_EXIT', '0')))
 sys.exit(int(os.environ.get('TEST_EXIT', '0')))
 ''')
-        (self.root / "tool/validation_lease.py").write_text('''import os,sys
-assert sys.argv[1:4] == ['--label', 'server-integration', '--']
-os.execvp(sys.argv[4], sys.argv[4:])
-''')
 
     def write_executable(self, name, content):
         path = self.root / "bin" / name

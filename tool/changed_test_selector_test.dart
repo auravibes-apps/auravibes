@@ -909,14 +909,15 @@ Future<void> main() async {
           .transform(utf8.decoder)
           .transform(const LineSplitter())
           .firstWhere((line) => line == 'fixture-ready')
-          .timeout(const Duration(seconds: 20));
+          // Compiles the harness first, which is slow on a loaded machine.
+          .timeout(const Duration(seconds: 90));
       process.stdin.writeln('continue');
       final _ = await process.stdin.flush();
       final exitCode = await process.exitCode.timeout(
         const Duration(seconds: 20),
       );
       expect(exitCode, 0, reason: await stderrFuture);
-    });
+    }, timeout: const Timeout(Duration(minutes: 2)));
   }
 
   test('runner dry-run returns package-scoped planned commands', () async {

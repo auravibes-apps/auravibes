@@ -19,7 +19,6 @@ for name in \
   ci_workflows \
   sync_object_gateway_schema \
   plan_test_shards \
-  validation_lease \
   validation_evidence \
   ux_capture \
   test_server \

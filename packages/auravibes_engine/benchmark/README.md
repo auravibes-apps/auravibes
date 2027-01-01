@@ -4,8 +4,7 @@ Run the deterministic tool and skill context benchmark from
 `packages/auravibes_engine` with the installed SDK pinned in `.fvmrc`:
 
 ```sh
-python3 ../../tool/validation_lease.py --label context-benchmark -- \
-  fvm dart run benchmark/agent_context_assembly_benchmark.dart
+fvm dart run benchmark/agent_context_assembly_benchmark.dart
 ```
 
 The inputs are synthetic catalogs generated from fixed indexes. The benchmark

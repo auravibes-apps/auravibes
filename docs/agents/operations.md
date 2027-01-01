@@ -55,7 +55,7 @@ gh pr checks <number> --json name,bucket \
   unrelated jobs on the old head. New pushes cancel in-flight PR runs, so
   old-head results do not validate the new revision.
 - "Scheduled validation is failing on main" issue: open the linked run, read the first failed job, and use the compare link to find the commits since the last green run. Fix forward in a normal PR, then confirm with `gh workflow run scheduled-validation.yml`; a green run closes the issue. To run the same checks on a branch first, use `gh workflow run ci.yml --ref <branch>`.
-- `generated code` (PR) or `integrity` (full validation) generated drift: run `python3 tool/validation_lease.py -- fvm dart run melos run validate:generated` from a clean worktree; inspect and commit generated diff. Never hand-edit output.
+- `generated code` (PR) or `integrity` (full validation) generated drift: run `fvm dart run melos run validate:generated` from a clean worktree; inspect and commit generated diff. Never hand-edit output.
 - `static checks` (PR) or `integrity` (full validation) FVM drift: run `fvm use` after `.fvmrc` changes; it selects the SDK and runs `flutter pub get` by default when switching SDKs (`--skip-pub-get` skips it). CI's setup action runs Melos bootstrap before checking dependency artifact drift; do not infer bootstrap is redundant from the Pub workspace declaration. Commit `.vscode/settings.json` sync.
 - Workspace setup failures are dependency/version issues; inspect pub solver output before changing Dart code.
 - DCL unused-code scans production `lib`, not tests. Remove true dead code; test-only contracts or generated/route reachability need narrow, reasoned excludes only after reference review.
@@ -101,15 +101,14 @@ cannot be compared safely.
 To gate a push on a specific local check, record it and require the latest
 matching success for the current source snapshot. Run these commands
 sequentially; a pending, failed, skipped, cancelled, or stale run is not a pass.
-For a command wrapped by the validation lease, specify the Flutter and Dart
-versions so the wrapper's Python version is not mistaken for the toolchain:
+Pass the same Flutter and Dart versions to both commands:
 
 ```sh
 toolchain="$(fvm flutter --version --machine | python3 -c 'import json,sys; v=json.load(sys.stdin); print("Flutter " + v["frameworkVersion"] + "; Dart " + v["dartSdkVersion"])')"
 python3 tool/validation_evidence.py run --reuse --toolchain-version "$toolchain" -- \
-  python3 tool/validation_lease.py --label validate:quick -- fvm dart run melos run validate:quick
+  fvm dart run melos run validate:quick
 python3 tool/validation_evidence.py require --toolchain-version "$toolchain" -- \
-  python3 tool/validation_lease.py --label validate:quick -- fvm dart run melos run validate:quick
+  fvm dart run melos run validate:quick
 ```
 
 `require` checks one named command; it does not select the required checks or

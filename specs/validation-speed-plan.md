@@ -18,7 +18,7 @@ Goal: many PRs per hour and frequent releases. PRs get fast checks only. Full va
 - `main` can be broken for about one schedule interval plus the run time.
 - PRs do not catch platform build, server integration, unused-code, or Sonar failures, or tests that reach a change only indirectly. Run `ci.yml` on the branch for risky changes.
 - DCL rules no longer cover tests or the server. `dcl:analyze` scans only the app, engine, UI, and Widgetbook `lib` folders; the removed plugin also covered the rest. Adding the server, engine tests, and UI tests reported 467 issues, 400 of them `no-magic-number`, so widening it needs separate rules for tests first.
-- The validation lease covers one worktree, not the whole clone. Heavy checks in several worktrees can overload the machine, and tests with short time limits can then time out.
+- There is no local validation lock and no free-disk check. Heavy checks in several worktrees can overload the machine, tests with short time limits can then time out, and two heavy commands in one worktree can overwrite the same generated or build files.
 - PRs that change `pubspec.lock` or `.fvmrc` also run the full app test suite in six shards, so they take longer. Other packages' suites wait for the scheduled run.
 - Two PRs that pass alone can break `main` together once "require branches to be up to date" is off.
 

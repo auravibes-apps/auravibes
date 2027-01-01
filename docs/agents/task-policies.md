@@ -14,11 +14,9 @@ Read only section that matches current work. Root `AGENTS.md` lists each trigger
 
 - Use `fvm dart run melos run analyze` for root Dart analysis. Use `analyze:workspace` for Melos workspace analysis. Use `validate:quick` for analysis and format.
 - For Dart edits, run `check:fast` once after edits settle, plus the focused tests for the change. Run `validate:changed` or a focused analyzer only when asked or to diagnose a CI failure.
-- For generator-input changes, commit locally, then run `python3 tool/validation_lease.py -- fvm dart run melos run validate:generated` from a clean worktree before pushing. Commit reported output drift and rerun.
+- For generator-input changes, commit locally, then run `fvm dart run melos run validate:generated` from a clean worktree before pushing. Commit reported output drift and rerun.
 - Use `validate:pr` to reproduce its CI gates or when broad workspace changes justify another local pass. It runs CI formatting, import sorting, benchmark-import checks, workspace analysis, DCL, and localization audit; it skips tests, platform builds, and code-health scans. GitHub CI remains required; do not run `validate:pr` only because a PR is about to be pushed.
-- Run heavy local commands (analysis, full suites, code generation, builds) through the lease; `check:fast` and focused test files need none. For the self-leasing local integration command, follow the [command table](../../AGENTS.md#commands). The lease serializes commands within one worktree only; other worktrees never block it. Add a short, non-sensitive label before `--` so wait messages identify the command:
-  `python3 tool/validation_lease.py --label validate:pr -- fvm dart run melos run validate:pr`.
-- In a fresh worktree, if analysis fails because package resolution is missing, run the workspace bootstrap through the [validation lease](../../AGENTS.md#commands), then rerun focused analysis or `validate:quick`. If bootstrap cannot complete, report analysis as blocked.
+- In a fresh worktree, if analysis fails because package resolution is missing, run the [workspace bootstrap](../../AGENTS.md#commands), then rerun focused analysis or `validate:quick`. If bootstrap cannot complete, report analysis as blocked.
 - Format Dart changes with the pinned FVM toolchain. Host `dart format` does not verify pinned-toolchain output.
 - Run full `validate` only by request or when a multi-package behavior change needs full-workspace coverage. Do not run it only because a PR opens or updates.
 - Use `validate:ci` for full CI validation. `test:ci` runs package tests. Use the requested CI command for reproduction.
