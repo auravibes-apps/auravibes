@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Write CI summaries from routing outputs and test plan artifacts."""
+"""Write CI summaries from test plan artifacts."""
 
 import argparse
 import html
@@ -7,17 +7,6 @@ import json
 import os
 from pathlib import Path
 import shlex
-import sys
-
-from classify_ci_changes import (
-    _is_docker_validation_path,
-    _is_docs_media,
-    _is_ci_routing_path,
-    _is_object_gateway_path,
-    _is_routed_non_dart_input,
-    _is_skill_metadata,
-    _requires_code_checks,
-)
 
 
 def text(value):
@@ -40,67 +29,6 @@ def artifact_link(url, label):
     if not url:
         return f"{label}: artifact URL unavailable."
     return f'<a href="{html.escape(url, quote=True)}">{label}</a>'
-
-
-def routing_summary(paths, outputs, event, unknown_range):
-    categories = set()
-    for path in paths:
-        if _is_ci_routing_path(path):
-            categories.add("CI routing tooling")
-        elif _is_object_gateway_path(path):
-            categories.add("Object gateway Go workflow or source")
-        elif _is_skill_metadata(path):
-            categories.add("Skill metadata")
-        elif _is_docs_media(path):
-            categories.add("Documentation asset")
-        elif _is_routed_non_dart_input(path):
-            categories.add("Native platform input or UI asset")
-        elif _is_docker_validation_path(path):
-            categories.add("Docker or server runtime configuration")
-        elif path == "renovate.json":
-            categories.add("Renovate configuration")
-        elif _requires_code_checks(path):
-            categories.add("Code, build, or executable configuration")
-        else:
-            categories.add("Documentation or non-executable metadata")
-    reason = (
-        "Missing or invalid comparison range. Use conservative full checks."
-        if unknown_range
-        else f"Event: {text(event)}. Decisions use changed paths and event policy."
-    )
-    detected = ", ".join(sorted(categories)) or (
-        "not determined" if unknown_range else "No changed paths"
-    )
-    lines = [
-        "## CI routing",
-        reason,
-        f"Detected categories: {detected}",
-        "",
-        "| Category | Decision | Reason |",
-        "| --- | --- | --- |",
-    ]
-    skip = "Skipped. Did not run"
-    code = outputs["run_code_checks"] == "true"
-    server = outputs["run_server_integration"] == "true"
-    ci_tools = outputs["run_ci_tool_checks"] == "true"
-    platforms = json.loads(outputs["platforms"])
-    renovate = outputs["renovate_config_changes"] == "true"
-    goldens = outputs["run_ui_goldens"] == "true"
-    generated = outputs["run_generated_checks"] == "true"
-    dependency_preflight = outputs["run_dependency_preflight"] == "true"
-    lines += [
-        f'| Code checks | {"Scheduled" if code else skip} | {"Conservative or code-check policy applies" if code else "No Dart or workspace code input changed"} |',
-        f'| Server integration | {"Scheduled" if server else skip} | {"Server integration policy applies" if server else "No server, engine, or shared integration inputs changed"} |',
-        f'| CI routing tests | {"Scheduled" if ci_tools else skip} | {"CI workflow or routing tools changed" if ci_tools else "No CI routing tools changed"} |',
-        f'| Platform builds | {text(", ".join(platforms)) if platforms else skip} | {"Full event/range policy or platform build inputs" if platforms else "No platform build inputs changed"} |',
-        f'| Renovate validation | {"Scheduled" if renovate else skip} | {"renovate.json changed" if renovate else "Comparison unavailable. Configuration changes not determined" if unknown_range else "renovate.json did not change"} |',
-        f'| UI golden tests | {"Scheduled" if goldens else skip} | {"UI implementation, assets, or golden tests changed" if goldens else "No UI golden inputs changed"} |',
-        f'| Generated artifact checks | {"Scheduled" if generated else skip} | {"Generator inputs or generated sources changed" if generated else "No generator inputs changed"} |',
-        f'| Dependency preflight | {"Scheduled" if dependency_preflight else skip} | {"Dependency manifests, toolchain, or workspace bootstrap changed" if dependency_preflight else "No dependency-resolution inputs changed"} |',
-        "",
-        "Scheduled checks do not yet have results. Skipped validators did not validate anything.",
-    ]
-    return "\n".join(lines) + "\n"
 
 
 def timing_lookup_summary(lookup_log):
@@ -238,8 +166,7 @@ def shard_summary(manifest, row, timing_source, commands, failed, artifact_url):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("kind", choices=["routing", "plan", "shard", "replay"])
-    parser.add_argument("--outputs")
+    parser.add_argument("kind", choices=["plan", "shard", "replay"])
     parser.add_argument("--plan-dir")
     parser.add_argument("--report-dir")
     args = parser.parse_args()
@@ -253,52 +180,39 @@ def main():
             "\n".join(replay_command(command) for command in commands) + "\n"
         )
         return
-    if args.kind == "routing":
-        outputs = dict(
-            line.split("=", 1)
-            for line in Path(args.outputs).read_text().splitlines()
-            if "=" in line
-        )
-        summary = routing_summary(
-            sys.stdin.read().splitlines(),
-            outputs,
-            os.environ["EVENT_NAME"],
-            os.environ["UNKNOWN_RANGE"] == "true",
+    plan_dir = Path(args.plan_dir)
+    manifest = json.loads((plan_dir / "changed-tests.json").read_text())
+    timing_source = (plan_dir / "timing-source.txt").read_text().strip()
+    if args.kind == "plan":
+        timing_lookup = (plan_dir / "timing-lookup.txt").read_text()
+        summary = plan_summary(
+            manifest,
+            json.loads((plan_dir / "matrix.json").read_text()),
+            timing_source,
+            os.environ.get("ARTIFACT_URL", ""),
+            timing_lookup,
         )
     else:
-        plan_dir = Path(args.plan_dir)
-        manifest = json.loads((plan_dir / "changed-tests.json").read_text())
-        timing_source = (plan_dir / "timing-source.txt").read_text().strip()
-        if args.kind == "plan":
-            timing_lookup = (plan_dir / "timing-lookup.txt").read_text()
-            summary = plan_summary(
-                manifest,
-                json.loads((plan_dir / "matrix.json").read_text()),
-                timing_source,
-                os.environ.get("ARTIFACT_URL", ""),
-                timing_lookup,
+        row = json.loads(os.environ["MATRIX_ROW"])
+        report_dir = Path(args.report_dir)
+        commands = [
+            json.loads(path.read_text())
+            for path in sorted(report_dir.glob("command-*.json"))
+        ]
+        summary = shard_summary(
+            manifest,
+            row,
+            timing_source,
+            commands,
+            os.environ["TEST_OUTCOME"] == "failure",
+            os.environ.get("ARTIFACT_URL", ""),
+        )
+        summary += (
+            artifact_link(
+                os.environ.get("PLAN_ARTIFACT_URL", ""), "Full test-plan artifact"
             )
-        else:
-            row = json.loads(os.environ["MATRIX_ROW"])
-            report_dir = Path(args.report_dir)
-            commands = [
-                json.loads(path.read_text())
-                for path in sorted(report_dir.glob("command-*.json"))
-            ]
-            summary = shard_summary(
-                manifest,
-                row,
-                timing_source,
-                commands,
-                os.environ["TEST_OUTCOME"] == "failure",
-                os.environ.get("ARTIFACT_URL", ""),
-            )
-            summary += (
-                artifact_link(
-                    os.environ.get("PLAN_ARTIFACT_URL", ""), "Full test-plan artifact"
-                )
-                + "\n"
-            )
+            + "\n"
+        )
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as output:
         output.write(summary)
 

@@ -2,7 +2,11 @@
 
 `fvm dart run melos run validate:ci --no-select` covers the Melos validation
 subset: workspace analysis, code-health checks, formatting, and package tests
-with coverage. It is not the complete `.github/workflows/ci.yml` workflow.
+with coverage. It is not the complete `.github/workflows/ci.yml` workflow, which
+runs on a schedule and before each release tag. Pull requests run only
+`.github/workflows/pr.yml`: static checks, affected tests and goldens,
+generated-code drift, and the full app suite when `pubspec.lock` or `.fvmrc`
+changes.
 
 ## Changed-file local preflight
 
@@ -18,8 +22,9 @@ analyzer, localization audit, and package test commands with their selected
 paths. The default preflight runs the localization audit when app Dart files or
 translation catalogs change. Use `-- --base <ref>` to compare against a
 different base; the current working tree remains included.
-If the shared test selector cannot narrow the change, the preflight explains
-that its safe test fallback is the workspace test suite. The complete Melos
+The test selector is best-effort: changed tests, mirrored tests, and direct
+importers. It falls back to the workspace suite only when it cannot read the
+change or build the import graph. Scheduled and release runs use the full suite. The Melos
 `validate` command is separate and runs only when explicitly requested with
 `-- --full-validation`.
 
@@ -68,6 +73,5 @@ Do not report `validate:ci` as full GitHub CI. Mark these gates separately:
 
 The final report must name each skipped gate and why it was not run.
 
-GitHub coverage and Sonar results remain required PR gates. Local preflight
-does not reproduce those hosted checks; verify their GitHub status before
-reporting the PR checks as complete.
+Coverage and Sonar run only in full validation on `main`, not on pull requests.
+Local preflight does not reproduce them.

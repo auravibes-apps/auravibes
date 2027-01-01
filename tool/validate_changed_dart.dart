@@ -19,6 +19,35 @@ List<String> dclDirectoriesForPaths(Iterable<String> paths) {
   return directories.toList()..sort();
 }
 
+/// Existing Dart files that differ from [base], including untracked ones.
+List<String> changedDartFiles(Directory root, {String base = 'HEAD'}) {
+  final files =
+      <String>{
+        ..._gitPaths(root, [
+          'diff',
+          '--name-only',
+          '--no-renames',
+          '--diff-filter=ACM',
+          '-z',
+          base,
+          '--',
+          '*.dart',
+        ]),
+        ..._gitPaths(root, [
+          'ls-files',
+          '--others',
+          '--exclude-standard',
+          '-z',
+          '--',
+          '*.dart',
+        ]),
+      }..removeWhere(
+        (path) => path.isEmpty || !File('${root.path}/$path').existsSync(),
+      );
+
+  return files.toList()..sort();
+}
+
 Future<int> _validateChangedDart() async {
   try {
     final rootResult = Process.runSync('git', ['rev-parse', '--show-toplevel']);
@@ -29,30 +58,7 @@ Future<int> _validateChangedDart() async {
     }
 
     final root = Directory((rootResult.stdout as String).trim());
-    final files =
-        <String>{
-          ..._gitPaths(root, [
-            'diff',
-            '--name-only',
-            '--no-renames',
-            '--diff-filter=ACM',
-            '-z',
-            'HEAD',
-            '--',
-            '*.dart',
-          ]),
-          ..._gitPaths(root, [
-            'ls-files',
-            '--others',
-            '--exclude-standard',
-            '-z',
-            '--',
-            '*.dart',
-          ]),
-        }..removeWhere(
-          (path) => path.isEmpty || !File('${root.path}/$path').existsSync(),
-        );
-    final paths = files.toList()..sort();
+    final paths = changedDartFiles(root);
     if (paths.isEmpty) {
       stdout.writeln('No changed Dart files.');
 

@@ -57,10 +57,10 @@ fvm dart --version
    ```
 
    For the full pull request gate, see [Pull requests](#pull-requests) and
-   [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+   [`.github/workflows/pr.yml`](.github/workflows/pr.yml).
 
 7. Commit with a Conventional Commits message.
-8. Open a pull request against `main`, `dev`, or `stage`, as appropriate.
+8. Open a pull request against `main`.
 
 ## Coding standards
 
@@ -91,15 +91,18 @@ Examples: `feat(chats): add conversation search` and
 `fix(ui): preserve keyboard focus`. Pull request titles must use the same
 Conventional Commits format.
 
-## Pre-commit hooks
+## Before you push
 
-Enable the repository hooks once per clone:
+There are no git hooks. Sort imports and format your changed Dart files:
 
 ```bash
-git config core.hooksPath .githooks
+fvm dart run melos run check:fast
 ```
 
-The hooks check import sorting, Dart formatting, and analysis before a commit.
+Then run the tests for what you changed, or `fvm dart run melos run test:affected`
+for the same selection as the pull request check. Full validation runs on `main`
+every four hours and before each release.
+If you enabled the old hooks, run `git config --unset core.hooksPath`.
 
 ## Pull requests
 
@@ -111,8 +114,8 @@ Before submitting, confirm that the change has:
 - no generated-file edits that should have been produced by a generator;
 - a clear description of the problem, solution, and validation.
 
-Use [`.github/workflows/ci.yml`](.github/workflows/ci.yml) for the authoritative
-CI gates. Reviewers expect scoped changes, justified analyzer exceptions, and
+Use [`.github/workflows/pr.yml`](.github/workflows/pr.yml) for the authoritative
+pull request gates. Reviewers expect scoped changes, justified analyzer exceptions, and
 consistent SDK and dependency versions.
 
 ## Larger features

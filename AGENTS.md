@@ -24,7 +24,7 @@ AuraVibes is an AI-powered Flutter app for conversations, agents, and workspace 
 - Dart SDK and Melos versions: root `pubspec.yaml`; Flutter version: `.fvmrc`.
 - Commands and package membership live in root `pubspec.yaml`.
 - Diagnostics and scoped exceptions live in `analysis_options.yaml`.
-- Required CI gates live in `.github/workflows/ci.yml`.
+- Required PR gates live in `.github/workflows/pr.yml`. Full validation lives in `.github/workflows/ci.yml`; it runs on a schedule and before each release tag.
 - Canonical architecture docs live under `doc/architecture/`.
 
 ## Product context
@@ -37,11 +37,13 @@ AuraVibes is an AI-powered Flutter app for conversations, agents, and workspace 
 | ----------------------- | ---------------------------------------------------------------------------- |
 | Worktree setup          | `fvm use "$(python3 -c 'import json; print(json.load(open(".fvmrc"))["flutter"])')" --skip-pub-get`, then `python3 tool/validation_lease.py -- fvm dart run melos bootstrap` |
 | Workspace bootstrap     | `python3 tool/validation_lease.py -- fvm dart run melos bootstrap` |
-| App/UI focused test     | `python3 "$(git rev-parse --show-toplevel)/tool/validation_lease.py" -- fvm flutter test test/path/to/file_test.dart --no-pub` from target package; on macOS add `--exclude-tags=golden` and run [goldens on Linux](docs/testing/responsive-shell-goldens.md) |
+| App/UI focused test     | `fvm flutter test test/path/to/file_test.dart --no-pub` from target package; on macOS add `--exclude-tags=golden` and run [goldens on Linux](docs/testing/responsive-shell-goldens.md) |
 | App fatal analyzer      | `python3 tool/validation_lease.py -- fvm dart analyze apps/auravibes_app --fatal-infos --fatal-warnings --format=machine` |
 | Local server integration | `fvm dart run melos run test:integration` (entrypoint owns the lease; no outer lease) |
-| Engine focused test     | `python3 "$(git rev-parse --show-toplevel)/tool/validation_lease.py" -- fvm dart test test/path/to/file_test.dart` from `packages/auravibes_engine` |
-| Changed Dart preflight  | `python3 tool/validation_lease.py -- fvm dart run melos run validate:changed` |
+| Engine focused test     | `fvm dart test test/path/to/file_test.dart` from `packages/auravibes_engine` |
+| Fast fix before pushing | `fvm dart run melos run check:fast` (no lease) |
+| Tests the PR will run   | `fvm dart run melos run test:affected` (no lease) |
+| Changed Dart analysis   | `python3 tool/validation_lease.py -- fvm dart run melos run validate:changed` |
 | Changed-file local preflight | `python3 tool/validation_lease.py -- fvm dart run melos run preflight:changed` |
 | Validation              | `python3 tool/validation_lease.py -- fvm dart run melos run validate:quick` (same form for `validate` and `validate:ci`) |
 | Asset/clean scripts     | `python3 tool/validation_lease.py -- fvm dart run melos run generate:icons` (same form for `clean` and `generate:flavors`) |
@@ -50,7 +52,7 @@ AuraVibes is an AI-powered Flutter app for conversations, agents, and workspace 
 
 - Script definitions and package filters live in root `pubspec.yaml`.
 - For a new checkout or worktree, use the `fvm use` command above, then bootstrap before running `--no-pub` checks.
-- Run local test, analyzer, code generation, bootstrap, and workspace validation commands through `tool/validation_lease.py`. Use the table’s self-leasing form for local server integration. From a package directory, use its absolute path via `$(git rev-parse --show-toplevel)`.
+- Run analyzer, full test suite, code generation, bootstrap, build, and workspace validation commands through `tool/validation_lease.py`. `check:fast` and focused test files need no lease. Use the table’s self-leasing form for local server integration. From a package directory, use the lease's absolute path via `$(git rev-parse --show-toplevel)`.
 - The lease serializes validation within one worktree only; other worktrees never block it. If occupied, it reports the owner and waits up to 30 minutes; pass `--wait-timeout <seconds>` before `--` to change the limit. Use `python3 tool/agent_worktree.py status --lease-only` for the current owner. Omit `--lease-only` to inspect all worktrees.
 - Temp-volume stats are advisory; quotas and container limits may still reject writes.
 
@@ -75,7 +77,7 @@ AuraVibes is an AI-powered Flutter app for conversations, agents, and workspace 
 
 ## Verification
 
-- Run the smallest scope-appropriate check with pinned FVM through the validation lease.
+- Run the smallest scope-appropriate check with pinned FVM.
 - For Dart syntax checks, use `fvm dart analyze <path>` when generic syntax parsing reports unsupported language.
 - For generator-input changes, follow the generated-artifact check in [validation policy](docs/agents/task-policies.md#validation).
 - For scope-specific checks, read [validation policy](docs/agents/task-policies.md#validation).
@@ -117,12 +119,17 @@ AuraVibes is an AI-powered Flutter app for conversations, agents, and workspace 
 - Local commits do not publish changes and need no separate user authorization; `git push` and `gh pr merge` require explicit user authorization.
 - Before pushing a PR branch, check [PR base freshness](docs/agents/operations.md#pr-base-freshness).
 - If a requested Codex review rejects its configured model as unsupported, retry once with a model supported by the current host. Report a blocker if none is available.
-- Before pushing Dart changes for review, run `preflight:changed` after edits
-  settle. This command checks formatting, import sorting, analysis, and selected
-  tests. Use it as the local Dart PR gate; run broader package analysis only to
-  diagnose a failure or when broader analysis is explicitly requested. Report
-  any skipped checks. Verify required GitHub checks, including coverage/Sonar,
-  before reporting PR checks complete.
+- Local checks never block a push; the PR checks are the merge gate. Before
+  pushing Dart changes, run `fvm dart run melos run check:fast` (sorts imports
+  and formats changed files, no lease) and the focused tests for what you
+  changed, then push. Run analysis, `preflight:changed`, or broader gates only
+  when asked or to diagnose a failure. Verify required GitHub checks before
+  reporting PR checks complete.
+- PR checks skip platform builds, server integration, unused-code scans, Sonar,
+  and tests that reach a change only indirectly. When a change targets one of
+  those, run `gh workflow run ci.yml --ref <branch>` after pushing and say so in
+  the PR. An open issue titled "Scheduled validation is failing on main" means
+  `main` is broken; fixing it takes priority because it blocks releases.
 - Before pushing non-Dart changes for review, run the smallest scope-appropriate local checks from the validation policy. Report checks that ran and any gaps. GitHub's required checks remain mandatory.
 
 ## Agent skills
