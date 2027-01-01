@@ -1754,7 +1754,9 @@ const localizationDynamicKeyRegistry = <LocalizationDynamicRegistry>[
       DynamicTranslationSite(
         file: 'features/chats/screens/message_bookmarks_screen.dart',
         method: 'tr',
-        keyExpression: 'CloudAppErrors.localizationKey(error)',
+        keyExpression:
+            'CloudAppErrors.localizationKey( error, '
+            'fallback: LocaleKeys.cloud_errors_unavailable, )',
       ),
       DynamicTranslationSite(
         file: 'features/chats/screens/message_bookmarks_screen.dart',
@@ -1776,7 +1778,7 @@ const localizationDynamicKeyRegistry = <LocalizationDynamicRegistry>[
       DynamicTranslationSite(
         file: 'features/workspaces/widgets/workspace_item_failure.dart',
         method: 'TextLocale',
-        keyExpression: '_fallbackKey(error, fallbackKey)',
+        keyExpression: '_errorKey(error, fallbackKey)',
       ),
     ],
     keys: {
