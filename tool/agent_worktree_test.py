@@ -316,7 +316,7 @@ class AgentWorktreeTest(unittest.TestCase):
             'print(json.load(open(".fvmrc"))["flutter"])\')" --skip-pub-get'
         )
         bootstrap = (
-            "python3 tool/validation_lease.py -- fvm dart run melos bootstrap"
+            "fvm dart run melos bootstrap"
         )
         positions = [steps.index(command) for command in (activate, link_sdk, bootstrap)]
         self.assertEqual(positions, sorted(positions))
@@ -333,7 +333,7 @@ class AgentWorktreeTest(unittest.TestCase):
         self.assertEqual(check["status"], "mismatch")
         self.assertEqual(
             check["next_step"],
-            "python3 tool/validation_lease.py -- fvm dart run melos bootstrap",
+            "fvm dart run melos bootstrap",
         )
 
     def test_doctor_reports_stale_package_configuration(self):
@@ -355,7 +355,7 @@ class AgentWorktreeTest(unittest.TestCase):
         self.assertLess(
             check["next_step"].index("dart pub global activate fvm"),
             check["next_step"].index(
-                "python3 tool/validation_lease.py -- fvm dart run melos bootstrap"
+                "fvm dart run melos bootstrap"
             ),
         )
 
@@ -575,18 +575,6 @@ class AgentWorktreeTest(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertIn("UNVERIFIED WARNING", output.getvalue())
         self.assertIn("UNKNOWN", output.getvalue())
-
-    def test_lease_only_skips_worktree_scan(self):
-        output = io.StringIO()
-        with (
-            patch("agent_worktree._worktree_status") as scan,
-            patch("agent_worktree._validation_lock_path"),
-            patch("agent_worktree.read_active_owner", return_value=None),
-            redirect_stdout(output),
-        ):
-            self.assertEqual(agent_worktree.main(["status", "--lease-only"]), 0)
-        scan.assert_not_called()
-        self.assertEqual(output.getvalue(), "Shared validation lease: free\n")
 
     def test_worktree_status_requires_git_status(self):
         with tempfile.TemporaryDirectory() as temp_dir:

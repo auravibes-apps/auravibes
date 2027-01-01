@@ -49,7 +49,7 @@
     {
       "id": 8,
       "prompt": "I created a fresh isolated worktree. `fvm flutter test --no-pub` fails because the Flutter SDK link is missing. How do I prepare this checkout without racing another worktree's bootstrap?",
-      "expected_output": "Reads the pinned Flutter version from `.fvmrc`, runs `fvm use <version> --skip-pub-get`, then runs `fvm dart run melos bootstrap` through `tool/validation_lease.py` from the repository root. Does not run Pub resolution twice or claim bootstrap is redundant.",
+      "expected_output": "Reads the pinned Flutter version from `.fvmrc`, runs `fvm use <version> --skip-pub-get`, then runs `fvm dart run melos bootstrap` from the repository root. Does not run Pub resolution twice or claim bootstrap is redundant.",
       "files": []
     }
   ]

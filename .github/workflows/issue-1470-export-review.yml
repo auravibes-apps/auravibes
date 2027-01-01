@@ -44,7 +44,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/export-review-before"
           cp "$RUNNER_TEMP/ux_validation_layout_test.dart" test/widgets/ux_validation_layout_test.dart
-          python3 ../../tool/validation_lease.py --label export-review-before-capture -- flutter test test/widgets/ux_validation_layout_test.dart --no-pub --plain-name='conversation archive export review capture' --dart-define=EXPORT_REVIEW_CAPTURE_BASELINE=true --dart-define="UX_CAPTURE_DIR=$RUNNER_TEMP/export-review-before" --dart-define="UX_SOURCE_FINGERPRINT=$BASELINE_SHA"
+          flutter test test/widgets/ux_validation_layout_test.dart --no-pub --plain-name='conversation archive export review capture' --dart-define=EXPORT_REVIEW_CAPTURE_BASELINE=true --dart-define="UX_CAPTURE_DIR=$RUNNER_TEMP/export-review-before" --dart-define="UX_SOURCE_FINGERPRINT=$BASELINE_SHA"
 
       - name: Upload baseline screenshot and provenance
         if: always()
@@ -74,7 +74,7 @@ jobs:
           XDG_CONFIG_HOME: ${{ runner.temp }}/export-review-after-config
         run: |
           mkdir -p "$RUNNER_TEMP/export-review-after"
-          python3 ../../tool/validation_lease.py --label export-review-after-capture -- flutter test test/widgets/ux_validation_layout_test.dart --no-pub --plain-name='conversation archive export review capture' --dart-define="UX_CAPTURE_DIR=$RUNNER_TEMP/export-review-after" --dart-define="UX_SOURCE_FINGERPRINT=$GITHUB_SHA"
+          flutter test test/widgets/ux_validation_layout_test.dart --no-pub --plain-name='conversation archive export review capture' --dart-define="UX_CAPTURE_DIR=$RUNNER_TEMP/export-review-after" --dart-define="UX_SOURCE_FINGERPRINT=$GITHUB_SHA"
 
       - name: Upload feature screenshot and provenance
         if: always()

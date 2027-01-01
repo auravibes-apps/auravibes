@@ -291,46 +291,10 @@ Map<String, String> buildReverseImportGraph(
   return result;
 }
 
-SelectionResult? _terminalSelection(List<ChangedFile> changes) {
-  final paths = <String>{};
-  try {
-    for (final change in changes) {
-      if (!_isValidChangedFile(change)) {
-        return _full('Malformed changed file record.');
-      }
-      for (final path in [change.oldPath, change.newPath]) {
-        if (path != null) {
-          final _ = paths.add(_normalizePath(path));
-        }
-      }
-    }
-  } on FormatException {
-    return _full('Malformed changed path.');
-  }
-
-  if (paths.isEmpty) {
-    return SelectionResult(
-      mode: .none,
-      packages: const {},
-      reason: 'No executable test input.',
-    );
-  }
-
-  if (paths.any(_isGlobal)) {
-    return _full('Global or ambiguous test input.');
-  }
-  if (paths.every(_isDocumentation)) {
-    return SelectionResult(
-      mode: .none,
-      packages: const {},
-      reason: 'No executable test input.',
-    );
-  }
-
-  return null;
-}
-
-/// Selects a conservative result from changed paths.
+/// Best-effort selection: changed tests, each changed file's mirrored test, and
+/// tests importing it directly. Scheduled and release runs use the full suite.
+// Ponytail: No transitive closure; full runs cover tests that reach a change
+// only through a barrel or an intermediate library.
 SelectionResult selectChangedTests({
   required List<ChangedFile> changes,
   required Map<String, String> headSources,
@@ -338,64 +302,56 @@ SelectionResult selectChangedTests({
   required Map<String, String> packageRoots,
   Set<String> serverpodPackageRoots = const {},
 }) {
-  final terminal = _terminalSelection(changes);
-  if (terminal != null) return terminal;
-  final paths = <String>{
-    for (final change in changes)
-      for (final path in [change.oldPath, change.newPath])
-        if (path != null) _normalizePath(path),
-  };
-
-  final roots = <String, String>{};
   try {
-    for (final entry in packageRoots.entries) {
-      roots[entry.key] = _normalizePath(entry.value);
+    if (changes.any((change) => !_isValidChangedFile(change))) {
+      return _full('Malformed changed file record.');
     }
-    final unsupportedPaths = paths.where(
-      (path) => !_isSupportedDartPath(path, roots.values),
-    );
-    if (unsupportedPaths.any((path) => !_isNonExecutablePath(path))) {
-      return _full('Unsupported test input.');
-    }
-    if (unsupportedPaths.length == paths.length) {
-      return SelectionResult(
-        mode: .none,
-        packages: const {},
-        reason: 'No executable test input.',
-      );
-    }
-
-    if (_hasOpaqueRuntimeChange(
-      changes,
-      roots,
-      headSources: headSources,
-      baseSources: baseSources,
-    )) {
-      return _full('Known opaque runtime behavior in changed package.');
-    }
-
-    final headGraph = _buildReverseGraph(headSources, roots);
-    final baseGraph = _buildReverseGraph(baseSources, roots);
-    final reverse = _mergeGraphs(headGraph, baseGraph);
-    final serverpodRoots = {
-      for (final root in serverpodPackageRoots) _normalizePath(root),
+    final roots = {
+      for (final entry in packageRoots.entries)
+        entry.key: _normalizePath(entry.value),
     };
+    final paths = {
+      for (final change in changes)
+        for (final path in [change.oldPath, change.newPath])
+          if (path != null &&
+              _isSupportedDartPath(_normalizePath(path), roots.values))
+            _normalizePath(path),
+    };
+    if (paths.isEmpty) return _none('No changed package Dart files.');
+
+    // The base only adds importers that this change removed. A broken base must
+    // not fail the change that repairs it.
+    var baseGraph = const <String, Set<String>>{};
+    try {
+      baseGraph = _buildReverseGraph(baseSources, roots);
+    } on Object catch (_) {}
+    final reverse = _mergeGraphs(
+      _buildReverseGraph(headSources, roots),
+      baseGraph,
+    );
     final candidates = _currentTestCandidates(
       headSources,
       roots,
-      serverpodPackageRoots: serverpodRoots,
+      serverpodPackageRoots: {
+        for (final root in serverpodPackageRoots) _normalizePath(root),
+      },
     );
+    // A part file has no importers of its own; use its library instead.
+    final libraries = {
+      for (final path in paths)
+        if (_isPart(headSources[path] ?? baseSources[path] ?? ''))
+          ...?reverse[path],
+    };
     final selected = <String>{};
-
-    for (final change in changes) {
-      for (final path in [change.oldPath, change.newPath]) {
-        if (path == null) continue;
-        final normalized = _normalizePath(path);
-        if (candidates.contains(normalized)) {
-          final _ = selected.add(normalized);
+    for (final path in {...paths, ...libraries}) {
+      for (final candidate in [
+        path,
+        ?_mirroredTest(path, roots.values),
+        ...?reverse[path],
+      ]) {
+        if (candidates.contains(candidate)) {
+          final _ = selected.add(candidate);
         }
-        if (!normalized.endsWith('.dart')) continue;
-        _addReverseClosure(normalized, reverse, selected, candidates);
       }
     }
 
@@ -405,27 +361,33 @@ SelectionResult selectChangedTests({
       if (root == null) continue;
       packages.putIfAbsent(root, () => []).add(path._slice(root.length + 1));
     }
-    for (final packagePaths in packages.values) {
-      packagePaths.sort();
-    }
-    if (packages.isEmpty) {
-      return SelectionResult(
-        mode: .none,
-        packages: const {},
-        reason: 'No affected current test files.',
-      );
-    }
+    if (packages.isEmpty) return _none('No directly affected test files.');
 
     return SelectionResult(
       mode: .affected,
       packages: packages,
-      reason: 'reverse import impact',
+      reason: 'changed, mirrored, and directly importing tests',
     );
-  } on Object catch (_) {
-    // Ponytail: Any incomplete static graph runs full suite; dynamic/runtime
-    // loading is outside this deliberately bounded analyzer graph.
-    return _full('Unable to build import graph.');
+  } on Object catch (error) {
+    return _full('Unable to build import graph: $error');
   }
+}
+
+SelectionResult _none(String reason) =>
+    SelectionResult(mode: .none, packages: const {}, reason: reason);
+
+bool _isPart(String source) =>
+    RegExp(r'^part of\b', multiLine: true).hasMatch(source);
+
+String? _mirroredTest(String path, Iterable<String> roots) {
+  for (final root in roots) {
+    final lib = '$root/lib/';
+    if (path.startsWith(lib) && path.endsWith('.dart')) {
+      return '$root/test/${path._slice(lib.length, path.length - 5)}_test.dart';
+    }
+  }
+
+  return null;
 }
 
 typedef ProcessLauncher = Future<int> Function({
@@ -582,6 +544,9 @@ int _medianDuration(List<int> durations) {
   return ((durations[middle - 1] + durations[middle]) / 2).round();
 }
 
+// Exit code of `dart test` and `flutter test` when no test matched.
+const _noTestsRan = 79;
+
 /// Contract entry point for running a selected result.
 Future<int> runSelectedTests(
   SelectionResult selection, {
@@ -715,6 +680,11 @@ Future<int> runSelectedTests(
               'Finished tests for $progressLabel; elapsed '
               '${_formatElapsed(stopwatch.elapsed)}; exit code $testExitCode.',
             );
+            // Every selected test carried an excluded tag, such as `golden`.
+            if (testExitCode == _noTestsRan &&
+                selection.mode == SelectionMode.affected) {
+              return 0;
+            }
             if (testExitCode != 0 || !coverage) return testExitCode;
 
             final coverageCommand = _coverageCommand(group, rootPath: rootPath);
@@ -876,9 +846,6 @@ Future<SelectionResult> selectRepository({
             .map(ChangedFile.added),
       );
     }
-
-    final terminal = _terminalSelection(changes);
-    if (terminal != null) return terminal;
 
     final packages = await _loadPackages(rootPath);
     final headSources = await _workspaceSources(packages);
@@ -1597,50 +1564,6 @@ String _relativePath(String root, String path) {
 SelectionResult _full(String reason) =>
     SelectionResult(mode: .full, packages: const {}, reason: reason);
 
-bool _hasOpaqueRuntimeChange(
-  List<ChangedFile> changes,
-  Map<String, String> packageRoots, {
-  required Map<String, String> headSources,
-  required Map<String, String> baseSources,
-}) {
-  final productionRoots = <String>{};
-  for (final change in changes) {
-    for (final path in [change.oldPath, change.newPath]) {
-      if (path == null) continue;
-      final normalized = _normalizePath(path);
-      for (final root in packageRoots.values) {
-        if (normalized.startsWith('$root/lib/')) {
-          final _ = productionRoots.add(root);
-        }
-      }
-    }
-  }
-  if (productionRoots.isEmpty) return false;
-
-  for (final sources in [headSources, baseSources]) {
-    for (final entry in sources.entries) {
-      final path = _normalizePath(entry.key);
-      if (productionRoots.any((root) => path.startsWith('$root/')) &&
-          _containsOpaqueRuntimeMarker(entry.value)) {
-        return true;
-      }
-    }
-  }
-
-  return false;
-}
-
-bool _containsOpaqueRuntimeMarker(String source) =>
-    // Ponytail: This finite marker list bounds known opaque runtimes; unknown
-    // dynamic/reflection behavior remains residual risk until explicit marker
-    // coverage is added.
-    RegExp('''['"]dart:(?:ffi|mirrors|js|js_util|html)['"]''')
-        .hasMatch(source) ||
-    RegExp(r'\bDynamicLibrary\b').hasMatch(source) ||
-    RegExp(r'\bIsolate\s*\.\s*(?:spawnUri|resolvePackageUri)\b')
-        .hasMatch(source) ||
-    RegExp(r'''@pragma\s*\(\s*['"]vm:entry-point['"]''').hasMatch(source);
-
 Map<String, String> _normalizeSources(Map<String, String> sources) {
   final normalized = <String, String>{};
   for (final entry in sources.entries) {
@@ -1752,6 +1675,13 @@ String? _resolveUri(
     allowParent: true,
   );
   if (!sources.containsKey(target)) {
+    // Helpers outside package lib/test (such as tool/testing) are not nodes.
+    if (!packageRoots.values.any(
+      (root) =>
+          target.startsWith('$root/lib/') || target.startsWith('$root/test/'),
+    )) {
+      return null;
+    }
     throw FormatException('Unresolved relative URI: $uri');
   }
 
@@ -1806,27 +1736,6 @@ bool _isCandidateTest(String path, String root, {required bool serverpod}) {
   return true;
 }
 
-void _addReverseClosure(
-  String changed,
-  Map<String, Set<String>> reverse,
-  Set<String> selected,
-  Set<String> candidates,
-) {
-  final visited = <String>{};
-  final queue = <String>[changed];
-  var queueIndex = 0;
-  while (queueIndex < queue.length) {
-    final path = queue[queueIndex++];
-    if (!visited.add(path)) continue;
-    if (candidates.contains(path)) {
-      final _ = selected.add(path);
-    }
-    for (final dependent in reverse[path] ?? const <String>{}) {
-      if (!visited.contains(dependent)) queue.add(dependent);
-    }
-  }
-}
-
 bool _isSupportedDartPath(String path, Iterable<String> roots) {
   if (!path.endsWith('.dart')) return false;
 
@@ -1863,148 +1772,6 @@ String _normalizePath(String path, {bool allowParent = false}) {
   if (parts.isEmpty) throw const FormatException('Empty repository path');
 
   return parts.join('/');
-}
-
-bool _isDocumentation(String path) {
-  final file = path.split('/').last.toLowerCase();
-
-  return file.endsWith('.md') ||
-      file.endsWith('.mdx') ||
-      file == 'readme' ||
-      file == 'changelog' ||
-      file == 'changelog.md' ||
-      file == 'license' ||
-      file == 'license.md';
-}
-
-bool _isNonExecutablePath(String path) =>
-    _isDocumentation(path) ||
-    (path.startsWith('docs/audits/') && path.toLowerCase().endsWith('.json')) ||
-    _isSkillMetadataPath(path) ||
-    path.startsWith('.pi/') ||
-    path == 'sonar-project.properties' ||
-    _isRoutedNonExecutableInput(path) ||
-    _isDockerValidationPath(path);
-
-const _staticAssetSuffixes = {
-  '.aac',
-  '.avif',
-  '.bmp',
-  '.gif',
-  '.ico',
-  '.jpeg',
-  '.jpg',
-  '.mp3',
-  '.mp4',
-  '.ogg',
-  '.otf',
-  '.png',
-  '.svg',
-  '.ttf',
-  '.wav',
-  '.webm',
-  '.webp',
-  '.woff',
-  '.woff2',
-};
-
-bool _isStaticAssetPath(String path) {
-  final normalized = path.toLowerCase();
-
-  return _staticAssetSuffixes.any(normalized.endsWith);
-}
-
-bool _isAssetDirectoryPath(String path) =>
-    path.startsWith('assets/') || path.contains('/assets/');
-
-bool _isAppNativePlatformPath(String path) {
-  final parts = path.split('/');
-
-  return parts.length > 2 &&
-      parts.firstOrNull == 'apps' &&
-      parts[1] == 'auravibes_app' &&
-      const {
-        'android',
-        'ios',
-        'linux',
-        'macos',
-        'web',
-        'windows',
-      }.contains(parts[2]);
-}
-
-bool _isDockerValidationPath(String path) {
-  final filename = path.split('/').last;
-
-  return filename == '.dockerignore' ||
-      filename.startsWith('Dockerfile') ||
-      filename.endsWith('.Dockerfile') ||
-      (filename.endsWith('.yml') || filename.endsWith('.yaml')) &&
-          (filename.startsWith('compose') ||
-              filename.startsWith('docker-compose')) ||
-      const {
-        'scripts/start_server.sh',
-        'scripts/stop_server.sh',
-        'scripts/serverpod_worktree_env.sh',
-      }.contains(path);
-}
-
-bool _isRoutedNonExecutableInput(String path) {
-  final normalized = path.replaceAll(r'\', '/');
-  if (_isAppNativePlatformPath(normalized)) return true;
-  if (!_isStaticAssetPath(normalized)) return false;
-
-  final parts = normalized.split('/');
-  final isDocumentationAsset =
-      normalized.startsWith('doc/') || normalized.startsWith('docs/');
-  final isGoldenAsset =
-      (normalized.startsWith('apps/auravibes_app/test/') ||
-          normalized.startsWith('packages/auravibes_ui/test/')) &&
-      (parts.contains('golden') ||
-          parts.contains('goldens') ||
-          parts.last.toLowerCase().contains('golden'));
-
-  return isDocumentationAsset ||
-      _isAssetDirectoryPath(normalized) ||
-      isGoldenAsset;
-}
-
-bool _isSkillMetadataPath(String path) {
-  if (!path.startsWith('.agents/skills/')) return false;
-  final filename = path.split('/').last.toLowerCase();
-
-  return filename.endsWith('.mdx') || path.endsWith('/evals/evals.json');
-}
-
-bool _isGlobal(String path) {
-  final normalized = path.replaceAll(r'\', '/');
-  final file = normalized.split('/').last;
-
-  return normalized.startsWith('.github/') ||
-      normalized.startsWith('.fvm/') ||
-      normalized == '.fvmrc' ||
-      normalized == 'pubspec.yaml' ||
-      normalized.endsWith('/pubspec.yaml') ||
-      normalized == 'pubspec.lock' ||
-      normalized.endsWith('/pubspec.lock') ||
-      normalized.endsWith('/analysis_options.yaml') ||
-      normalized == 'analysis_options.yaml' ||
-      normalized == 'dart_dependency_validator.yaml' ||
-      normalized == 'melos.yaml' ||
-      normalized == 'build.yaml' ||
-      normalized.startsWith('tool/') ||
-      file.endsWith('.g.dart') ||
-      file.endsWith('.freezed.dart') ||
-      file.endsWith('locale_keys.dart') ||
-      normalized.contains('/generated/') ||
-      file.endsWith('drift_worker.js') ||
-      (_isAssetDirectoryPath(normalized) && !_isStaticAssetPath(normalized)) ||
-      normalized.startsWith('android/') ||
-      normalized.startsWith('ios/') ||
-      normalized.startsWith('macos/') ||
-      normalized.startsWith('windows/') ||
-      normalized.startsWith('linux/') ||
-      normalized.startsWith('web/');
 }
 
 bool _isValidChangedFile(ChangedFile change) => switch (change.status) {

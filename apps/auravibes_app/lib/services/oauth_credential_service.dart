@@ -7,6 +7,7 @@ import 'package:auravibes_app/domain/entities/service_connection_entity.dart';
 import 'package:auravibes_app/features/service_connections/providers/service_connection_repository_provider.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/services/mcp_service/oauth_authentication_canceled_exception.dart';
+import 'package:auravibes_app/services/model_provider_auth_mode.dart';
 import 'package:auravibes_app/services/url/public_url_guard.dart';
 import 'package:dio/dio.dart';
 import 'package:riverpod/riverpod.dart';
@@ -325,6 +326,7 @@ extension _OAuthCredentialTokenRequests on OAuthCredentialService {
   };
 
   Options _refreshTokenOptions() => .new(
+    followRedirects: false,
     responseType: ResponseType.json,
     contentType: Headers.formUrlEncodedContentType,
   );
@@ -413,6 +415,11 @@ extension _OAuthCredentialRefreshContext on OAuthCredentialService {
   ) async {
     final metadata = context.metadata;
     final tokenEndpoint = metadata.tokenEndpoint;
+    if ((ModelProviderOAuthProfiles.isCodexProvider(context.row.serviceId) ||
+            ModelProviderOAuthProfiles.isCodexProvider(metadata.provider)) &&
+        tokenEndpoint != ModelProviderOAuthProfiles.tokenEndpoint) {
+      throw const FormatException('Unexpected ChatGPT token endpoint.');
+    }
     if (tokenEndpoint == null) {
       throw const FormatException('Missing OAuth token endpoint.');
     }

@@ -4,8 +4,12 @@ import 'dart:io';
 import 'package:auravibes_app/services/model_provider_oauth_profiles.dart';
 import 'package:auravibes_app/services/openai_siwc_service.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jose/jose.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test(
@@ -183,6 +187,89 @@ void main() {
       throwsA(isA<OpenAISiwcCanceledException>()),
     );
   });
+
+  test('reuses a valid host ID from secure storage', () async {
+    SharedPreferences.setMockInitialValues({});
+    final preferences = await SharedPreferences.getInstance();
+    final storage = _FakeSecureStorage();
+    when(() => storage.read(key: any(named: 'key')))
+        .thenAnswer((_) async => 'urn:uuid:legacy-host');
+
+    final hostId = await _hostIdUsedByAuthorize(
+      storage: storage,
+      loadPreferences: () async => preferences,
+    );
+
+    expect(hostId, 'urn:uuid:legacy-host');
+  });
+
+  test(
+    'falls back to shared preferences when secure storage is unavailable',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final preferences = await SharedPreferences.getInstance();
+      final storage = _FakeSecureStorage();
+      when(() => storage.read(key: any(named: 'key'))).thenAnswer(
+        (_) async => throw PlatformException(
+          code: '-34018',
+          message: 'A required entitlement is not present.',
+        ),
+      );
+
+      final firstHostId = await _hostIdUsedByAuthorize(
+        storage: storage,
+        loadPreferences: () async => preferences,
+      );
+
+      expect(firstHostId, startsWith('urn:uuid:'));
+      expect(
+        preferences.getString(OpenAISiwcService.hostIdStorageKey),
+        firstHostId,
+      );
+
+      final secondHostId = await _hostIdUsedByAuthorize(
+        storage: storage,
+        loadPreferences: () async => preferences,
+      );
+
+      expect(secondHostId, firstHostId);
+    },
+  );
+}
+
+class _FakeSecureStorage extends Mock implements FlutterSecureStorage;
+
+Future<String> _hostIdUsedByAuthorize({
+  required FlutterSecureStorage storage,
+  required Future<SharedPreferences> Function() loadPreferences,
+}) async {
+  final client = HttpClient();
+  addTearDown(client.close);
+  var hostId = '';
+  final service = OpenAISiwcService(
+    storage: storage,
+    loadPreferences: loadPreferences,
+    openBrowser: (authorizationUri) async {
+      hostId = authorizationUri.queryParameters['ext_agent_host_id']!;
+      final callbackUri =
+          Uri.parse(authorizationUri.queryParameters['redirect_uri']!).replace(
+            queryParameters: {
+              'state': authorizationUri.queryParameters['state'],
+              'error': 'access_denied',
+            },
+          );
+      final request = await client.getUrl(callbackUri);
+      final response = await request.close();
+      await response.drain<void>();
+    },
+  );
+
+  await expectLater(
+    service.authorize(),
+    throwsA(isA<OpenAISiwcCanceledException>()),
+  );
+
+  return hostId;
 }
 
 Future<OpenAISiwcAuthorization> _authorizeWithSignedToken({

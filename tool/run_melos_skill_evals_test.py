@@ -272,7 +272,7 @@ melos:
             "AGENTS.md",
             "Run `fvm dart run melos run format:check` for the formatting gate.\n"
             "Apply formatting with `fvm dart format <paths>`.\n"
-            "Run `python3 tool/validation_lease.py -- fvm dart run melos bootstrap` from root.\n",
+            "Run `fvm dart run melos bootstrap` from root.\n",
         )
         self._write(
             ".agents/skills/melos-7/SKILL.md",

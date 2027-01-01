@@ -60,17 +60,30 @@ mixin _CloudModelStoreVerificationMethods {
 
   Future<ModelProviderVerification> verifyModelConnection(
     ModelProviderVerificationRequest request,
-  ) {
+  ) async {
     final key = request.key?.trim();
     final connectionId = request.connectionId;
     if (connectionId != null && (key == null || key.isEmpty)) {
-      return _verifyCloudDraftModelConnection(_usecases, request, connectionId);
+      return await _verifySavedConnection(request, connectionId);
     }
     if (key == null || key.isEmpty) {
       throw StateError('Model provider API key is required');
     }
 
-    return _verifyApiKeyModelConnection(_modelProviderServices, request, key);
+    return await _verifyApiKeyModelConnection(
+      _modelProviderServices,
+      request,
+      key,
+    );
+  }
+
+  Future<ModelProviderVerification> _verifySavedConnection(
+    ModelProviderVerificationRequest request,
+    String id,
+  ) async {
+    await _requireMatchingConnection(_usecases, _workspaceId, request, id);
+
+    return await _verifyCloudDraftModelConnection(_usecases, request, id);
   }
 
   Future<void> _requireCreateVerification(
@@ -274,6 +287,21 @@ mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
     final items = await _usecases.watchConnections().first;
 
     return items.where((item) => item.id == id).firstOrNull;
+  }
+}
+
+Future<void> _requireMatchingConnection(
+  CloudModelConnectionUsecases usecases,
+  String workspaceId,
+  ModelProviderVerificationRequest request,
+  String id,
+) async {
+  final connections = await usecases.watchConnections().first;
+  final connection = connections.where((item) => item.id == id).firstOrNull;
+  if (request.workspaceId != workspaceId ||
+      connection == null ||
+      connection.providerId != request.providerId) {
+    throw const ProviderVerificationMismatchException();
   }
 }
 

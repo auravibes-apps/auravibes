@@ -7,6 +7,7 @@ export 'service_connection_authentication_type.dart';
 class const ServiceConnectionEntity({
   required final String id,
   required final String workspaceId,
+  required final String serviceId,
   required final ServiceConnectionAuthenticationType authenticationType,
   required final bool isEnabled,
   required final String? metadataJson,

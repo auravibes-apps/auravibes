@@ -332,8 +332,19 @@ extension ModelConnectionRepositoryHelpers on ModelConnectionRepository {
       );
     }
     final existing = await _editableModelConnection(connectionId);
+    _requireMatchingVerificationConnection(existing, request);
 
     return await _existingApiKey(existing);
+  }
+
+  void _requireMatchingVerificationConnection(
+    ServiceConnectionTable existing,
+    ModelProviderVerificationRequest request,
+  ) {
+    if (existing.workspaceId != request.workspaceId ||
+        existing.serviceId != request.providerId) {
+      throw const ProviderVerificationMismatchException();
+    }
   }
 
   Future<List<WorkspaceModelSelectionToCreate>?>
