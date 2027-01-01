@@ -391,7 +391,7 @@ class const _DesktopWorkspaceHeader({
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => _buildFrame(context, constraints),
+    builder: (context, constraints) => _buildFrame(constraints),
   );
 
   double _expandedWidth(double width) => progress > 0
@@ -401,7 +401,7 @@ class const _DesktopWorkspaceHeader({
         )
       : _minimumWidth;
 
-  Widget _buildFrame(BuildContext context, BoxConstraints constraints) {
+  Widget _buildFrame(BoxConstraints constraints) {
     final width = _expandedWidth(constraints.maxWidth);
     final narrow = width < _narrowWidth;
     final embedded = isExpanded && progress == 1 && !narrow;
@@ -413,12 +413,22 @@ class const _DesktopWorkspaceHeader({
       isExpanded: isExpanded,
       narrow: narrow,
       embedded: embedded,
-      toggle: _buildToggle(context),
+      toggle: _DesktopWorkspaceToggle(
+        key: toggleKey,
+        isExpanded: isExpanded,
+        onToggle: onToggle,
+      ),
     );
   }
+}
 
-  Widget _buildToggle(BuildContext context) => _DesktopSidebarToggle(
-    key: toggleKey,
+class const _DesktopWorkspaceToggle({
+  super.key,
+  required final bool isExpanded,
+  required final VoidCallback onToggle,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => _DesktopSidebarToggle(
     isExpanded: isExpanded,
     onToggle: onToggle,
     tooltip: _sidebarToggleTooltip(isExpanded, context),
