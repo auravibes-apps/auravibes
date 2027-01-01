@@ -465,13 +465,23 @@ class const _AuraSidebarItemLayout({
   required final bool isExpanded,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Stack(
-    alignment: AlignmentDirectional.centerStart,
+  Widget build(BuildContext context) => Row(
     children: [
       _AuraSidebarAnimatedIcon(icon: icon),
-      _AuraSidebarAnimatedLabel(label: label, isExpanded: isExpanded),
+      const _AuraSidebarAnimatedGap(),
+      Expanded(
+        child: _AuraSidebarAnimatedLabel(label: label, isExpanded: isExpanded),
+      ),
     ],
   );
+}
+
+class const _AuraSidebarAnimatedGap() extends StatelessWidget {
+  static const _expandedGap = 8.0;
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(width: _expandedGap * _SidebarExpansion.of(context));
 }
 
 class const _AuraSidebarAnimatedIcon({required final Widget icon})
@@ -495,18 +505,13 @@ class const _AuraSidebarAnimatedLabel({
   required final Widget label,
   required final bool isExpanded,
 }) extends StatelessWidget {
-  static const _labelStart = 32.0;
-
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsetsDirectional.only(start: _labelStart),
-    child: ClipRect(
-      child: Opacity(
-        opacity: _SidebarExpansion.of(context),
-        child: ExcludeSemantics(
-          excluding: !isExpanded,
-          child: _AuraSidebarLabelLayout(label: label),
-        ),
+  Widget build(BuildContext context) => ClipRect(
+    child: Opacity(
+      opacity: _SidebarExpansion.of(context),
+      child: ExcludeSemantics(
+        excluding: !isExpanded,
+        child: _AuraSidebarLabelLayout(label: label),
       ),
     ),
   );
