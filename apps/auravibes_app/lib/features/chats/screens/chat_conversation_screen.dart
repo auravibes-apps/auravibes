@@ -2293,7 +2293,11 @@ class const _ChatConversationBodyContentLayout({
         onOpenToolResult: onOpenToolResult,
         draftState: draftState,
       ),
-      _ScrollableConversationStatus(maxHeight: maxHeight, child: statusArea),
+      _ScrollableConversationStatus(
+        maxHeight: maxHeight,
+        anchorBottom: !data.state.hasPendingApprovals,
+        child: statusArea,
+      ),
     ],
     spacing: .none,
   );
@@ -2301,6 +2305,7 @@ class const _ChatConversationBodyContentLayout({
 
 class const _ScrollableConversationStatus({
   required final double maxHeight,
+  required final bool anchorBottom,
   required final Widget? child,
 }) extends StatelessWidget {
   @override
@@ -2310,7 +2315,11 @@ class const _ScrollableConversationStatus({
 
     return ConstrainedBox(
       constraints: .new(maxHeight: maxHeight),
-      child: SingleChildScrollView(primary: false, child: child),
+      child: SingleChildScrollView(
+        reverse: anchorBottom,
+        primary: false,
+        child: child,
+      ),
     );
   }
 }
@@ -2366,7 +2375,10 @@ class const _CloudConversationStreamFailureCallout({
   Widget build(BuildContext context) {
     final errorMessageKey = switch (error) {
       CloudConversationStreamFailure(:final localizationKey) => localizationKey,
-      _ => CloudAppErrors.localizationKey(error),
+      _ => CloudAppErrors.localizationKey(
+        error,
+        fallback: LocaleKeys.cloud_errors_unavailable,
+      ),
     };
 
     return AuraCallout(
@@ -2675,6 +2687,7 @@ class const _ChatComposer({
 
     return _ChatComposerView(
       data: data,
+      offstage: _awaitsDecision(ref),
       modelStatus: modelStatus,
       reasoningSettingsControl: _reasoningSettingsControl(
         ref,
@@ -2685,6 +2698,10 @@ class const _ChatComposer({
       onDraftStatusChanged: draftState.onDraftStatusChanged,
     );
   }
+
+  bool _awaitsDecision(WidgetRef ref) =>
+      ref.watch(mcpElicitationProvider(data.conversation.id)).isNotEmpty ||
+      data.state.hasPendingApprovals;
 
   Widget? _reasoningSettingsControl(
     WidgetRef ref,
@@ -2734,13 +2751,13 @@ class const _ChatComposer({
 class _ChatComposerView extends StatelessWidget {
   new({
     required _LoadedChatConversationData data,
+    required this.offstage,
     required _ChatComposerModelStatus modelStatus,
     required Widget? reasoningSettingsControl,
     required bool canCompact,
     required ChatDraft? draftToLoad,
     required ValueChanged<bool> onDraftStatusChanged,
-  }) : offstage = data.state.hasPendingApprovals,
-       input = _ChatComposerInput(
+  }) : input = _ChatComposerInput(
          data: data,
          draftToLoad: draftToLoad,
          onDraftStatusChanged: onDraftStatusChanged,

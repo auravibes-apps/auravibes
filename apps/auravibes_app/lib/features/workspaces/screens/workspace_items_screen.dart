@@ -721,7 +721,14 @@ class const _ViewCreation(final _Navigation navigation)
   );
 }
 
-class const _Items(final _Navigation navigation) extends StatelessWidget {
+class const _Items(final _Navigation navigation) extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) =>
+      _ItemLists(navigation, () => navigation._refresh(ref));
+}
+
+class const _ItemLists(final _Navigation navigation, final VoidCallback onRetry)
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) => WorkspaceItemLists(
     workspaceId: navigation.workspaceId,
@@ -731,6 +738,7 @@ class const _Items(final _Navigation navigation) extends StatelessWidget {
     onOpenView: _view,
     onOpenFile: _file,
     onEdit: navigation.actions.open,
+    onRetry: onRetry,
     selection: navigation.selection.value?.keys.toSet(),
     onSelect: _select,
   );

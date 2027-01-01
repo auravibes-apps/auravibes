@@ -477,14 +477,10 @@ class const _SkillsScreenError({
   required final Object error,
   required final VoidCallback onRetry,
 }) extends StatelessWidget {
-  String get _messageKey {
-    final key = CloudAppErrors.localizationKey(error);
-
-    return key == LocaleKeys.cloud_errors_unavailable &&
-            error is! CloudAppException
-        ? LocaleKeys.skills_screen_load_error
-        : key;
-  }
+  String get _messageKey => CloudAppErrors.localizationKey(
+    error,
+    fallback: LocaleKeys.skills_screen_load_error,
+  );
 
   @override
   Widget build(BuildContext context) => RouteRecoveryView(

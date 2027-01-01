@@ -2007,10 +2007,10 @@
   },
   "cloud_errors": {
     "authentication_required": "Sign in again to continue.",
-    "permission_denied": "You do not have permission for this cloud action.",
+    "permission_denied": "You do not have permission to do this.",
     "not_found": "The requested cloud resource was not found.",
     "validation": "The cloud request is invalid.",
-    "conflict": "The cloud resource changed. Refresh and try again.",
+    "conflict": "This item changed. Refresh and try again.",
     "malformed_resource": "Cloud data could not be loaded safely.",
     "unavailable": "The cloud service is unavailable. Try again.",
     "upload_provenance_unavailable": "This older upload has no verified gateway registration and cannot be safely resumed."

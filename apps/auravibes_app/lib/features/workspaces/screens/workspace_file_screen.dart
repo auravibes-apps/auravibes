@@ -24,7 +24,7 @@ class const WorkspaceFileScreen({
       children: [
         if (!compact) _Back(onBack),
         _Status(this, file),
-        if (!compact || file.hasError) _Reload(workspaceId, fileId, file),
+        if (file.hasError) _Reload(workspaceId, fileId),
       ],
     );
   }
@@ -55,25 +55,18 @@ class const _Status(
   }
 }
 
-class const _Reload(
-  final String workspaceId,
-  final String fileId,
-  final AsyncValue<WorkspaceFile> file,
-) extends ConsumerWidget {
+class const _Reload(final String workspaceId, final String fileId)
+    extends ConsumerWidget {
   @override
-  Widget build(BuildContext context, WidgetRef ref) => AuraButton(
-    onPressed: () => _reload(ref),
-    child: const TextLocale(LocaleKeys.common_reload),
-    identifier: 'workspace_file_reload',
+  Widget build(BuildContext context, WidgetRef ref) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: AuraButton(
+      onPressed: () =>
+          ref.invalidate(workspaceFileProvider(workspaceId, fileId)),
+      child: const TextLocale(LocaleKeys.common_reload),
+      identifier: 'workspace_file_reload',
+    ),
   );
-
-  void _reload(WidgetRef ref) {
-    final assetId = file.asData?.value.assetId;
-    if (assetId != null) {
-      ref.invalidate(workspaceAssetPreviewProvider(workspaceId, assetId));
-    }
-    ref.invalidate(workspaceFileProvider(workspaceId, fileId));
-  }
 }
 
 class const _File(final WorkspaceFileScreen owner, final WorkspaceFile file)

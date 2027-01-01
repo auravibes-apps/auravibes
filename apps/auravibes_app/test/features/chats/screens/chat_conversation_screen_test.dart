@@ -9,6 +9,7 @@ import 'package:auravibes_app/data/repositories/model_usage_repository.dart';
 import 'package:auravibes_app/domain/entities/compaction_settings.dart';
 import 'package:auravibes_app/domain/entities/conversation_entity.dart';
 import 'package:auravibes_app/domain/entities/conversation_list_query_options.dart';
+import 'package:auravibes_app/domain/entities/mcp_elicitation_request.dart';
 import 'package:auravibes_app/domain/entities/message_tool_call_entity.dart';
 import 'package:auravibes_app/domain/entities/model_providers_type.dart';
 import 'package:auravibes_app/domain/entities/model_usage_record.dart';
@@ -16,8 +17,11 @@ import 'package:auravibes_app/domain/entities/workspace_model_selection_entity.d
 import 'package:auravibes_app/domain/enums/tool_call_result_status.dart';
 import 'package:auravibes_app/features/agents/providers/agent_repository_providers.dart';
 import 'package:auravibes_app/features/chats/models/background_work_continuation_preview.dart';
+import 'package:auravibes_app/features/chats/models/chat_draft.dart';
 import 'package:auravibes_app/features/chats/models/cloud_conversation_state.dart';
+import 'package:auravibes_app/features/chats/notifiers/conversation_draft.dart';
 import 'package:auravibes_app/features/chats/notifiers/conversation_result.dart';
+import 'package:auravibes_app/features/chats/notifiers/mcp_elicitation_notifier.dart';
 import 'package:auravibes_app/features/chats/providers/agent_cancellation_runtime.dart';
 import 'package:auravibes_app/features/chats/providers/background_work_continuation_provider.dart';
 import 'package:auravibes_app/features/chats/providers/background_work_providers.dart';
@@ -39,6 +43,7 @@ import 'package:auravibes_app/features/chats/widgets/active_sub_agent_status_wid
 import 'package:auravibes_app/features/chats/widgets/background_work_continuation_status.dart';
 import 'package:auravibes_app/features/chats/widgets/background_work_detach_controls.dart';
 import 'package:auravibes_app/features/chats/widgets/chat_input_widget.dart';
+import 'package:auravibes_app/features/chats/widgets/chat_mcp_elicitation_card.dart';
 import 'package:auravibes_app/features/chats/widgets/chat_thinking_indicator.dart';
 import 'package:auravibes_app/features/models/providers/workspace_model_selection_providers.dart';
 import 'package:auravibes_app/features/models/providers/workspace_model_selections_providers.dart';
@@ -948,6 +953,93 @@ void main() {
     },
     variant: const TargetPlatformVariant({.macOS, .iOS}),
   );
+
+  testWidgets('phone keyboard keeps the elicitation submit button visible', (
+    tester,
+  ) async {
+    await _pumpCloudConversationScreen(
+      tester,
+      initialState: _cloudState(projectionRevision: 1),
+      updates: const Stream.empty(),
+      draft: const .new(text: 'Saved draft'),
+    );
+    await _openPhoneKeyboard(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(ChatConversationScreen)),
+    );
+    unawaited(
+      container
+          .read(mcpElicitationProvider(_chatId).notifier)
+          .request(
+            const McpElicitationRequest(
+              serverName: 'Calendar',
+              message: 'Choose how to schedule the meeting.',
+              mode: .form,
+              requestedSchema: {
+                'type': 'object',
+                'properties': {
+                  'title': {'type': 'string', 'title': 'Title'},
+                  'place': {'type': 'string', 'title': 'Place'},
+                  'notes': {'type': 'string', 'title': 'Notes'},
+                },
+              },
+            ),
+          ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    final submit = find.byWidgetPredicate(
+      (widget) =>
+          widget is AuraButton && widget.identifier == 'mcp_elicitation_submit',
+    );
+    expect(tester.getRect(submit).bottom, lessThanOrEqualTo(_keyboardTop));
+
+    await tester.showKeyboard(
+      find
+          .descendant(
+            of: find.byType(ChatMcpElicitationCard),
+            matching: find.byType(EditableText),
+          )
+          .first,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.getRect(submit).bottom, lessThanOrEqualTo(_keyboardTop));
+    expect(submit.hitTestable(), findsOneWidget);
+  });
+
+  testWidgets('phone keyboard keeps the bottom of a tall composer visible', (
+    tester,
+  ) async {
+    await _pumpCloudConversationScreen(
+      tester,
+      initialState: _cloudState(projectionRevision: 1),
+      updates: const Stream.empty(),
+      draft: .new(
+        text: List.filled(20, 'line').join('\n'),
+        attachments: [
+          for (var index = 0; index < 3; index++)
+            MessageAttachmentToCreate(
+              localPath: '/tmp/report-$index.pdf',
+              fileName: 'report-$index.pdf',
+              displayName: 'report-$index.pdf',
+              mimeType: 'application/pdf',
+              modality: .file,
+              sizeBytes: 2048,
+            ),
+        ],
+      ),
+    );
+    await _openPhoneKeyboard(tester);
+
+    expect(find.text('report-0.pdf'), findsOneWidget);
+    expect(
+      tester.getRect(find.byType(ChatInputWidget)).bottom,
+      lessThanOrEqualTo(_keyboardTop),
+    );
+  });
 
   testWidgets('hides starters without replacing an existing draft', (
     tester,
@@ -2129,10 +2221,28 @@ ConversationEntity _childConversation(String id, String title) =>
       parentConversationId: _chatId,
     );
 
+const double _keyboardTop = 844.0 - 336.0;
+
+Future<void> _openPhoneKeyboard(WidgetTester tester) async {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.viewInsets = const FakeViewPadding(bottom: 336);
+  addTearDown(tester.view.reset);
+  await tester.binding.setSurfaceSize(null);
+  await tester.pump();
+  await tester.pump();
+}
+
+class _SavedDraftNotifier(final ChatDraft? draft) extends ConversationDraft {
+  @override
+  ChatDraft? build(String workspaceId, String conversationId) => draft;
+}
+
 Future<void> _pumpCloudConversationScreen(
   WidgetTester tester, {
   required CloudConversationState initialState,
   required Stream<CloudConversationState> updates,
+  ChatDraft? draft,
   List<MessageEntity> chatMessages = const [],
   List<BackgroundWorkView> backgroundWorks = const [],
   CloudTurnUsecase? usecase,
@@ -2172,9 +2282,14 @@ Future<void> _pumpCloudConversationScreen(
                 AgentIterationDecision.iterationLimitReached,
               _ => null,
             };
-            Widget appBuilder(BuildContext _, Widget? child) =>
-                AuraSnackBarHost(child: child ?? const SizedBox.shrink());
-            final appBuilderOrNull = agentStopDecision != null
+            Widget appBuilder(BuildContext _, Widget? child) => Portal(
+              child: Material(
+                child: AuraSnackBarHost(
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ),
+            );
+            final appBuilderOrNull = agentStopDecision != null || draft != null
                 ? appBuilder
                 : null;
             final app = router == null
@@ -2208,6 +2323,11 @@ Future<void> _pumpCloudConversationScreen(
             return TestProviderScope(
               overrides: [
                 ..._emptyBackgroundWorkOverrides(),
+                if (draft != null)
+                  conversationDraftProvider(
+                    _workspaceId,
+                    _chatId,
+                  ).overrideWith(() => _SavedDraftNotifier(draft)),
                 backgroundWorkContinuationsProvider((
                   workspaceId: _workspaceId,
                   conversationId: _chatId,
