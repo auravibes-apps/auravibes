@@ -228,7 +228,7 @@ class const _AppDrawerSidebar({
       navigationItems: app.navigationItems,
       onNavigationTap: app.onNavigationTap,
       isExpanded: isExpanded,
-      expansionProgress: expansionProgress,
+      expansionProgress: isDesktop ? expansionProgress : null,
       selectedIndex: app.selectedIndex,
       header: _AppDrawerHeader(
         state: state,

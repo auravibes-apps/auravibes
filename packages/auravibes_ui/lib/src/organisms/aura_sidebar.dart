@@ -65,12 +65,14 @@ class AuraSidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _SidebarExpansion(
     progress: (expansionProgress ?? (isExpanded ? 1.0 : 0.0)).clamp(0.0, 1.0),
+    animated: expansionProgress != null,
     child: _AuraSidebarShell(sidebar: this),
   );
 }
 
 class const _SidebarExpansion({
   required final double progress,
+  required final bool animated,
   required super.child,
 }) extends InheritedWidget {
   static double of(BuildContext context) =>
@@ -79,9 +81,15 @@ class const _SidebarExpansion({
           ?.progress ??
       (throw FlutterError('No sidebar expansion scope found in context.'));
 
+  static bool isAnimated(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<_SidebarExpansion>()
+          ?.animated ??
+      false;
+
   @override
   bool updateShouldNotify(_SidebarExpansion oldWidget) =>
-      progress != oldWidget.progress;
+      progress != oldWidget.progress || animated != oldWidget.animated;
 }
 
 /// Represents a navigation item in the sidebar.
@@ -391,7 +399,7 @@ class const _AuraSidebarItemContent({
     child: AuraText(
       child: _AuraSidebarItemTextStyle(
         selected: selected,
-        child: _AuraSidebarItemLayout(
+        child: _AuraSidebarAdaptiveItem(
           icon: icon,
           label: label,
           isExpanded: isExpanded,
@@ -403,6 +411,36 @@ class const _AuraSidebarItemContent({
       horizontal: .md,
       vertical: context.auraTheme.interactionSizes.isCompact ? .xs : .sm,
     ),
+  );
+}
+
+class const _AuraSidebarAdaptiveItem({
+  required final Widget icon,
+  required final Widget label,
+  required final bool isExpanded,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => _SidebarExpansion.isAnimated(context)
+      ? _AuraSidebarItemLayout(icon: icon, label: label, isExpanded: isExpanded)
+      : _AuraSidebarStaticItem(
+          icon: icon,
+          label: label,
+          isExpanded: isExpanded,
+        );
+}
+
+class const _AuraSidebarStaticItem({
+  required final Widget icon,
+  required final Widget label,
+  required final bool isExpanded,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => AuraRow(
+    children: [
+      icon,
+      AuraFlexItem(child: isExpanded ? label : const SizedBox.shrink()),
+    ],
+    spacing: .sm,
   );
 }
 
