@@ -522,6 +522,57 @@ void main() {
     expect(result.name, 'Renamed');
   });
 
+  test('rejects cloud saved key reuse across provider or workspace', () async {
+    var called = false;
+    final now = DateTime.utc(2026);
+    final gateway = CloudModelGateway.forTesting(
+      stateGateway: _stateGateway(
+        readState: (_) async => ReadWorkspaceStateResponse(
+          pages: [],
+          currentSequence: 1,
+          events: [],
+          requiresSnapshot: false,
+        ),
+      ),
+      list: (_) async => [
+        ModelConnectionView(
+          id: 'connection',
+          name: 'OpenAI',
+          providerId: 'openai',
+          hasSecret: true,
+          revision: 7,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ],
+      verifyDraft:
+          ({required connectionId, required expectedRevision, url}) async {
+            called = true;
+            throw StateError('Unexpected verification');
+          },
+    );
+    final store = CloudModelStore('workspace', .new(gateway));
+    for (final (workspace, provider) in [
+      ('workspace', 'other'),
+      ('other', 'openai'),
+    ]) {
+      await expectLater(
+        store.verifyModelConnection(
+          ModelProviderVerificationRequest(
+            workspaceId: workspace,
+            providerId: provider,
+            connectionId: 'connection',
+            expectedRevision: 7,
+            url: null,
+            key: null,
+          ),
+        ),
+        throwsA(isA<ProviderVerificationMismatchException>()),
+      );
+    }
+    expect(called, isFalse);
+  });
+
   test('verified cloud URL update sends its draft receipt', () async {
     UpdateModelConnectionRequest? updateRequest;
     var draftVerificationCalled = false;

@@ -60,10 +60,19 @@ mixin _CloudModelStoreVerificationMethods {
 
   Future<ModelProviderVerification> verifyModelConnection(
     ModelProviderVerificationRequest request,
-  ) {
+  ) async {
     final key = request.key?.trim();
     final connectionId = request.connectionId;
     if (connectionId != null && (key == null || key.isEmpty)) {
+      final connections = await _usecases.watchConnections().first;
+      final connection = connections
+          .where((item) => item.id == connectionId)
+          .firstOrNull;
+      if (request.workspaceId != _workspaceId ||
+          connection == null ||
+          connection.providerId != request.providerId) {
+        throw const ProviderVerificationMismatchException();
+      }
       return _verifyCloudDraftModelConnection(_usecases, request, connectionId);
     }
     if (key == null || key.isEmpty) {

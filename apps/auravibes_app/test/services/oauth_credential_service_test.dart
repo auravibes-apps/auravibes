@@ -109,6 +109,7 @@ void main() {
         ..httpClientAdapter = _FakeHttpClientAdapter(
           onFetch: (options) async {
             refreshCalls++;
+            expect(options.followRedirects, isFalse);
             final data = options.data;
             final body = data is FormData
                 ? {for (final field in data.fields) field.key: field.value}
@@ -178,6 +179,39 @@ void main() {
         (secret as ServiceConnectionSecretOAuth2).refreshToken,
         'next-refresh',
       );
+    });
+
+    test('rejects an unexpected ChatGPT token endpoint before HTTP', () async {
+      var called = false;
+      final dio = Dio()
+        ..httpClientAdapter = _FakeHttpClientAdapter(
+          onFetch: (_) async {
+            called = true;
+            throw StateError('Unexpected HTTP request');
+          },
+        );
+      final fixture = await createFixture();
+      final credentialId = await _insertOAuthCredential(
+        fixture,
+        secret: const ServiceConnectionSecretOAuth2(
+          accessToken: 'access',
+          refreshToken: 'refresh',
+        ),
+        metadata: const ServiceConnectionMetadata(
+          provider: 'openai-codex',
+          tokenEndpoint: 'https://1.1.1.1/token',
+        ),
+        expiresAt: DateTime.now().subtract(const Duration(minutes: 1)),
+      );
+      final service = OAuthCredentialService(
+        fixture.serviceConnectionRepository,
+        dio: dio,
+      );
+      await expectLater(
+        service.forceRefresh(credentialId),
+        throwsA(isA<FormatException>()),
+      );
+      expect(called, isFalse);
     });
 
     test('token updates preserve existing refresh token', () async {

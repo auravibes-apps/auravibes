@@ -332,6 +332,10 @@ extension ModelConnectionRepositoryHelpers on ModelConnectionRepository {
       );
     }
     final existing = await _editableModelConnection(connectionId);
+    if (existing.workspaceId != request.workspaceId ||
+        existing.serviceId != request.providerId) {
+      throw const ProviderVerificationMismatchException();
+    }
 
     return await _existingApiKey(existing);
   }
