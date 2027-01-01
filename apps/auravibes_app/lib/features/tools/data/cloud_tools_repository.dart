@@ -511,6 +511,11 @@ void _validateCloudMcpSettings(
   McpServerSettingsUpdate update,
   _CloudMcpCurrentSettings current,
 ) {
+  if (current.hasSecret &&
+      current.url != update.url &&
+      update.secretChange == .preserve) {
+    throw const FormatException('A new MCP endpoint requires new credentials.');
+  }
   _validateCloudMcpRevision(resource, update, current.secretRevision);
   _validateMcpSettingsUpdate(update, current.authMode, current.hasSecret);
 }

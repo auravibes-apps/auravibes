@@ -34,19 +34,18 @@ jobs:
 
       - name: Generate app and Serverpod code
         run: |
-          python3 tool/validation_lease.py --label issue-1446-generate-app -- dart run melos run generate
-          python3 tool/validation_lease.py --label issue-1446-generate-localization -- dart run melos run generate:localization
-          python3 tool/validation_lease.py --label issue-1446-generate-serverpod -- dart run melos run generate:serverpod
+          dart run melos run generate
+          dart run melos run generate:localization
+          dart run melos run generate:serverpod
           cd apps/auravibes_server
-          python3 ../../tool/validation_lease.py --label issue-1446-create-serverpod-migration -- serverpod create-migration --tag issue-1446-labels --force
+          serverpod create-migration --tag issue-1446-labels --force
           cd ../..
           mapfile -t generated_dart_files < <(
             { git diff --name-only --diff-filter=ACMRT; git ls-files --others --exclude-standard; } \
               | sort -u | grep '\.dart$' || true
           )
           if [[ ${#generated_dart_files[@]} -gt 0 ]]; then
-            python3 tool/validation_lease.py --label issue-1446-format-generated -- \
-              dart format --line-length 80 "${generated_dart_files[@]}"
+            dart format --line-length 80 "${generated_dart_files[@]}"
           fi
 
       - name: Format changed branch Dart files
@@ -56,8 +55,7 @@ jobs:
           base_sha="$(git merge-base HEAD refs/remotes/origin/main)"
           mapfile -t changed_dart_files < <(git diff --name-only "$base_sha"...HEAD | grep '\.dart$' || true)
           if [[ ${#changed_dart_files[@]} -gt 0 ]]; then
-            python3 tool/validation_lease.py --label issue-1446-format-branch -- \
-              dart format --line-length 80 "${changed_dart_files[@]}"
+            dart format --line-length 80 "${changed_dart_files[@]}"
           fi
 
       - name: Export generated output patch
@@ -82,7 +80,7 @@ jobs:
         id: local-tests
         continue-on-error: true
         working-directory: apps/auravibes_app
-        run: python3 ../../tool/validation_lease.py --label issue-1446-local-labels -- flutter test test/data/repositories/conversation_labels_test.dart test/features/chats/widgets/conversation_labels_widgets_test.dart --no-pub
+        run: flutter test test/data/repositories/conversation_labels_test.dart test/features/chats/widgets/conversation_labels_widgets_test.dart --no-pub
 
       - name: Configure disposable test database credentials
         working-directory: apps/auravibes_server
@@ -124,7 +122,7 @@ jobs:
         id: cloud-tests
         continue-on-error: true
         working-directory: apps/auravibes_server
-        run: python3 ../../tool/validation_lease.py --label issue-1446-cloud-labels -- dart test test/integration/features/conversations/conversation_labels_endpoint_test.dart --reporter=compact
+        run: dart test test/integration/features/conversations/conversation_labels_endpoint_test.dart --reporter=compact
 
       - name: Capture current-main ChatsRoute baseline
         id: capture-baseline
@@ -146,9 +144,9 @@ jobs:
           cp apps/auravibes_app/test/features/chats/widgets/conversation_labels_capture_test.dart \
             "$main_worktree/apps/auravibes_app/test/features/chats/widgets/"
           cd "$main_worktree"
-          python3 tool/validation_lease.py --label issue-1446-capture-baseline-bootstrap -- melos bootstrap
+          melos bootstrap
           cd apps/auravibes_app
-          python3 ../../tool/validation_lease.py --label issue-1446-capture-baseline -- flutter test \
+          flutter test \
             test/features/chats/widgets/conversation_labels_capture_test.dart \
             --no-pub \
             --dart-define="UX_CAPTURE_DIR=$evidence_directory/before" \
@@ -164,7 +162,7 @@ jobs:
           set -euo pipefail
           evidence_directory="$RUNNER_TEMP/issue-1446-screenshots"
           mkdir -p "$evidence_directory/after"
-          python3 ../../tool/validation_lease.py --label issue-1446-capture-feature -- flutter test \
+          flutter test \
             test/features/chats/widgets/conversation_labels_capture_test.dart \
             --no-pub \
             --dart-define="UX_CAPTURE_DIR=$evidence_directory/after" \

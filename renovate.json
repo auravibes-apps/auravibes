@@ -66,6 +66,18 @@
       "additionalBranchPrefix": ""
     },
     {
+      "description": "Hold openai_dart until genkit_openai supports a newer major; remove then",
+      "matchManagers": ["pub"],
+      "matchPackageNames": ["openai_dart"],
+      "allowedVersions": "<12.0.0"
+    },
+    {
+      "description": "Hold a2ui_core to the range genui supports; remove then",
+      "matchManagers": ["pub"],
+      "matchPackageNames": ["a2ui_core"],
+      "allowedVersions": "<0.2.0"
+    },
+    {
       "description": "Update GenUI and its A2UI runtime together",
       "matchManagers": ["pub"],
       "matchPackageNames": ["genui", "a2ui_core"],

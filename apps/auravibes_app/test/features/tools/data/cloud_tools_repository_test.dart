@@ -234,6 +234,24 @@ void main() {
     expect(current?.secretRevision, 4);
     expect(current?.hasSecret, isTrue);
 
+    await expectLater(
+      repository.updateMcpServerSettings(
+        .new(
+          serverId: 'mcp-1',
+          name: 'Renamed Catalog',
+          url: 'https://new.example.com/mcp',
+          transport: const McpTransportTypeSSE(),
+          authMode: .bearerToken,
+          secretChange: .preserve,
+          secret: null,
+          expectedRevision: current?.revision,
+          expectedSecretRevision: current?.secretRevision,
+        ),
+      ),
+      throwsA(isA<FormatException>()),
+    );
+    expect(savedRequest, isNull);
+
     await repository.updateMcpServerSettings(
       .new(
         serverId: 'mcp-1',
@@ -241,8 +259,8 @@ void main() {
         url: 'https://new.example.com/mcp',
         transport: const McpTransportTypeSSE(),
         authMode: .bearerToken,
-        secretChange: .preserve,
-        secret: null,
+        secretChange: .replace,
+        secret: 'replacement',
         expectedRevision: current?.revision,
         expectedSecretRevision: current?.secretRevision,
       ),
@@ -265,7 +283,7 @@ void main() {
     expect(request.resourceOperation.expectedRevision, 9);
     expect(request.secretKind, WorkspaceSecretKind.mcp);
     expect(request.scope, WorkspaceSecretScope.workspace);
-    expect(request.secret, isNull);
+    expect(request.secret, 'replacement');
     expect(request.clearSecret, isFalse);
     expect(request.expectedSecretRevision, 4);
     expect(data['name'], 'Renamed Catalog');

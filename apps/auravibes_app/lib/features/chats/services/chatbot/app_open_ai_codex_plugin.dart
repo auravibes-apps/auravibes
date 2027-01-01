@@ -150,6 +150,7 @@ extension on AppOpenAICodexPlugin {
           .parse(openAICodexResponsesUrl),
           abortTrigger: context.cancel?.whenCancelled,
         )
+        ..followRedirects = false
         ..headers.addAll({
           'authorization': 'Bearer ${accessToken.trim()}',
           'content-type': 'application/json',

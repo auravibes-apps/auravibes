@@ -83,11 +83,6 @@ def capture(root, test, name, output, base, kind, fixture_overlay):
     output.mkdir(parents=True, exist_ok=True)
     encoded_provenance = json.dumps(provenance, separators=(",", ":"))
     command = [
-        sys.executable,
-        str(root / "tool/validation_lease.py"),
-        "--label",
-        "ux-capture",
-        "--",
         "fvm",
         "flutter",
         "test",

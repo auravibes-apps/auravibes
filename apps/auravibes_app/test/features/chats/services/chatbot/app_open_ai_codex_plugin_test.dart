@@ -47,6 +47,7 @@ void main() {
       final result = await generation;
 
       expect(request, isA<http.AbortableRequest>());
+      expect(request.followRedirects, isFalse);
       expect(result.finishReason, FinishReason.aborted);
       expect(result.error?.status, 'ABORTED');
       expect(result.cause, isA<http.RequestAbortedException>());

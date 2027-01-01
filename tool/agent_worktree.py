@@ -12,7 +12,6 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from validation_lease import _validation_lock_path, read_active_owner
 
 
 def _run(command, cwd, *, check=True):
@@ -90,7 +89,6 @@ def _status(repo_root):
     return {
         "repository": str(repo_root),
         "worktrees": _worktree_status(repo_root),
-        "validation_lease": read_active_owner(_validation_lock_path()),
     }
 
 
@@ -171,9 +169,7 @@ _FVM_USE_COMMAND = (
     "fvm use \"$(python3 -c 'import json; "
     "print(json.load(open(\".fvmrc\"))[\"flutter\"])')\" --skip-pub-get"
 )
-_MELOS_BOOTSTRAP_COMMAND = (
-    "python3 tool/validation_lease.py -- fvm dart run melos bootstrap"
-)
+_MELOS_BOOTSTRAP_COMMAND = "fvm dart run melos bootstrap"
 
 
 def _check(name, status, expected, observed, next_step):
@@ -833,21 +829,8 @@ def _print_status(result):
             f"  {item['state']}/{readiness}{locked}: "
             f"{item['branch']} — {item['path']}{changed}"
         )
-    _print_lease(result["validation_lease"])
 
 
-def _print_lease(owner):
-    if owner is None:
-        print("Shared validation lease: free")
-    elif owner.get("metadata_unavailable"):
-        print("Shared validation lease: active; owner metadata unavailable")
-    else:
-        label = f" label={owner.get('label')}" if owner.get("label") else ""
-        print(
-            "Shared validation lease: held by"
-            f"{label} pid={owner.get('pid')} host={owner.get('host')}"
-            f" cwd={owner.get('cwd')} started={owner.get('started_at')}"
-        )
 
 
 def _print_preflight(result):
@@ -863,7 +846,7 @@ def _print_preflight(result):
                 'print(json.load(open(\".fvmrc\"))[\"flutter\"])\')" '
                 "--skip-pub-get"
             )
-            print("Then: python3 tool/validation_lease.py -- fvm dart run melos bootstrap")
+            print("Then: fvm dart run melos bootstrap")
         if not result["checks"][2]["ok"]:
             print("Place DevTools config at apps/auravibes_app/devtools_options.yaml")
     if "target" in result:
@@ -893,12 +876,9 @@ def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
     status_parser = subparsers.add_parser(
-        "status", help="summarize linked worktrees and shared validation lease"
+        "status", help="summarize linked worktrees"
     )
     status_parser.add_argument("--json", action="store_true", help="print JSON")
-    status_parser.add_argument(
-        "--lease-only", action="store_true", help="skip linked worktree scans"
-    )
     preflight_parser = subparsers.add_parser(
         "preflight", help="check worktree readiness and optional ticket collisions"
     )
@@ -949,13 +929,6 @@ def main(argv=None):
         parser.error("--issue must be a positive number")
 
     try:
-        if args.command == "status" and args.lease_only:
-            owner = read_active_owner(_validation_lock_path())
-            if args.json:
-                print(json.dumps({"validation_lease": owner}, indent=2))
-            else:
-                _print_lease(owner)
-            return 0
         repo_root = _repo_root(Path.cwd())
         if args.command == "status":
             result = _status(repo_root)
