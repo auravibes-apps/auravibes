@@ -81,22 +81,9 @@ mixin _CloudModelStoreVerificationMethods {
     ModelProviderVerificationRequest request,
     String id,
   ) async {
-    await _requireMatchingConnection(request, id);
+    await _requireMatchingConnection(_usecases, _workspaceId, request, id);
 
     return await _verifyCloudDraftModelConnection(_usecases, request, id);
-  }
-
-  Future<void> _requireMatchingConnection(
-    ModelProviderVerificationRequest request,
-    String id,
-  ) async {
-    final connections = await _usecases.watchConnections().first;
-    final connection = connections.where((item) => item.id == id).firstOrNull;
-    if (request.workspaceId != _workspaceId ||
-        connection == null ||
-        connection.providerId != request.providerId) {
-      throw const ProviderVerificationMismatchException();
-    }
   }
 
   Future<void> _requireCreateVerification(
@@ -300,6 +287,21 @@ mixin _CloudModelStoreConnectionMethods on _CloudModelStoreVerificationMethods {
     final items = await _usecases.watchConnections().first;
 
     return items.where((item) => item.id == id).firstOrNull;
+  }
+}
+
+Future<void> _requireMatchingConnection(
+  CloudModelConnectionUsecases usecases,
+  String workspaceId,
+  ModelProviderVerificationRequest request,
+  String id,
+) async {
+  final connections = await usecases.watchConnections().first;
+  final connection = connections.where((item) => item.id == id).firstOrNull;
+  if (request.workspaceId != workspaceId ||
+      connection == null ||
+      connection.providerId != request.providerId) {
+    throw const ProviderVerificationMismatchException();
   }
 }
 
