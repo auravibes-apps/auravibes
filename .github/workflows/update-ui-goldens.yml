@@ -74,8 +74,8 @@ jobs:
         with:
           name: ui-goldens-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            apps/auravibes_app/test/**/goldens/*.png
-            packages/auravibes_ui/test/**/goldens/*.png
+            apps/auravibes_app/test/**/goldens/**/*.png
+            packages/auravibes_ui/test/**/goldens/**/*.png
             widgetbook/test/goldens/linux/*.png
           if-no-files-found: error
           retention-days: 7
