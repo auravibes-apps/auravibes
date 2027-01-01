@@ -17,6 +17,7 @@ import 'package:flutter/rendering.dart' show OverflowBoxFit;
 class AuraSidebar extends StatelessWidget {
   static const _shadowAlpha = 0.1;
   static const _shadowOffset = 2.0;
+  static const _shadowBlurRadius = 8.0;
 
   /// Creates a Aura sidebar organism.
   const new({
@@ -162,7 +163,7 @@ BoxDecoration _sidebarDecoration(AuraColorScheme colors, bool isLtr) =>
             isLtr ? AuraSidebar._shadowOffset : -AuraSidebar._shadowOffset,
             0,
           ),
-          blurRadius: 8,
+          blurRadius: AuraSidebar._shadowBlurRadius,
         ),
       ],
     );
@@ -417,66 +418,105 @@ class const _AuraSidebarItemContent({
   required final bool isExpanded,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) {
-    final progress = _SidebarExpansion.of(context);
-
-    return AuraPadding(
-      child: AuraText(
-        // Weight marks selection without relying on color.
-        child: DefaultTextStyle.merge(
-          style: TextStyle(
-            fontWeight: selected
-                ? context.auraTheme.typography.fontWeightSemibold
-                : null,
-          ),
-          child: Stack(
-            alignment: AlignmentDirectional.centerStart,
-            children: [
-              Padding(
-                padding: EdgeInsetsDirectional.only(start: 8 * (1 - progress)),
-                child: Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  heightFactor: 1,
-                  child: icon,
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsetsDirectional.only(start: 32),
-                child: ClipRect(
-                  child: Opacity(
-                    opacity: progress,
-                    child: ExcludeSemantics(
-                      excluding: !isExpanded,
-                      child: LayoutBuilder(
-                        builder: (context, constraints) => OverflowBox(
-                          fit: OverflowBoxFit.deferToChild,
-                          alignment: AlignmentDirectional.centerStart,
-                          minWidth: constraints.maxWidth < 200
-                              ? 200
-                              : constraints.maxWidth,
-                          maxWidth: constraints.maxWidth < 200
-                              ? 200
-                              : constraints.maxWidth,
-                          child: Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            heightFactor: 1,
-                            child: label,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+  Widget build(BuildContext context) => AuraPadding(
+    child: AuraText(
+      // Weight marks selection without relying on color.
+      child: DefaultTextStyle.merge(
+        style: TextStyle(
+          fontWeight: selected
+              ? context.auraTheme.typography.fontWeightSemibold
+              : null,
         ),
-        tint: selected ? AuraTint.primary : null,
+        child: _AuraSidebarItemLayout(
+          icon: icon,
+          label: label,
+          isExpanded: isExpanded,
+        ),
       ),
-      padding: .symmetric(
-        horizontal: .md,
-        vertical: context.auraTheme.interactionSizes.isCompact ? .xs : .sm,
+      tint: selected ? AuraTint.primary : null,
+    ),
+    padding: .symmetric(
+      horizontal: .md,
+      vertical: context.auraTheme.interactionSizes.isCompact ? .xs : .sm,
+    ),
+  );
+}
+
+class const _AuraSidebarItemLayout({
+  required final Widget icon,
+  required final Widget label,
+  required final bool isExpanded,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Stack(
+    alignment: AlignmentDirectional.centerStart,
+    children: [
+      _AuraSidebarAnimatedIcon(icon: icon),
+      _AuraSidebarAnimatedLabel(label: label, isExpanded: isExpanded),
+    ],
+  );
+}
+
+class const _AuraSidebarAnimatedIcon({required final Widget icon})
+    extends StatelessWidget {
+  static const _compactIconInset = 8.0;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsetsDirectional.only(
+      start: _compactIconInset * (1 - _SidebarExpansion.of(context)),
+    ),
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      heightFactor: 1,
+      child: icon,
+    ),
+  );
+}
+
+class const _AuraSidebarAnimatedLabel({
+  required final Widget label,
+  required final bool isExpanded,
+}) extends StatelessWidget {
+  static const _labelStart = 32.0;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsetsDirectional.only(start: _labelStart),
+    child: ClipRect(
+      child: Opacity(
+        opacity: _SidebarExpansion.of(context),
+        child: ExcludeSemantics(
+          excluding: !isExpanded,
+          child: _AuraSidebarLabelLayout(label: label),
+        ),
       ),
-    );
-  }
+    ),
+  );
+}
+
+class const _AuraSidebarLabelLayout({required final Widget label})
+    extends StatelessWidget {
+  static const _minimumLabelWidth = 200.0;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = constraints.maxWidth < _minimumLabelWidth
+          ? _minimumLabelWidth
+          : constraints.maxWidth;
+
+      return OverflowBox(
+        fit: OverflowBoxFit.deferToChild,
+        alignment: AlignmentDirectional.centerStart,
+        minWidth: width,
+        maxWidth: width,
+        child: Align(
+          alignment: AlignmentDirectional.centerStart,
+          heightFactor: 1,
+          child: label,
+        ),
+      );
+    },
+  );
 }

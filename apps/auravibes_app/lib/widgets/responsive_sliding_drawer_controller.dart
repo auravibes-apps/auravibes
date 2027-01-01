@@ -85,6 +85,7 @@ class _ResponsiveSlidingDrawerState
   static const _dragPercentageThreshold = 0.3;
   static const _dividerWidth = 5.0;
   static const _dividerVisibleWidth = 4.0;
+  static const _dividerSettleTolerance = 0.5;
   static const _dividerIdleOpacity = 0.45;
   static const _mobileEdgeDragAreaWidth = 20.0;
   static const _gradientMiddleOpacity = 0.5;
@@ -122,13 +123,6 @@ class _ResponsiveSlidingDrawerState
 
   bool get isDrawerOnLeft => Directionality.of(context) == TextDirection.ltr;
 
-  double _bodyOffset(double drawerWidth) {
-    final padding = MediaQuery.paddingOf(context);
-    final leadingPadding = isDrawerOnLeft ? padding.left : padding.right;
-
-    return (drawerWidth - leadingPadding) * _requiredController.value;
-  }
-
   AnimationController get _requiredController {
     final controller = _controller;
     if (controller == null) {
@@ -136,6 +130,13 @@ class _ResponsiveSlidingDrawerState
     }
 
     return controller;
+  }
+
+  double _bodyOffset(double drawerWidth) {
+    final padding = MediaQuery.paddingOf(context);
+    final leadingPadding = isDrawerOnLeft ? padding.left : padding.right;
+
+    return (drawerWidth - leadingPadding) * _requiredController.value;
   }
 
   @override
@@ -641,15 +642,24 @@ class const _DesktopDrawerLayout({
     duration: state._isResizing || MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : _ResponsiveSlidingDrawerState._desktopExpansionDuration,
-    builder: (context, width, _) => Stack(
-      children: [
-        _DesktopDrawerBody(state: state, width: width),
-        _DesktopDrawerPanel(state: state, width: width),
-        if (state._drawerFullyOpen &&
-            width > _ResponsiveSlidingDrawerState._desktopCompactDrawerWidth)
-          _DesktopDrawerDivider(state: state, width: width),
-      ],
-    ),
+    builder: (context, width, _) =>
+        _DesktopDrawerFrame(state: state, width: width),
+  );
+}
+
+class const _DesktopDrawerFrame({
+  required final _ResponsiveSlidingDrawerState state,
+  required final double width,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      _DesktopDrawerBody(state: state, width: width),
+      _DesktopDrawerPanel(state: state, width: width),
+      if (state._drawerFullyOpen &&
+          width > _ResponsiveSlidingDrawerState._desktopCompactDrawerWidth)
+        _DesktopDrawerDivider(state: state, width: width),
+    ],
   );
 }
 
@@ -766,7 +776,9 @@ class const _DesktopDrawerDivider({
     child: IgnorePointer(
       ignoring:
           state.widget.isDesktopCompact ||
-          width < state._requiredDesktopDrawerWidth - 0.5,
+          width <
+              state._requiredDesktopDrawerWidth -
+                  _ResponsiveSlidingDrawerState._dividerSettleTolerance,
       child: Opacity(
         opacity:
             ((width -
