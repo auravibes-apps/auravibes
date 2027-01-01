@@ -108,7 +108,7 @@ void main() {
       expect(largeRadiusPadding, smallRadiusPadding);
       expect(largeRadiusSize, smallRadiusSize);
 
-      await pumpTile(.xl, 'First line\nSecond line');
+      await pumpTile(.xl, 'First line\nSecond line\nThird line');
       final multilineSize = tester.getSize(find.byType(AuraTile));
 
       expect(multilineSize.height, greaterThan(largeRadiusSize.height));

@@ -1,4 +1,5 @@
 // Required: Existing test and UI helpers keep compact return flow.
+import 'package:auravibes_ui/src/atoms/aura_interaction_target.dart';
 import 'package:auravibes_ui/src/atoms/aura_selectable_text.dart';
 import 'package:auravibes_ui/src/atoms/aura_text.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
@@ -155,7 +156,7 @@ void main() {
       );
 
       await tester.pumpWidget(buildApp());
-      final selectableText = find.byType(SelectableText);
+      final selectableText = find.byType(AuraInteractionTarget);
       expect(tester.getSize(selectableText).height, 48);
 
       minimumTargetSize = 64;

@@ -384,8 +384,8 @@ class _AuraChoicePickerChipPadding<T> extends StatelessWidget {
   new(AuraTheme theme, _AuraChoicePickerOption<T> source)
     : _child = ConstrainedBox(
         constraints: .new(
-          minWidth: theme.interactionSizes.minimumTargetSize,
-          minHeight: theme.interactionSizes.minimumTargetSize,
+          minWidth: theme.interactionSizes.controlSize,
+          minHeight: theme.interactionSizes.controlSize,
         ),
         child: Padding(
           padding: EdgeInsets.symmetric(

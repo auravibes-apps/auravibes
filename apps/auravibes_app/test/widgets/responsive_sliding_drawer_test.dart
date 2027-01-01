@@ -378,7 +378,7 @@ void main() {
           ),
         );
 
-        expect(bodyWidth, 840 + (textDirection == TextDirection.ltr ? 24 : 20));
+        expect(bodyWidth, 940 + (textDirection == TextDirection.ltr ? 24 : 20));
       }
     });
 
@@ -427,7 +427,7 @@ void main() {
     ) async {
       const scenarios = [
         (size: Size(400, 800), drawerWidth: 320.0),
-        (size: Size(1200, 800), drawerWidth: 360.0),
+        (size: Size(1200, 800), drawerWidth: 260.0),
       ];
 
       for (final scenario in scenarios) {
@@ -575,7 +575,7 @@ void main() {
             .ancestor(of: find.text('Drawer'), matching: find.byType(SizedBox))
             .first;
         final expectedWidth = width >= 900
-            ? (width * 0.3).clamp(150.0, 400.0)
+            ? 260.0
             : (width * 0.8).clamp(0.0, 400.0);
         expect(tester.getSize(panel).width, closeTo(expectedWidth, 0.1));
       }

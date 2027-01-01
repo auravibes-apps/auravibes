@@ -4,6 +4,7 @@ import 'dart:ui' show SemanticsRole;
 
 import 'package:auravibes_ui/src/atoms/aura_edge_insets_geometry.dart';
 import 'package:auravibes_ui/src/atoms/aura_interaction_scope.dart';
+import 'package:auravibes_ui/src/atoms/aura_interaction_target.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
 import 'package:flutter/widgets.dart';
 
@@ -96,7 +97,7 @@ class AuraPressableState extends State<AuraPressable> {
   @override
   Widget build(BuildContext context) {
     final auraTheme = context.auraTheme;
-    final minimumTargetSize = auraTheme.interactionSizes.minimumTargetSize;
+    final controlSize = auraTheme.interactionSizes.controlSize;
     final auraColors = context.auraColors;
     final policy = AuraInteractionScope.of(context);
     final isAllowed = switch (widget.interaction) {
@@ -106,7 +107,7 @@ class AuraPressableState extends State<AuraPressable> {
     final onPressed = isAllowed ? widget.onPressed : null;
     final onLongPress = isAllowed ? widget.onLongPress : null;
     if (onPressed == null) {
-      return _buildDisabled(policy, minimumTargetSize);
+      return _buildDisabled(policy, controlSize);
     }
 
     final alpha = _stateLayerAlpha(_pressDown, _hovering || _focused);
@@ -116,24 +117,23 @@ class AuraPressableState extends State<AuraPressable> {
       alpha,
       onPressed,
       onLongPress,
-      minimumTargetSize,
+      controlSize,
     );
   }
 
-  Widget _buildDisabled(
-    AuraInteractionPolicy policy,
-    double minimumTargetSize,
-  ) {
+  Widget _buildDisabled(AuraInteractionPolicy policy, double controlSize) {
     final identifier = widget.identifier;
-    final content = ConstrainedBox(
-      constraints: BoxConstraints(
-        minWidth: minimumTargetSize,
-        minHeight: minimumTargetSize,
-      ),
-      child: Container(
-        decoration: widget.decoration,
-        child: widget.child,
-        clipBehavior: _clipBehavior,
+    final content = AuraInteractionTarget(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: controlSize,
+          minHeight: controlSize,
+        ),
+        child: Container(
+          decoration: widget.decoration,
+          child: widget.child,
+          clipBehavior: _clipBehavior,
+        ),
       ),
     );
 
@@ -162,7 +162,7 @@ class AuraPressableState extends State<AuraPressable> {
     double alpha,
     void Function() onPressed,
     void Function()? onLongPress,
-    double minimumTargetSize,
+    double controlSize,
   ) {
     final identifier = widget.identifier;
 
@@ -182,43 +182,46 @@ class AuraPressableState extends State<AuraPressable> {
         onShowHoverHighlight: (value) => setState(() => _hovering = value),
         onFocusChange: _onFocusChange,
         mouseCursor: SystemMouseCursors.click,
-        child: CustomPaint(
-          foregroundPainter: _focused
-              ? _AuraPressableFocusRingPainter(
-                  color: auraColors.primary,
-                  decoration: widget.decoration,
-                )
-              : null,
-          child: GestureDetector(
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                minWidth: minimumTargetSize,
-                minHeight: minimumTargetSize,
-              ),
-              child: AuraPadding(
-                child: Container(
-                  decoration: widget.decoration,
-                  child: AnimatedContainer(
-                    color: widget.color.withValues(alpha: alpha),
-                    child: widget.child,
-                    duration: auraTheme.animation.normal,
-                  ),
-                  clipBehavior: _clipBehavior,
+        child: GestureDetector(
+          child: AuraInteractionTarget(
+            child: CustomPaint(
+              foregroundPainter: _focused
+                  ? _AuraPressableFocusRingPainter(
+                      color: auraColors.primary,
+                      decoration: widget.decoration,
+                    )
+                  : null,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minWidth: controlSize,
+                  minHeight: controlSize,
                 ),
-                padding: widget.padding ?? .none,
+                child: AuraPadding(
+                  child: Container(
+                    decoration: widget.decoration,
+                    child: AnimatedContainer(
+                      color: widget.color.withValues(alpha: alpha),
+                      child: widget.child,
+                      duration: auraTheme.animation.normal,
+                    ),
+                    clipBehavior: _clipBehavior,
+                  ),
+                  padding: widget.padding ?? .none,
+                ),
               ),
             ),
-            onTapDown: (_) => _onPressed(),
-            onTapUp: (_) {
-              _timer?.cancel();
-              _timer = Timer(auraTheme.animation.normal, _onExitPressed);
-            },
-            onTap: onPressed,
-            onTapCancel: _onExitPressed,
-            onLongPress: onLongPress,
-            behavior: HitTestBehavior.translucent,
-            excludeFromSemantics: true,
           ),
+          onTapDown: (_) => _onPressed(),
+          onTapUp: (_) {
+            _timer?.cancel();
+            _timer = Timer(auraTheme.animation.normal, _onExitPressed);
+          },
+          onTap: onPressed,
+          onTapCancel: _onExitPressed,
+          onLongPress: onLongPress,
+          // The whole tap area is hit, including the space around the surface.
+          behavior: HitTestBehavior.opaque,
+          excludeFromSemantics: true,
         ),
       ),
       enabled: true,

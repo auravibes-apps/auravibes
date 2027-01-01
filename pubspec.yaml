@@ -285,6 +285,8 @@ melos:
         - python3 tool/ci_summary_test.py
         - python3 tool/sonar_workflow_test.py
         - python3 tool/sync_object_gateway_schema_test.py
+        - python3 tool/check_hardcoded_sizes_test.py
+        - python3 tool/check_hardcoded_sizes.py
         - cd apps/auravibes_app && dart run tool/localization_audit.dart
       description: Run CI formatting, analysis, DCL, tool tests, and localization checks
 

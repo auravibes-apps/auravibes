@@ -571,8 +571,7 @@ bool _isSaveButtonDisabled(WidgetTester tester, String label) {
 }
 
 Future<void> _openPromptEditor(WidgetTester tester) async {
-  await tester.drag(find.byType(ListView).first, const Offset(0, -300));
-  await tester.drag(find.byType(ListView).first, const Offset(0, 100));
+  await tester.ensureVisible(find.text('Add instructions'));
   final _ = await tester.pumpAndSettle();
   await tester.tap(find.text('Add instructions'));
   final _ = await tester.pumpAndSettle();

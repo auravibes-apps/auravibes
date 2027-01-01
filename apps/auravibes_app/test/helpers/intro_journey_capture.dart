@@ -332,6 +332,9 @@ void _registerIntroJourneyCaptures() {
               verification: any(named: 'verification'),
             ),
           ).thenAnswer((_) => saving.future);
+          // Let the toast close; on the small phone it covers this button.
+          await tester.pump(const Duration(seconds: 10));
+          await journey.pump();
           await journey.tapText('models_screens.add_provider.open_button');
           await journey.capture('ProviderSaveWaiting');
           saving.completeError(

@@ -526,8 +526,7 @@ class const ChatMessagesWidget({
             reverse: true,
             controller: controller,
             padding: EdgeInsets.symmetric(
-              horizontal:
-                  16 + ContentWidth.sideInset(context, constraints.maxWidth),
+              horizontal: 16 + ContentWidth.sideInset(constraints.maxWidth),
             ),
             itemBuilder: (context, index) {
               final item = _buildChatTimelineItem(

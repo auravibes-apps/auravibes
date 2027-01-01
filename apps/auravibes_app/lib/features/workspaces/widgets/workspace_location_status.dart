@@ -23,18 +23,24 @@ class const WorkspaceLocationStatus({
 
   @override
   Widget build(BuildContext context) => AuraPadding(
-    child: Row(
+    // The access action moves to its own line when the rail is too narrow.
+    child: Wrap(
+      spacing: context.auraTheme.spacing.xs,
+      crossAxisAlignment: .center,
       children: [
-        AuraIcon(_icon, size: .small),
-        const AuraSizedBox(width: .xs),
-        WorkspaceLocationLabel(labelKey: info.labelKey()),
-        if (onViewAccess case final callback?) ...[
-          const AuraSizedBox(width: .xs),
+        Row(
+          mainAxisSize: .min,
+          children: [
+            AuraIcon(_icon, size: .small),
+            const AuraSizedBox(width: .xs),
+            WorkspaceLocationLabel(labelKey: info.labelKey()),
+          ],
+        ),
+        if (onViewAccess case final callback?)
           WorkspaceLocationAccessAction(
             canViewMembers: info.canViewMembers,
             onPressed: callback,
           ),
-        ],
       ],
     ),
     padding: const .horizontal(.md),

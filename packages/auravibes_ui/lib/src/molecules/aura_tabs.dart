@@ -334,7 +334,7 @@ class _AuraTabBarState extends State<_AuraTabBar> {
     final isSelected = index == widget.selectedIndex;
     final auraColors = context.auraColors;
     final auraTheme = context.auraTheme;
-    final targetSize = auraTheme.interactionSizes.minimumTargetSize;
+    final targetSize = auraTheme.interactionSizes.controlSize;
     final borderRadius = AuraCornerRadiusScope.resolve(context, fallback: .md);
     final title = widget.titles[index];
     final label = widget.semanticLabels[index] ?? _textSemanticLabel(title);

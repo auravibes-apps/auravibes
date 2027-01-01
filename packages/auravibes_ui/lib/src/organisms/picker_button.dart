@@ -15,7 +15,7 @@ class const _PickerButton({
     label: label,
     onPressed: onPressed,
     selected: selected,
-    width: width ?? context.auraTheme.interactionSizes.minimumTargetSize,
+    width: width ?? context.auraTheme.interactionSizes.controlSize,
   );
 }
 
@@ -105,7 +105,7 @@ class const _PickerButtonSurface({
   Widget build(BuildContext context) => AuraPressable(
     child: SizedBox(
       width: width,
-      height: context.auraTheme.interactionSizes.minimumTargetSize,
+      height: context.auraTheme.interactionSizes.controlSize,
       child: Center(child: child),
     ),
     color: color,

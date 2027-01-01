@@ -1,3 +1,4 @@
+import 'package:auravibes_ui/src/atoms/aura_interaction_target.dart';
 import 'package:auravibes_ui/ui.dart';
 // Retain Material; ponytail: Remove after UI decoupling.
 // ignore: deprecated_member_use, migrate_design_widgets
@@ -70,10 +71,11 @@ void main() {
         ),
       ),
     );
+    // The slot around the star, not the star itself, follows the theme.
     final ratingStarFinder = find
         .descendant(
           of: find.byType(AuraRating),
-          matching: find.byType(IconButton),
+          matching: find.byType(AuraInteractionTarget),
         )
         .first;
 

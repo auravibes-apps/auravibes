@@ -1,6 +1,7 @@
 // Required: Existing test and UI helpers keep compact return flow.
 // Required: UI components keep related private widgets together.
 import 'package:auravibes_ui/src/atoms/aura_corner_radius_scope.dart';
+import 'package:auravibes_ui/src/atoms/aura_interaction_target.dart';
 import 'package:auravibes_ui/src/atoms/aura_loading_circle.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
 import 'package:auravibes_ui/src/tokens/design_tokens.dart';
@@ -576,12 +577,7 @@ class const _AuraButtonGroupItemGesture<T>({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final targetSize = context.auraTheme.interactionSizes.minimumTargetSize;
-
-    return ConstrainedBox(
-      constraints: .new(minWidth: targetSize, minHeight: targetSize),
-      child: _AuraButtonGroupGestureDetector(data: data),
-    );
+    return _AuraButtonGroupGestureDetector(data: data);
   }
 }
 
@@ -589,14 +585,24 @@ class const _AuraButtonGroupGestureDetector<T>({
   required final _AuraButtonGroupItemPresentation<T> data,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    child: _AuraButtonGroupAnimatedContent(data: data),
-    onTapDown: (_) => data.onPressed(true),
-    onTapUp: (_) => data.onPressed(false),
-    onTap: data.item._onTap,
-    onTapCancel: () => data.onPressed(false),
-    excludeFromSemantics: true,
-  );
+  Widget build(BuildContext context) {
+    final size = context.auraTheme.interactionSizes.controlSize;
+
+    return GestureDetector(
+      child: AuraInteractionTarget(
+        child: ConstrainedBox(
+          constraints: .new(minWidth: size, minHeight: size),
+          child: _AuraButtonGroupAnimatedContent(data: data),
+        ),
+      ),
+      onTapDown: (_) => data.onPressed(true),
+      onTapUp: (_) => data.onPressed(false),
+      onTap: data.item._onTap,
+      onTapCancel: () => data.onPressed(false),
+      behavior: .opaque,
+      excludeFromSemantics: true,
+    );
+  }
 }
 
 class const _AuraButtonGroupAnimatedContent<T>({

@@ -224,6 +224,8 @@ class _AuraFieldWrapperInputData extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPressable(
     child: child,
+    // Clipping would cut the field's tap area down to the drawn shell.
+    clipBehavior: .none,
     color: color,
     decoration: decoration,
     onPressed: onPressed,

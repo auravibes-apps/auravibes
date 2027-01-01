@@ -201,15 +201,35 @@ class const _AuraIconButtonControl({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final minimumTargetSize =
-        context.auraTheme.interactionSizes.minimumTargetSize;
+    final sizes = context.auraTheme.interactionSizes;
     final buttonSize = AuraIconButton.buttonSizeFor(button.size)
-        .clamp(minimumTargetSize, double.infinity);
+        .clamp(sizes.controlSize, double.infinity);
 
-    return SizedBox(
-      width: buttonSize,
-      height: buttonSize,
-      child: _AuraIconButtonButton(button: button, colors: colors),
+    return IconButtonTheme(
+      data: .new(style: _tapTargetStyle(buttonSize, sizes.minimumTargetSize)),
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: _AuraIconButtonButton(button: button, colors: colors),
+      ),
+    );
+  }
+
+  // Material's padded tap target keeps the hit area and semantics in one node.
+  // Its size follows visual density, so the drawn size is set to compensate.
+  static ButtonStyle _tapTargetStyle(double drawn, double target) {
+    const pixelsPerDensity = 4.0;
+    final density = ((target - kMinInteractiveDimension) / pixelsPerDensity)
+        .clamp(VisualDensity.minimumDensity, VisualDensity.maximumDensity);
+    final adjustment = density * pixelsPerDensity;
+
+    return ButtonStyle(
+      minimumSize: WidgetStatePropertyAll(.square(drawn - adjustment)),
+      maximumSize: WidgetStatePropertyAll(
+        .square(adjustment < 0 ? drawn - adjustment : drawn),
+      ),
+      visualDensity: VisualDensity(horizontal: density, vertical: density),
+      tapTargetSize: .padded,
     );
   }
 }

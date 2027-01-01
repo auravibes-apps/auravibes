@@ -194,7 +194,14 @@ class const _AuraTileSurface({required final _AuraTileAppearance appearance})
     );
     if (appearance.tile.onTap == null) return tile;
 
-    return AuraInteractionTarget(child: tile);
+    return AuraInteractionTarget(
+      child: ConstrainedBox(
+        constraints: .new(
+          minHeight: appearance.theme.interactionSizes.controlSize,
+        ),
+        child: tile,
+      ),
+    );
   }
 }
 
@@ -523,30 +530,14 @@ Color _tileVariantTextColor(AuraTileVariant variant, AuraColorScheme colors) =>
 EdgeInsets _tilePadding(_AuraTileAppearance appearance) {
   final theme = appearance.theme;
 
-  return _tilePaddingForSize(
-    appearance.tile.size,
-    theme.spacing,
-    isCompact: theme.interactionSizes.isCompact,
-  );
+  return _tilePaddingForSize(appearance.tile.size, theme.spacing);
 }
 
-const _mediumTileVerticalPadding = 10.0;
-
-EdgeInsets _tilePaddingForSize(
-  AuraTileSize size,
-  AuraSpacingScale spacing, {
-  required bool isCompact,
-}) => _tilePaddingValues(switch (size) {
-  .small => (
-    vertical: isCompact ? spacing.xs : spacing.sm,
-    horizontal: spacing.md,
-  ),
-  .medium => (
-    vertical: isCompact ? spacing.xs : _mediumTileVerticalPadding,
-    horizontal: spacing.md,
-  ),
-  .large => (vertical: spacing.lg, horizontal: spacing.xl),
-});
+EdgeInsets _tilePaddingForSize(AuraTileSize size, AuraSpacingScale spacing) =>
+    _tilePaddingValues(switch (size) {
+      .small || .medium => (vertical: spacing.xs, horizontal: spacing.md),
+      .large => (vertical: spacing.lg, horizontal: spacing.xl),
+    });
 
 EdgeInsets _tilePaddingValues(({double vertical, double horizontal}) values) =>
     EdgeInsets.symmetric(

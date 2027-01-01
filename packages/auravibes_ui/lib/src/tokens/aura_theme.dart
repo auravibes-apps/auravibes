@@ -350,7 +350,7 @@ class AuraTheme {
     this.spacing = const AuraSpacingScale._standard(),
     this.borderRadius = const AuraBorderRadiusScale._standard(),
     this.globalBorderRadiusLevel,
-    this._typography,
+    this.typography = const AuraTypographyScale._standard(),
     this._interactionSizes,
   }) : _resolvedBorderRadiusValues = null;
 
@@ -360,7 +360,7 @@ class AuraTheme {
       spacing = values.geometry.spacing,
       borderRadius = values.geometry.borderRadius,
       globalBorderRadiusLevel = values.globalBorderRadiusLevel,
-      _typography = values.appearance.typography,
+      typography = values.appearance.typography,
       _interactionSizes = values.appearance.interactionSizes,
       _resolvedBorderRadiusValues = values.geometry.resolvedBorderRadiusValues;
 
@@ -382,18 +382,13 @@ class AuraTheme {
   /// When null, each component's selector remains in use.
   final AuraBorderRadius? globalBorderRadiusLevel;
 
-  final AuraTypographyScale? _typography;
+  /// Theme-owned typography scale (rethemeable, lerp-able).
+  final AuraTypographyScale typography;
 
   final AuraInteractionSizeScale? _interactionSizes;
 
   // Holds per-selector values during lerp so a scope level change can animate.
   final _ResolvedBorderRadiusValues? _resolvedBorderRadiusValues;
-
-  /// Theme-owned typography scale (rethemeable, lerp-able).
-  ///
-  /// Follows [defaultTargetPlatform] unless the theme sets one.
-  AuraTypographyScale get typography =>
-      _typography ?? AuraTypographyScale.forPlatform(defaultTargetPlatform);
 
   /// Theme-owned minimum size for interactive targets.
   ///
@@ -419,7 +414,7 @@ class AuraTheme {
       borderRadius: borderRadius ?? this.borderRadius,
       globalBorderRadiusLevel:
           globalBorderRadiusLevel ?? this.globalBorderRadiusLevel,
-      typography: typography ?? _typography,
+      typography: typography ?? this.typography,
       interactionSizes: interactionSizes ?? _interactionSizes,
     );
   }
@@ -444,26 +439,32 @@ class AuraTheme {
       borderRadius.resolve(globalBorderRadiusLevel ?? value);
 }
 
-/// Theme-owned density: the minimum size for interactive targets and controls.
+/// Theme-owned control sizing.
+///
+/// [controlSize] is what gets drawn and is the same everywhere.
+/// [minimumTargetSize] is the invisible area that accepts a tap, which is the
+/// only size that follows the platform.
 @immutable
 class AuraInteractionSizeScale {
-  static const _desktopTargetSize = 32.0;
+  static const _controlSize = 32.0;
   static const _iosTargetSize = 44.0;
   static const _androidTargetSize = 48.0;
   static const _paddedSides = 2;
 
   /// Creates an interaction size scale.
-  const new({this.minimumTargetSize = _androidTargetSize})
-    : assert(
-        minimumTargetSize >= _desktopTargetSize,
-        'minimumTargetSize cannot be smaller than 32 logical pixels',
-      );
+  const new({
+    this.minimumTargetSize = _androidTargetSize,
+    this.controlSize = _controlSize,
+  }) : assert(
+         minimumTargetSize >= controlSize,
+         'minimumTargetSize cannot be smaller than controlSize',
+       );
 
-  /// The density of [platform]: 32 on desktop, 44 on iOS and 48 on Android.
+  /// Tap areas for [platform]: 32 on desktop, 44 on iOS and 48 on Android.
   factory forPlatform(TargetPlatform platform) => switch (platform) {
-    .macOS || .windows || .linux => const AuraInteractionSizeScale(
-      minimumTargetSize: _desktopTargetSize,
-    ),
+    .macOS ||
+    .windows ||
+    .linux => const AuraInteractionSizeScale(minimumTargetSize: _controlSize),
     .iOS => const AuraInteractionSizeScale(minimumTargetSize: _iosTargetSize),
     .android || .fuchsia => const AuraInteractionSizeScale(),
   };
@@ -471,16 +472,16 @@ class AuraInteractionSizeScale {
   /// Smallest permitted width and height for an interactive target.
   final double minimumTargetSize;
 
-  /// Whether this is the compact, pointer-driven desktop density.
-  bool get isCompact => minimumTargetSize < _iosTargetSize;
+  /// Drawn height of a single-line control.
+  final double controlSize;
 
   /// Shrinks [maxPadding] so one line of [contentHeight] plus [border] on
-  /// both sides fits a control of [minimumTargetSize].
+  /// both sides fits a control of [controlSize].
   double verticalPadding(
     double maxPadding,
     double contentHeight, {
     double border = 0,
-  }) => ((minimumTargetSize - contentHeight) / _paddedSides - border)
+  }) => ((controlSize - contentHeight) / _paddedSides - border)
       .clamp(0, maxPadding)
       .toDouble();
 
@@ -492,6 +493,7 @@ class AuraInteractionSizeScale {
     return AuraInteractionSizeScale(
       minimumTargetSize:
           minimumTargetSize + (other.minimumTargetSize - minimumTargetSize) * t,
+      controlSize: controlSize + (other.controlSize - controlSize) * t,
     );
   }
 }
@@ -686,14 +688,14 @@ class AuraBorderRadiusScale {
 @immutable
 class AuraTypographyScale {
   static const _xl5Line = 1.0;
-  static const _smFont = 14.0;
-  static const _baseFont = 16.0;
-  static const _lgFont = 18.0;
-  static const _xlFont = 20.0;
-  static const _xl2Font = 24.0;
-  static const _xl3Font = 30.0;
-  static const _xl4Font = 36.0;
-  static const _xl5Font = 48.0;
+  static const _smFont = 12.0;
+  static const _baseFont = 14.0;
+  static const _lgFont = 16.0;
+  static const _xlFont = 18.0;
+  static const _xl2Font = 21.0;
+  static const _xl3Font = 26.0;
+  static const _xl4Font = 31.0;
+  static const _xl5Font = 42.0;
   static const _xsLine = 1.2;
   static const _smLine = 1.25;
   static const _baseLine = 1.5;
@@ -702,7 +704,7 @@ class AuraTypographyScale {
   static const _xl2Line = 1.3;
   static const _xl3Line = 1.2;
   static const _xl4Line = 1.1;
-  static const _xsFont = 12.0;
+  static const _xsFont = 11.0;
   static const _normalLetterSpacing = 0.0;
   static const _wideLetterSpacing = 0.025;
   static const _tightLetterSpacing = -0.025;
@@ -776,22 +778,6 @@ class AuraTypographyScale {
        letterSpacingTight = letterSpacing.core.tight,
        letterSpacingNormal = letterSpacing.core.normal,
        letterSpacingWide = letterSpacing.wide;
-
-  /// The scale of [platform]: a 14px body on desktop, 16px on touch.
-  factory forPlatform(TargetPlatform platform) => switch (platform) {
-    .macOS || .windows || .linux => const AuraTypographyScale(
-      fontSizeXs: 11,
-      fontSizeSm: 12,
-      fontSizeBase: 14,
-      fontSizeLg: 16,
-      fontSizeXl: 18,
-      fontSize2Xl: 21,
-      fontSize3Xl: 26,
-      fontSize4Xl: 31,
-      fontSize5Xl: 42,
-    ),
-    .iOS || .android || .fuchsia => const AuraTypographyScale._standard(),
-  };
 
   /// Design-system standard typography scale.
   const new _standard()
