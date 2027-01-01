@@ -54,7 +54,12 @@ import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:auravibes_server_client/auravibes_server_client.dart';
 import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
+import 'package:flutter/foundation.dart'
+    show
+        TargetPlatform,
+        ValueListenable,
+        ValueNotifier,
+        debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -921,6 +926,28 @@ void main() {
     );
     expect(find.text('Help me plan my day'), findsOneWidget);
   });
+
+  // Sending from a new chat replaces the route with this screen.
+  testWidgets(
+    'composer takes focus on desktop and keeps the phone keyboard closed',
+    (tester) async {
+      await _pumpCloudConversationScreen(
+        tester,
+        initialState: _cloudState(projectionRevision: 1),
+        updates: const Stream.empty(),
+      );
+      await tester.pump();
+
+      expect(
+        tester
+            .widget<EditableText>(find.byType(EditableText).first)
+            .focusNode
+            .hasFocus,
+        debugDefaultTargetPlatformOverride == TargetPlatform.macOS,
+      );
+    },
+    variant: const TargetPlatformVariant({.macOS, .iOS}),
+  );
 
   testWidgets('hides starters without replacing an existing draft', (
     tester,

@@ -26,6 +26,7 @@ import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:file_picker/file_picker.dart' as fp;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_file_drop/flutter_file_drop.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -39,6 +40,10 @@ final _logger = Logger('chat_input_widget');
 const double _chatInputHorizontalPadding = 16;
 const double _chatInputVerticalPadding = 8;
 const int _chatInputModelSheetModelFlex = 2;
+const int _maxInputLines = 8;
+
+// Ponytail: Fixed share; measure free height if attachments crowd the window.
+const double _maxInputHeightShare = 0.4;
 
 /// Below this width, skills and network move into the options menu.
 ///
@@ -192,7 +197,6 @@ class const ChatInputWidget({
   final bool isCompacting = false,
   super.key,
 }) extends HookConsumerWidget {
-  static const _maxInputLines = 2;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = _ChatInputHooksFactory.state(ref, this);
@@ -406,6 +410,7 @@ abstract final class _ChatInputHooksFactory {
       isEmpty: _ChatInputHooksFactory.isEmpty(hooks),
     ));
     _ChatInputHooksFactory.registerDispose(actions);
+    hooks.draft.focusNode.onKeyEvent = actions.handleKey;
 
     return actions;
   }
@@ -1175,40 +1180,71 @@ class _ChatInputField extends StatelessWidget {
   final Widget footer;
 
   @override
-  Widget build(BuildContext context) {
-    final state = this.state;
+  Widget build(BuildContext context) => _ChatInputLineLimit(
+    builder: (maxLines) =>
+        _ChatInputFieldView(state: state, footer: footer, maxLines: maxLines),
+  );
+}
 
-    return _ChatInputFieldView(
-      actions: state.actions,
-      controller: state.hooks.draft.controller,
-      focusNode: state.hooks.draft.focusNode,
-      autofocus: state.input.autofocus,
-      footer: footer,
-      isRecording: state.hooks.recording.isRecording.value,
+/// Limits the field to the height the keyboard leaves visible.
+///
+/// The screen's Scaffold hides the keyboard inset from its body, so this reads
+/// the view and hands the original [MediaQuery] back to the field.
+class const _ChatInputLineLimit({
+  required final Widget Function(int maxLines) builder,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final data = MediaQuery.of(context);
+
+    return MediaQuery.fromView(
+      view: View.of(context),
+      child: Builder(
+        builder: (viewContext) => MediaQuery(
+          data: data,
+          child: builder(_visibleInputLines(viewContext)),
+        ),
+      ),
     );
   }
 }
 
+int _visibleInputLines(BuildContext viewContext) {
+  final visibleHeight =
+      MediaQuery.sizeOf(viewContext).height -
+      MediaQuery.viewInsetsOf(viewContext).bottom;
+  final lines =
+      visibleHeight * _maxInputHeightShare / _inputLineHeight(viewContext);
+
+  return lines.floor().clamp(1, _maxInputLines);
+}
+
+double _inputLineHeight(BuildContext context) {
+  final typography = context.auraTheme.typography;
+
+  return MediaQuery.textScalerOf(context).scale(typography.fontSizeBase) *
+      typography.lineHeightBase;
+}
+
 class _ChatInputFieldView extends StatelessWidget {
   new({
-    required _ChatInputActions actions,
-    required TextEditingController controller,
-    required FocusNode focusNode,
-    required bool autofocus,
+    required _ChatInputState state,
     required Widget footer,
-    required bool isRecording,
+    required int maxLines,
   }) : input = AuraInput(
-         controller: controller,
+         controller: state.hooks.draft.controller,
          placeholder: const TextLocale(
            LocaleKeys.chats_screens_chat_conversation_message_placeholder,
          ),
-         textInputAction: .send,
-         readOnly: isRecording,
-         autofocus: autofocus,
-         maxLines: ChatInputWidget._maxInputLines,
-         onSubmitted: (_) => unawaited(actions.sendMessage()),
-         onTapOutside: (_) => focusNode.unfocus(),
-         focusNode: focusNode,
+         keyboardType: .multiline,
+         textInputAction: .newline,
+         readOnly: state.hooks.recording.isRecording.value,
+         // The first send opens the conversation in a new composer.
+         autofocus: state.input.autofocus || !_isMobilePlatform,
+         minLines: 1,
+         maxLines: maxLines,
+         onTapOutside: (_) => state.hooks.draft.focusNode.unfocus(),
+         focusNode: state.hooks.draft.focusNode,
          footer: AuraCornerRadiusScope.adjust(
            delta: _chatInputCornerRadiusDelta,
            child: footer,
@@ -1406,6 +1442,38 @@ extension _ChatInputDraftCleanupActions on _ChatInputActions {
     text: _draft.controller.text.trim(),
     attachments: await _collectDraftAttachments(),
   );
+}
+
+extension _ChatInputKeyActions on _ChatInputActions {
+  KeyEventResult handleKey(FocusNode _, KeyEvent event) {
+    if (event is KeyUpEvent || !_isSendShortcut(event) || _isComposing) {
+      return .ignored;
+    }
+    // A held key is swallowed so it neither sends again nor adds newlines.
+    if (event is KeyDownEvent) unawaited(sendMessage());
+
+    return .handled;
+  }
+
+  // Android keyboards mark every word being typed as composing, so there the
+  // range does not mean that an IME is waiting for Return.
+  bool get _isComposing =>
+      defaultTargetPlatform != TargetPlatform.android &&
+      _draft.controller.value.isComposingRangeValid &&
+      !_draft.controller.value.composing.isCollapsed;
+}
+
+/// Desktop sends with Return. Mobile needs Cmd or Ctrl, as Return is a newline.
+bool _isSendShortcut(KeyEvent event) {
+  if (event.logicalKey != .enter && event.logicalKey != .numpadEnter) {
+    return false;
+  }
+  final keyboard = HardwareKeyboard.instance;
+  if (keyboard.isShiftPressed || keyboard.isAltPressed) return false;
+
+  return !_isMobilePlatform ||
+      keyboard.isMetaPressed ||
+      keyboard.isControlPressed;
 }
 
 extension _ChatInputAttachmentActions on _ChatInputActions {

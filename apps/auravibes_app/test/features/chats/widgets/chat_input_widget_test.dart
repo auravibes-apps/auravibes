@@ -1672,6 +1672,207 @@ void main() {
     sendCompleter.complete();
   });
 
+  group('typing', () {
+    final sent = <String>[];
+    setUp(sent.clear);
+
+    void testDesktop(String description, WidgetTesterCallback callback) {
+      testWidgets(
+        description,
+        callback,
+        variant: TargetPlatformVariant.desktop(),
+      );
+    }
+
+    void testMobile(String description, WidgetTesterCallback callback) {
+      testWidgets(
+        description,
+        callback,
+        variant: const TargetPlatformVariant({.android, .iOS}),
+      );
+    }
+
+    Future<EditableText> pumpComposer(
+      WidgetTester tester, [
+      String text = 'Hello agent',
+    ]) async {
+      final _ = await pumpAndInit(
+        tester,
+        buildSubject(onSendMessage: (draft) => sent.add(draft.text)),
+      );
+      await tester.enterText(find.byType(EditableText), text);
+      await tester.pump();
+
+      return tester.widget<EditableText>(find.byType(EditableText));
+    }
+
+    Future<bool> pressReturn(
+      WidgetTester tester, {
+      LogicalKeyboardKey? modifier,
+    }) async {
+      if (modifier != null) {
+        final _ = await tester.sendKeyDownEvent(modifier);
+      }
+      final handled = await tester.sendKeyEvent(.enter);
+      if (modifier != null) {
+        final _ = await tester.sendKeyUpEvent(modifier);
+      }
+      await tester.pump();
+
+      return handled;
+    }
+
+    testDesktop('Return sends and keeps focus', (tester) async {
+      final field = await pumpComposer(tester);
+
+      expect(await pressReturn(tester), isTrue);
+
+      expect(sent, ['Hello agent']);
+      expect(field.controller.text, isEmpty);
+      expect(field.focusNode.hasFocus, isTrue);
+    });
+
+    testDesktop('holding Return sends once', (tester) async {
+      final field = await pumpComposer(tester);
+
+      final _ = await tester.sendKeyDownEvent(.enter);
+      await tester.pump();
+      expect(await tester.sendKeyRepeatEvent(.enter), isTrue);
+      final _ = await tester.sendKeyUpEvent(.enter);
+
+      expect(sent, ['Hello agent']);
+      expect(field.controller.text, isEmpty);
+    });
+
+    testDesktop('Shift+Return leaves the newline to the text field', (
+      tester,
+    ) async {
+      final field = await pumpComposer(tester);
+
+      expect(await pressReturn(tester, modifier: .shiftLeft), isFalse);
+      // The platform inserts the newline, then reports the input action.
+      expect(
+        tester.testTextInput.setClientArgs?['inputAction'],
+        'TextInputAction.newline',
+      );
+      await tester.testTextInput.receiveAction(.newline);
+      await tester.pump();
+
+      expect(sent, isEmpty);
+      expect(field.controller.text, 'Hello agent');
+      expect(field.focusNode.hasFocus, isTrue);
+    });
+
+    testDesktop('Return commits an active IME composition before sending', (
+      tester,
+    ) async {
+      final _ = await pumpComposer(tester);
+      tester.testTextInput.updateEditingValue(
+        const TextEditingValue(
+          text: 'nihao',
+          selection: .collapsed(offset: 5),
+          composing: .new(start: 0, end: 5),
+        ),
+      );
+      await tester.pump();
+
+      expect(await pressReturn(tester), isFalse);
+      expect(sent, isEmpty);
+
+      await tester.enterText(find.byType(EditableText), 'committed');
+      await tester.pump();
+      expect(await pressReturn(tester), isTrue);
+      expect(sent, ['committed']);
+    });
+
+    testDesktop('send button keeps focus in the composer', (tester) async {
+      final field = await pumpComposer(tester);
+
+      await tester.tap(find.byIcon(Icons.arrow_upward).hitTestable());
+      await tester.pump();
+
+      expect(sent, ['Hello agent']);
+      expect(field.focusNode.hasFocus, isTrue);
+    });
+
+    testMobile('Return leaves the newline to the text field', (tester) async {
+      final field = await pumpComposer(tester);
+
+      expect(await pressReturn(tester), isFalse);
+      expect(
+        tester.testTextInput.setClientArgs?['inputAction'],
+        'TextInputAction.newline',
+      );
+      await tester.testTextInput.receiveAction(.newline);
+      await tester.pump();
+
+      expect(sent, isEmpty);
+      expect(field.focusNode.hasFocus, isTrue);
+    });
+
+    for (final modifier in <LogicalKeyboardKey>[.metaLeft, .controlLeft]) {
+      testMobile('${modifier.debugName}+Return sends', (tester) async {
+        final _ = await pumpComposer(tester, 'first\nsecond');
+
+        expect(await pressReturn(tester, modifier: modifier), isTrue);
+
+        expect(sent, ['first\nsecond']);
+      });
+    }
+
+    testMobile('send button does not reopen a closed keyboard', (tester) async {
+      final field = await pumpComposer(tester);
+      field.focusNode.unfocus();
+      await tester.pump();
+
+      await tester.tap(find.byIcon(Icons.arrow_upward).hitTestable());
+      await tester.pump();
+
+      expect(sent, ['Hello agent']);
+      expect(field.focusNode.hasFocus, isFalse);
+      expect(tester.testTextInput.isVisible, isFalse);
+    });
+
+    testWidgets('grows to eight lines, then scrolls', (tester) async {
+      tester.view.physicalSize = const Size(900, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final _ = await pumpComposer(tester, 'one');
+      final input = find.byType(EditableText);
+      final line = tester.getSize(input).height;
+
+      Future<double> heightFor(int lines) async {
+        await tester.enterText(input, List.filled(lines, 'x').join('\n'));
+        final _ = await tester.pumpAndSettle();
+
+        return tester.getSize(input).height;
+      }
+
+      expect(await heightFor(5), moreOrLessEquals(line * 5, epsilon: 1));
+      expect(await heightFor(8), moreOrLessEquals(line * 8, epsilon: 1));
+      expect(await heightFor(20), moreOrLessEquals(line * 8, epsilon: 1));
+    });
+
+    testWidgets('shrinks when the keyboard opens', (tester) async {
+      tester.view.physicalSize = const Size(375, 667);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final _ = await pumpComposer(tester, List.filled(20, 'x').join('\n'));
+      final input = find.byType(EditableText);
+      final closed = tester.getSize(input).height;
+
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      final _ = await tester.pumpAndSettle();
+
+      expect(tester.getSize(input).height, lessThan(closed));
+      expect(
+        tester.getSize(find.byType(AuraInput)).height,
+        lessThan(667 - 300),
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   testWidgets('sends attachment-only drafts once', (tester) async {
     const attachment = MessageAttachmentToCreate(
       localPath: '/tmp/report.pdf',
