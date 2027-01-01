@@ -1,3 +1,4 @@
+import 'package:auravibes_app/widgets/content_width.dart';
 import 'package:auravibes_ui/ui.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,11 +8,18 @@ class const AppScreen({
   final PreferredSizeWidget? appBar,
   final AuraScreenVariation variant = AuraScreenVariation.standard,
   final AuraEdgeInsetsGeometry? padding,
+
+  /// Off for screens that own wider layouts, such as master-detail or tables.
+  final bool constrainContentWidth = true,
   super.key,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraScreen(
-    child: SafeArea(top: false, bottom: false, child: child),
+    child: SafeArea(
+      top: false,
+      bottom: false,
+      child: constrainContentWidth ? ContentWidth(child: child) : child,
+    ),
     appBar: switch (appBar) {
       final bar? => _AppScreenSafeAppBar(appBar: bar),
       _ => null,

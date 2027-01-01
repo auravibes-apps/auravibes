@@ -544,7 +544,7 @@ void main() {
     }
   });
 
-  testWidgets('skills count stays visible at zero and narrow width', (
+  testWidgets('narrow composer keeps skills in the options menu', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 800);
@@ -563,7 +563,13 @@ void main() {
         skillSelectorState: _skillSelectorState(0),
       ),
     );
-    expect(find.text('0'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('chat_skills_button')),
+      findsNothing,
+    );
+    await tester.tap(find.byIcon(Icons.tune_rounded));
+    final _ = await tester.pumpAndSettle();
+    expect(find.text('Conversation skills'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -1628,8 +1634,8 @@ void main() {
         )
         .map((scope) => scope.radius)
         .toList();
-    expect(composerRadii, contains(16));
-    expect(composerRadii, contains(12));
+    expect(composerRadii, contains(10));
+    expect(composerRadii, contains(6));
     expect(
       find.byKey(const ValueKey<String>('chat_voice_button')),
       kIsWeb ? findsNothing : findsOneWidget,
@@ -2714,6 +2720,7 @@ void main() {
     expect(await tester.sendKeyEvent(.tab), isTrue);
     expect(await tester.sendKeyEvent(.tab), isTrue);
     expect(await tester.sendKeyEvent(.tab), isTrue);
+    expect(await tester.sendKeyEvent(.tab), isTrue);
 
     expect(await tester.sendKeyEvent(.enter), isTrue);
     final pumpCount = await tester.pumpAndSettle();
@@ -2723,67 +2730,74 @@ void main() {
     expect(find.text('reasoning settings'), findsOneWidget);
   });
 
-  testWidgets('composer controls share one row in requested order', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(320, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-
-    final _ = await pumpAndInit(
+  for (final (:width, :rows) in const [
+    (width: 320.0, rows: 2),
+    (width: 390.0, rows: 1),
+  ]) {
+    testWidgets('composer controls use $rows row(s) at ${width}pt', (
       tester,
-      buildSubject(
-        onSendMessage: (_) {
-          final _ = Object();
-        },
-        onToolAccessModeChanged: (_) => _noop(),
-        locale: const Locale('es'),
-        modelSheetControl: const Text('sheet model'),
-        agentSheetControl: const Text('sheet agent'),
-        modelCompactControl: const Text(
-          'compact model',
-          overflow: .ellipsis,
-          maxLines: 1,
+    ) async {
+      overridePlatform(.iOS);
+      tester.view.physicalSize = .new(width, 800);
+      tester.view.devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final _ = await pumpAndInit(
+        tester,
+        buildSubject(
+          onSendMessage: (_) {
+            final _ = Object();
+          },
+          onToolAccessModeChanged: (_) => _noop(),
+          locale: const Locale('es'),
+          modelSheetControl: const Text('sheet model'),
+          agentSheetControl: const Text('sheet agent'),
+          modelCompactControl: const Text(
+            'compact model',
+            overflow: .ellipsis,
+            maxLines: 1,
+          ),
+          agentCompactControl: const Text('compact agent'),
+          reasoningSettingsControl: const Text('reasoning settings'),
         ),
-        agentCompactControl: const Text('compact agent'),
-        reasoningSettingsControl: const Text('reasoning settings'),
-      ),
-    );
+      );
 
-    expect(find.text('compact model'), findsOneWidget);
-    expect(find.text('compact agent'), findsOneWidget);
-    expect(find.byIcon(Icons.tune_rounded), findsOneWidget);
-    final controlKeys = [
-      'chat_attachment_options_button',
-      'chat_tool_access_mode',
-      'chat_model_selector',
-      'chat_voice_button',
-      'chat_send_button',
-    ];
-    final centers = [
-      for (final key in controlKeys)
-        tester.getCenter(find.byKey(ValueKey<String>(key))),
-    ];
-    for (var index = 1; index < centers.length; index++) {
-      expect(centers[index - 1].dy, closeTo(centers[index].dy, 1));
-      if (index > 0) {
-        expect(centers[index - 1].dx, lessThan(centers[index].dx));
-      }
-    }
-    expect(tester.takeException(), isNull);
-    expect(
-      find.byKey(const ValueKey<String>('chat_reasoning_selector')),
-      findsNothing,
-    );
+      // The model keeps its name; the agent keeps its name once wrapped.
+      expect(find.text('compact model'), findsOneWidget);
+      expect(
+        find.text('compact agent'),
+        rows == 2 ? findsOneWidget : findsNothing,
+      );
+      double center(String key) =>
+          tester.getCenter(find.byKey(ValueKey<String>(key))).dy;
+      expect(
+        center('chat_agent_selector'),
+        closeTo(center('chat_attachment_options_button'), 1),
+      );
+      expect(
+        center('chat_send_button') - center('chat_attachment_options_button'),
+        rows == 2 ? greaterThan(20) : closeTo(0, 1),
+      );
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byKey(const ValueKey<String>('chat_reasoning_selector')),
+        findsNothing,
+      );
 
-    await tester.tap(find.text('compact model'));
-    final pumpCount = await tester.pumpAndSettle();
-    expect(pumpCount, greaterThanOrEqualTo(0));
+      await tester.tap(
+        find.byKey(const ValueKey<String>('chat_model_selector')),
+      );
+      final pumpCount = await tester.pumpAndSettle();
+      expect(pumpCount, greaterThanOrEqualTo(0));
 
-    expect(find.text('sheet model'), findsOneWidget);
-    expect(find.text('reasoning settings'), findsOneWidget);
-  });
+      expect(find.text('sheet model'), findsOneWidget);
+      expect(find.text('reasoning settings'), findsOneWidget);
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
 
   testWidgets('model selector opens from blank space inside its target', (
     tester,
@@ -2846,7 +2860,7 @@ void main() {
   });
 
   testWidgets('compact agent control opens sheet control', (tester) async {
-    tester.view.physicalSize = const Size(400, 800);
+    tester.view.physicalSize = const Size(800, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -2870,7 +2884,7 @@ void main() {
   });
 
   testWidgets('agent tile opens sheet', (tester) async {
-    tester.view.physicalSize = const Size(400, 800);
+    tester.view.physicalSize = const Size(800, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
@@ -2902,7 +2916,7 @@ void main() {
       () => FocusManager.instance.highlightStrategy = previousStrategy,
     );
 
-    tester.view.physicalSize = const Size(400, 800);
+    tester.view.physicalSize = const Size(800, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);

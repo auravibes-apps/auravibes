@@ -1,6 +1,7 @@
 // Required: Existing thresholds and limits use numeric values.
 // Required: UI callbacks stay local to their widgets.
 import 'dart:async';
+import 'dart:math' show min;
 
 import 'package:auravibes_app/domain/entities/message_tool_call_entity.dart';
 import 'package:auravibes_app/features/chats/models/chat_draft.dart';
@@ -37,9 +38,47 @@ final _logger = Logger('chat_input_widget');
 
 const double _chatInputHorizontalPadding = 16;
 const double _chatInputVerticalPadding = 8;
-const double _recordingButtonHorizontalPadding = 4;
 const int _chatInputModelSheetModelFlex = 2;
-const double _compactChatInputMaxWidth = 360;
+
+/// Below this width, skills and network move into the options menu.
+///
+/// Chips drop to icons below their minimum. The toolbar wraps when the model
+/// chip no longer fits beside the five icon targets. Those are the menu, tool
+/// access, agent, mic and send buttons. The model chip overflows below 86.
+const double _roomyToolbarWidth = 560;
+const double _roomyAgentChipWidth = 200;
+const double _minAgentChipWidth = 100;
+const double _minModelChipWidth = 88;
+const int _iconOnlyToolbarTargets = 4;
+const int _oneRowToolbarTargets = 5;
+
+typedef _ToolbarLayout = ({bool roomy, bool wraps, double? agentChipWidth});
+
+_ToolbarLayout _toolbarLayout(double width, double target) {
+  if (width >= _roomyToolbarWidth) {
+    return (roomy: true, wraps: false, agentChipWidth: _roomyAgentChipWidth);
+  }
+  final wraps = width < _oneRowToolbarTargets * target + _minModelChipWidth;
+
+  return (
+    roomy: false,
+    wraps: wraps,
+    agentChipWidth: _narrowAgentChipWidth(width, target, wraps: wraps),
+  );
+}
+
+double? _narrowAgentChipWidth(
+  double width,
+  double target, {
+  required bool wraps,
+}) {
+  // Wrapped, the first row only holds the menu, tool access and agent.
+  final available = wraps
+      ? min(width - target * 2, _roomyAgentChipWidth)
+      : (width - target * _iconOnlyToolbarTargets) / 2;
+
+  return available >= _minAgentChipWidth ? available : null;
+}
 
 typedef _ToolAccessModeOption = ({
   ConversationToolAccessMode mode,
@@ -854,18 +893,20 @@ class const _ChatInputSafeArea({required final _ChatInputState state})
 class const _ChatInputPadding({required final _ChatInputState state})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: EdgeInsets.only(
-      left: _chatInputHorizontalPadding,
-      top: state.input.topPadding,
-      right: _chatInputHorizontalPadding,
-      bottom: _chatInputVerticalPadding,
-    ),
-    child: Align(
-      alignment: .topCenter,
-      child: _ChatInputFieldComposition(state: state),
-    ),
-  );
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(
+        left: _chatInputHorizontalPadding,
+        top: state.input.topPadding,
+        right: _chatInputHorizontalPadding,
+        bottom: _chatInputVerticalPadding,
+      ),
+      child: Align(
+        alignment: .topCenter,
+        child: _ChatInputFieldComposition(state: state),
+      ),
+    );
+  }
 }
 
 class const _ChatInputToolAccessMode({
@@ -1080,12 +1121,7 @@ class const _ChatInputFieldComposition({required final _ChatInputState state})
 
   @override
   Widget build(BuildContext context) {
-    final field = LayoutBuilder(
-      builder: (context, constraints) => _ChatInputField(
-        state: state,
-        compact: constraints.maxWidth <= _compactChatInputMaxWidth,
-      ),
-    );
+    final field = _ChatInputField(state: state);
     if (!_canDrop) return field;
 
     return _ChatInputDropTarget(state: state, child: field);
@@ -1133,13 +1169,10 @@ class const _ChatInputDropRegion({
 }
 
 class _ChatInputField extends StatelessWidget {
-  new({required this.state, required bool compact})
-    : footer = _ChatInputFooterContent(state: state, compact: compact),
-      header = _ChatInputAgentSelector(state: state, compact: compact);
+  new({required this.state}) : footer = _ChatInputFooterContent(state: state);
 
   final _ChatInputState state;
   final Widget footer;
-  final Widget header;
 
   @override
   Widget build(BuildContext context) {
@@ -1151,7 +1184,6 @@ class _ChatInputField extends StatelessWidget {
       focusNode: state.hooks.draft.focusNode,
       autofocus: state.input.autofocus,
       footer: footer,
-      header: header,
       isRecording: state.hooks.recording.isRecording.value,
     );
   }
@@ -1164,7 +1196,6 @@ class _ChatInputFieldView extends StatelessWidget {
     required FocusNode focusNode,
     required bool autofocus,
     required Widget footer,
-    required Widget header,
     required bool isRecording,
   }) : input = AuraInput(
          controller: controller,
@@ -1178,10 +1209,6 @@ class _ChatInputFieldView extends StatelessWidget {
          onSubmitted: (_) => unawaited(actions.sendMessage()),
          onTapOutside: (_) => focusNode.unfocus(),
          focusNode: focusNode,
-         header: AuraCornerRadiusScope.adjust(
-           delta: _chatInputCornerRadiusDelta,
-           child: header,
-         ),
          footer: AuraCornerRadiusScope.adjust(
            delta: _chatInputCornerRadiusDelta,
            child: footer,
@@ -1198,62 +1225,35 @@ class _ChatInputFieldView extends StatelessWidget {
   );
 }
 
-class const _ChatInputAgentSelector({
-  required final _ChatInputState state,
-  required final bool compact,
-}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => _ChatInputAgentSelectorLayout(
-    compactControl: state.input.agentCompactControl,
-    sheetControl: state.input.agentSheetControl,
-    workspaceId: state.input.workspaceId,
-    conversationId: state.input.conversationId,
-    onSkillsPress: state.input.onSkillsPress,
-    showNetworkDisclosure: state.capabilities.isLocalWorkspace && compact,
-  );
-}
-
-class const _ChatInputAgentSelectorLayout({
-  required final Widget Function(VoidCallback onPressed) compactControl,
-  required final Widget sheetControl,
-  required final String workspaceId,
-  required final String? conversationId,
-  required final VoidCallback? onSkillsPress,
-  required final bool showNetworkDisclosure,
-}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 4),
-    child: Row(
-      children: [
-        Expanded(
-          child: _ChatInputAgentSelectorControl(
-            compactControl: compactControl,
-            sheetControl: sheetControl,
-          ),
-        ),
-        if (onSkillsPress case final onSkillsPress?) ...[
-          const AuraSizedBox(width: .xs),
-          _ChatInputSkillsControl(
-            workspaceId: workspaceId,
-            conversationId: conversationId,
-            onPressed: onSkillsPress,
-          ),
-        ],
-        if (showNetworkDisclosure) const _LocalWorkspaceNetworkDisclosure(),
-      ],
-    ),
-  );
-}
-
 class const _ChatInputAgentSelectorControl({
   required final Widget Function(VoidCallback onPressed) compactControl,
   required final Widget sheetControl,
+  required final double? chipWidth,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => StableUiSelector(
-    identifier: 'chat_agent_selector',
-    child: compactControl(() => _showAgentSelectorSheet(context, sheetControl)),
+  Widget build(BuildContext context) {
+    void open() => _showAgentSelectorSheet(context, sheetControl);
+    final chipWidth = this.chipWidth;
+
+    return StableUiSelector(
+      identifier: 'chat_agent_selector',
+      child: chipWidth == null
+          ? _ChatInputAgentIconButton(onPressed: open)
+          : ConstrainedBox(
+              constraints: .new(maxWidth: chipWidth),
+              child: compactControl(open),
+            ),
+    );
+  }
+}
+
+class const _ChatInputAgentIconButton({required final VoidCallback onPressed})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => AuraIconButton(
+    icon: Icons.smart_toy_outlined,
+    onPressed: onPressed,
+    tooltip: LocaleKeys.agents_title.tr(context: context),
   );
 }
 
@@ -2206,10 +2206,25 @@ typedef _AttachmentMenuItemRequest = ({
   VoidCallback onTap,
 });
 
-List<AuraPopupMenuItem> _attachmentMenuItems(_ChatInputState state) => [
+List<AuraPopupMenuItem> _attachmentMenuItems(
+  _ChatInputState state, {
+  required bool showNetworkDisclosure,
+}) => [
   ..._attachmentPickerItems(state),
   ..._conversationMenuItems(state),
+  if (showNetworkDisclosure) _networkDisclosureMenuItem(state),
 ];
+
+AuraPopupMenuItem _networkDisclosureMenuItem(_ChatInputState state) =>
+    AuraPopupMenuItem(
+      title: const TextLocale('workspace_network_disclosure.title'),
+      onTap: () => unawaited(
+        _LocalWorkspaceNetworkDisclosure._showDisclosure(
+          state.actions.ref.context,
+        ),
+      ),
+      leading: const AuraIcon(Icons.public_outlined),
+    );
 
 List<AuraPopupMenuItem> _attachmentPickerItems(_ChatInputState state) => [
   _existingAssetMenuItem(state),
@@ -2397,10 +2412,8 @@ bool _canCompact(_ChatInputState state) =>
     !state.input.isBusy &&
     !state.input.isCompacting;
 
-class const _ChatInputFooterContent({
-  required final _ChatInputState state,
-  required final bool compact,
-}) extends StatelessWidget {
+class const _ChatInputFooterContent({required final _ChatInputState state})
+    extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
@@ -2413,7 +2426,6 @@ class const _ChatInputFooterContent({
           _ChatInputPrimaryControls(
             state: state,
             isRecording: state.hooks.recording.isRecording.value,
-            compact: compact,
           ),
         ],
       ),
@@ -2548,25 +2560,46 @@ class const _ChatInputDisabledHintText({required final Widget child})
 class const _ChatInputPrimaryControls({
   required final _ChatInputState state,
   required final bool isRecording,
-  required final bool compact,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      _ChatInputLeadingControls(
-        state: state,
-        isRecording: isRecording,
-        compact: compact,
-        showNetworkDisclosure: !compact,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => _ChatInputToolbar(
+      state: state,
+      isRecording: isRecording,
+      layout: _toolbarLayout(
+        constraints.maxWidth,
+        context.auraTheme.interactionSizes.minimumTargetSize,
       ),
-      Expanded(
-        child: _ChatInputModelAndTrailingControls(
-          state: state,
-          isRecording: isRecording,
-        ),
-      ),
-    ],
+    ),
   );
+}
+
+class const _ChatInputToolbar({
+  required final _ChatInputState state,
+  required final bool isRecording,
+  required final _ToolbarLayout layout,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final leading = _ChatInputLeadingControls(
+      state: state,
+      isRecording: isRecording,
+      layout: layout,
+    );
+    final trailing = _ChatInputModelAndTrailingControls(
+      state: state,
+      isRecording: isRecording,
+    );
+
+    return layout.wraps
+        ? Column(crossAxisAlignment: .start, children: [leading, trailing])
+        : Row(
+            children: [
+              leading,
+              Expanded(child: trailing),
+            ],
+          );
+  }
 }
 
 class const _ChatInputModelAndTrailingControls({
@@ -2590,54 +2623,83 @@ class const _ChatInputModelAndTrailingControls({
 class const _ChatInputLeadingControls({
   required final _ChatInputState state,
   required final bool isRecording,
-  required final bool compact,
-  required final bool showNetworkDisclosure,
+  required final _ToolbarLayout layout,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) {
-    final hasToolAccessMode = state.input.onToolAccessModeChanged != null;
-
-    return Row(
-      mainAxisSize: .min,
-      children: [
-        if (showNetworkDisclosure && state.capabilities.isLocalWorkspace)
-          const _LocalWorkspaceNetworkDisclosure(),
-        if (!isRecording) _ChatInputBrowseControls(state: state),
-        if (!isRecording || hasToolAccessMode)
-          _ChatInputControlSpacing(compact: compact),
-        _ChatInputToolAccessModeControl(state: state, compact: compact),
-      ],
-    );
-  }
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: .min,
+    spacing: _toolbarGap(context, layout),
+    children: [
+      if (!isRecording) _ChatInputLeadingMenu(state: state, layout: layout),
+      _ChatInputPickers(state: state, isRecording: isRecording, layout: layout),
+      if (layout.roomy) _ChatInputRoomyControls(state: state),
+      const SizedBox.shrink(),
+    ],
+  );
 }
 
-class const _ChatInputToolAccessModeControl({
+double _toolbarGap(BuildContext context, _ToolbarLayout layout) =>
+    layout.roomy ? context.auraTheme.fromSpacing(.xs) : 0;
+
+class const _ChatInputPickers({
   required final _ChatInputState state,
-  required final bool compact,
+  required final bool isRecording,
+  required final _ToolbarLayout layout,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) {
-    final onChanged = state.input.onToolAccessModeChanged;
-    if (onChanged == null) return const SizedBox.shrink();
-
-    return Row(
-      mainAxisSize: .min,
-      children: [
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: .min,
+    spacing: _toolbarGap(context, layout),
+    children: [
+      if (state.input.onToolAccessModeChanged case final onChanged?)
         _ChatInputToolAccessMode(
           value: state.input.toolAccessMode,
           onChanged: onChanged,
         ),
-        _ChatInputControlSpacing(compact: compact),
-      ],
-    );
-  }
+      if (!isRecording) _ChatInputAgentSlot(state: state, layout: layout),
+    ],
+  );
 }
 
-class const _ChatInputControlSpacing({required final bool compact})
+class const _ChatInputLeadingMenu({
+  required final _ChatInputState state,
+  required final _ToolbarLayout layout,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => _AttachmentMenu(
+    state: state,
+    showNetworkDisclosure: !layout.roomy && state.capabilities.isLocalWorkspace,
+  );
+}
+
+class const _ChatInputAgentSlot({
+  required final _ChatInputState state,
+  required final _ToolbarLayout layout,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => _ChatInputAgentSelectorControl(
+    compactControl: state.input.agentCompactControl,
+    sheetControl: state.input.agentSheetControl,
+    chipWidth: layout.agentChipWidth,
+  );
+}
+
+class const _ChatInputRoomyControls({required final _ChatInputState state})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) =>
-      AuraSizedBox(width: compact ? .none : .xs);
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: .min,
+    children: [
+      if (state.input.onSkillsPress case final onSkillsPress?)
+        _ChatInputSkillsControl(
+          workspaceId: state.input.workspaceId,
+          conversationId: state.input.conversationId,
+          onPressed: onSkillsPress,
+        ),
+      if (state.capabilities.isLocalWorkspace)
+        const _LocalWorkspaceNetworkDisclosure(),
+    ],
+  );
 }
 
 class const _ChatInputStopOrSendButton({required final _ChatInputState state})
@@ -2740,12 +2802,6 @@ class const _ChatInputSkillsCount({required final int count})
   );
 }
 
-class const _ChatInputBrowseControls({required final _ChatInputState state})
-    extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => _AttachmentMenu(state: state);
-}
-
 class const _ChatInputRecordingControls({required final _ChatInputState state})
     extends StatelessWidget {
   @override
@@ -2845,12 +2901,17 @@ String _audioRecordingTooltip(_ChatInputState state) =>
     ? _recordVoiceKey.tr()
     : _audioAttachmentReasonKey(state).tr();
 
-class const _AttachmentMenu({required final _ChatInputState state})
-    extends StatelessWidget {
+class const _AttachmentMenu({
+  required final _ChatInputState state,
+  required final bool showNetworkDisclosure,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AuraPopupMenuButton(
-      items: _attachmentMenuItems(state),
+      items: _attachmentMenuItems(
+        state,
+        showNetworkDisclosure: showNetworkDisclosure,
+      ),
       icon: Icons.tune_rounded,
       identifier: 'chat_attachment_options_button',
       tooltip: LocaleKeys.chats_screens_chat_conversation_options_tooltip.tr(),
@@ -2867,11 +2928,34 @@ class const _ModelSelectorButton({required final _ChatInputState state})
           .tr(context: context),
       child: StableUiSelector(
         identifier: 'chat_model_selector',
-        child: state.input.modelCompactControl(
-          () => _showModelEffortSelector(context, state),
-        ),
+        child: _ModelSelectorSlot(state: state),
       ),
     );
+  }
+}
+
+class const _ModelSelectorSlot({required final _ChatInputState state})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) => _ModelSelectorContent(
+      state: state,
+      iconOnly: constraints.maxWidth < _minModelChipWidth,
+    ),
+  );
+}
+
+class const _ModelSelectorContent({
+  required final _ChatInputState state,
+  required final bool iconOnly,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    void open() => _showModelEffortSelector(context, state);
+
+    return iconOnly
+        ? AuraIconButton(icon: Icons.memory_outlined, onPressed: open)
+        : state.input.modelCompactControl(open);
   }
 }
 
@@ -2919,18 +3003,13 @@ class const _RecordingButton({
   Widget build(BuildContext context) {
     final selectorId = this.selectorId;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: _recordingButtonHorizontalPadding,
-      ),
-      child: AuraIconButton(
-        icon: icon,
-        onPressed: onPressed,
-        disabled: disabled,
-        tint: tint,
-        identifier: selectorId,
-        tooltip: tooltip,
-      ),
+    return AuraIconButton(
+      icon: icon,
+      onPressed: onPressed,
+      disabled: disabled,
+      tint: tint,
+      identifier: selectorId,
+      tooltip: tooltip,
     );
   }
 }

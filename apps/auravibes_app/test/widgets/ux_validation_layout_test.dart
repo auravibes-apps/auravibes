@@ -1783,7 +1783,7 @@ void main() {
   });
 
   for (final route in const ['new', 'existing']) {
-    testWidgets('compact $route chat keeps network disclosure in the header', (
+    testWidgets('compact $route chat keeps network disclosure in the menu', (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
@@ -1807,20 +1807,16 @@ void main() {
           scale: 1,
           dark: false,
         );
-        final disclosure = find.byKey(
-          const ValueKey('local_workspace_network_disclosure'),
-        );
-        final agent = find.bySemanticsIdentifier('chat_agent_selector');
-        expect(disclosure, findsOneWidget);
-        expect(agent, findsOneWidget);
         expect(
-          tester.getCenter(disclosure).dy,
-          closeTo(tester.getCenter(agent).dy, 1),
+          find.bySemanticsIdentifier('chat_agent_selector'),
+          findsOneWidget,
         );
-        await tester.tap(disclosure);
+        await tester.tap(find.byIcon(Icons.tune_rounded));
+        final _ = await tester.pumpAndSettle();
+        await tester.tap(find.text('Local storage does not mean offline.'));
         final _ = await tester.pumpAndSettle();
         expect(
-          find.text('Local storage does not mean offline.'),
+          find.textContaining('Sending a message sends its text'),
           findsOneWidget,
         );
         await fixture.close(tester);

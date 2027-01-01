@@ -129,7 +129,7 @@ void main() {
       expect(radius.sm, 2);
       expect(radius.md, 6);
       expect(radius.lg, 8);
-      expect(radius.xl, 16);
+      expect(radius.xl, 10);
       expect(radius.full, 9999);
     });
 
@@ -139,7 +139,7 @@ void main() {
       expect(theme.fromBorderRadius(.sm), 2);
       expect(theme.fromBorderRadius(.md), 6);
       expect(theme.fromBorderRadius(.lg), 8);
-      expect(theme.fromBorderRadius(.xl), 16);
+      expect(theme.fromBorderRadius(.xl), 10);
       expect(theme.fromBorderRadius(.full), 9999);
     });
 
@@ -167,7 +167,7 @@ void main() {
         AuraBorderRadius.xl,
       );
       for (final radius in AuraBorderRadius.values) {
-        expect(middle.fromBorderRadius(radius), 9);
+        expect(middle.fromBorderRadius(radius), 6);
       }
       expect(middle.borderRadius.sm, 2);
       expect(small.lerp(large, 1), same(large));
@@ -182,6 +182,11 @@ void main() {
   });
 
   group('AuraTypographyScale', () {
+    test('is smaller on desktop only', () {
+      expect(AuraTypographyScale.forPlatform(.macOS).fontSizeBase, 14);
+      expect(AuraTypographyScale.forPlatform(.iOS).fontSizeBase, 16);
+    });
+
     test('has expected font families', () {
       final typography = AuraTheme.light.typography;
       expect(typography.headingFontFamily, 'Inter');

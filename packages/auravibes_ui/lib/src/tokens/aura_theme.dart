@@ -350,7 +350,7 @@ class AuraTheme {
     this.spacing = const AuraSpacingScale._standard(),
     this.borderRadius = const AuraBorderRadiusScale._standard(),
     this.globalBorderRadiusLevel,
-    this.typography = const AuraTypographyScale._standard(),
+    this._typography,
     this._interactionSizes,
   }) : _resolvedBorderRadiusValues = null;
 
@@ -360,7 +360,7 @@ class AuraTheme {
       spacing = values.geometry.spacing,
       borderRadius = values.geometry.borderRadius,
       globalBorderRadiusLevel = values.globalBorderRadiusLevel,
-      typography = values.appearance.typography,
+      _typography = values.appearance.typography,
       _interactionSizes = values.appearance.interactionSizes,
       _resolvedBorderRadiusValues = values.geometry.resolvedBorderRadiusValues;
 
@@ -382,13 +382,18 @@ class AuraTheme {
   /// When null, each component's selector remains in use.
   final AuraBorderRadius? globalBorderRadiusLevel;
 
-  /// Theme-owned typography scale (rethemeable, lerp-able).
-  final AuraTypographyScale typography;
+  final AuraTypographyScale? _typography;
 
   final AuraInteractionSizeScale? _interactionSizes;
 
   // Holds per-selector values during lerp so a scope level change can animate.
   final _ResolvedBorderRadiusValues? _resolvedBorderRadiusValues;
+
+  /// Theme-owned typography scale (rethemeable, lerp-able).
+  ///
+  /// Follows [defaultTargetPlatform] unless the theme sets one.
+  AuraTypographyScale get typography =>
+      _typography ?? AuraTypographyScale.forPlatform(defaultTargetPlatform);
 
   /// Theme-owned minimum size for interactive targets.
   ///
@@ -414,7 +419,7 @@ class AuraTheme {
       borderRadius: borderRadius ?? this.borderRadius,
       globalBorderRadiusLevel:
           globalBorderRadiusLevel ?? this.globalBorderRadiusLevel,
-      typography: typography ?? this.typography,
+      typography: typography ?? _typography,
       interactionSizes: interactionSizes ?? _interactionSizes,
     );
   }
@@ -602,7 +607,7 @@ class AuraBorderRadiusScale {
   static const _smallValue = 2.0;
   static const _mediumValue = 6.0;
   static const _largeValue = 8.0;
-  static const _extraLargeValue = 16.0;
+  static const _extraLargeValue = 10.0;
   static const _fullValue = 9999.0;
 
   /// Creates a border-radius scale.
@@ -771,6 +776,22 @@ class AuraTypographyScale {
        letterSpacingTight = letterSpacing.core.tight,
        letterSpacingNormal = letterSpacing.core.normal,
        letterSpacingWide = letterSpacing.wide;
+
+  /// The scale of [platform]: a 14px body on desktop, 16px on touch.
+  factory forPlatform(TargetPlatform platform) => switch (platform) {
+    .macOS || .windows || .linux => const AuraTypographyScale(
+      fontSizeXs: 11,
+      fontSizeSm: 12,
+      fontSizeBase: 14,
+      fontSizeLg: 16,
+      fontSizeXl: 18,
+      fontSize2Xl: 21,
+      fontSize3Xl: 26,
+      fontSize4Xl: 31,
+      fontSize5Xl: 42,
+    ),
+    .iOS || .android || .fuchsia => const AuraTypographyScale._standard(),
+  };
 
   /// Design-system standard typography scale.
   const new _standard()

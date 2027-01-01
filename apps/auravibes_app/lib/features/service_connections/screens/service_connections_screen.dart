@@ -313,6 +313,7 @@ class const _ServiceConnectionsView({
         destinations: _destinations,
         selectedLocation: _selectedLocation,
       ),
+      constrainContentWidth: false,
     );
   }
 }

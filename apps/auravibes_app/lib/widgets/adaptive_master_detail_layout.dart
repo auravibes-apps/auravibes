@@ -1,3 +1,4 @@
+import 'package:auravibes_app/widgets/content_width.dart';
 import 'package:auravibes_app/widgets/feature_destination_master.dart';
 import 'package:auravibes_app/widgets/feature_destination_master_pane_frame.dart';
 import 'package:auravibes_app/widgets/feature_destination_shell_scope.dart';
@@ -99,7 +100,9 @@ class const _ScopedMasterDetailContent({
       );
     }
 
-    return isMasterList && !shell.isCompact ? const SizedBox.shrink() : child;
+    return isMasterList && !shell.isCompact
+        ? const SizedBox.shrink()
+        : ContentWidth(child: child);
   }
 }
 
@@ -142,7 +145,7 @@ class const _CompactMasterDetailContent({
           currentLocation: currentLocation,
           useStackNavigation: true,
         )
-      : child;
+      : ContentWidth(child: child);
 }
 
 class const _WideMasterDetailContent({
@@ -168,7 +171,11 @@ class const _WideMasterDetailContent({
         thickness: 1,
         color: context.auraColors.outline,
       ),
-      Expanded(child: isMasterList ? const SizedBox.shrink() : child),
+      Expanded(
+        child: isMasterList
+            ? const SizedBox.shrink()
+            : ContentWidth(child: child),
+      ),
     ],
   );
 }

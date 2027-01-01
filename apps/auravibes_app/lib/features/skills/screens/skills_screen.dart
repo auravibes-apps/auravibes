@@ -298,12 +298,14 @@ class const _SkillsScreenScaffoldView({
   List<FeatureNavigationDestination> get _destinations =>
       FeatureDestinations.agents(workspaceId);
 
+  String get _selectedLocation => _destinations.last.location;
+
   @override
   Widget build(BuildContext context) {
     return AppScreen(
       child: AdaptiveMasterDetailLayout(
         destinations: _destinations,
-        selectedLocation: _destinations.last.location,
+        selectedLocation: _selectedLocation,
         child: _SkillsScreenBody(
           workspaceId: workspaceId,
           skillsAsync: skillsAsync,
@@ -318,6 +320,7 @@ class const _SkillsScreenScaffoldView({
         workspaceId: workspaceId,
         onCreateSkill: () => onCreateSkill(context),
       ),
+      constrainContentWidth: false,
     );
   }
 }

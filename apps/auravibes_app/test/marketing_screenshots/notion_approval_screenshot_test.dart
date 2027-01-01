@@ -357,8 +357,14 @@ void main() {
               findsWidgets,
             );
             if (scene == 'agent') {
+              // A one-row iPhone composer shows the agent as an icon.
+              final agentName = locale == 'es'
+                  ? 'Planificador'
+                  : 'Project Planner';
               expect(
-                find.text(locale == 'es' ? 'Planificador' : 'Project Planner'),
+                target.name == 'iphone'
+                    ? find.byIcon(Icons.smart_toy_outlined)
+                    : find.text(agentName),
                 findsWidgets,
               );
             }

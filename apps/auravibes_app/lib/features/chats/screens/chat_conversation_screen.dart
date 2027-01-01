@@ -77,6 +77,7 @@ import 'package:auravibes_app/utils/number_formatter.dart';
 import 'package:auravibes_app/widgets/app_error_widget.dart';
 import 'package:auravibes_app/widgets/app_screen.dart';
 import 'package:auravibes_app/widgets/aura_app_bar_with_drawer.dart';
+import 'package:auravibes_app/widgets/content_width.dart';
 import 'package:auravibes_app/widgets/text_locale.dart';
 import 'package:auravibes_engine/auravibes_engine.dart'
     show
@@ -1616,6 +1617,7 @@ class const _LoadedChatConversationScreen({
             workspaceTabs,
           ),
         ),
+        constrainContentWidth: false,
       ),
     );
   }
@@ -2477,17 +2479,19 @@ class const _ChatConversationStatusAndComposerView({
   required final _ChatConversationDraftState draftState,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => AuraColumn(
-    children: [
-      if (_hasChatConversationStatus(data))
-        _OtherConversationStatus(
-          data: data,
-          onEditDraft: draftState.onEditDraft,
-        ),
-      if (data.showInputComposer)
-        _ChatComposer(data: data, draftState: draftState),
-    ],
-    mainAxisSize: .min,
+  Widget build(BuildContext context) => ContentWidth(
+    child: AuraColumn(
+      children: [
+        if (_hasChatConversationStatus(data))
+          _OtherConversationStatus(
+            data: data,
+            onEditDraft: draftState.onEditDraft,
+          ),
+        if (data.showInputComposer)
+          _ChatComposer(data: data, draftState: draftState),
+      ],
+      mainAxisSize: .min,
+    ),
   );
 }
 
