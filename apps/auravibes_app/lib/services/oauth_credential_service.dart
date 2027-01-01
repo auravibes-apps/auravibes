@@ -415,7 +415,8 @@ extension _OAuthCredentialRefreshContext on OAuthCredentialService {
   ) async {
     final metadata = context.metadata;
     final tokenEndpoint = metadata.tokenEndpoint;
-    if (ModelProviderOAuthProfiles.isCodexProvider(metadata.provider) &&
+    if ((ModelProviderOAuthProfiles.isCodexProvider(context.row.serviceId) ||
+            ModelProviderOAuthProfiles.isCodexProvider(metadata.provider)) &&
         tokenEndpoint != ModelProviderOAuthProfiles.tokenEndpoint) {
       throw const FormatException('Unexpected ChatGPT token endpoint.');
     }

@@ -1024,6 +1024,7 @@ class _ServiceConnectionEntityRow(final ServiceConnectionTable row) {
   final value = ServiceConnectionEntity(
     id: row.id,
     workspaceId: row.workspaceId,
+    serviceId: row.serviceId,
     authenticationType: _authenticationType(row.authenticationType),
     isEnabled: row.isEnabled,
     metadataJson: row.metadataJson,

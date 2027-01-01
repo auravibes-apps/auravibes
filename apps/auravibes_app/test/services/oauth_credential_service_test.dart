@@ -7,6 +7,7 @@ import 'package:auravibes_app/domain/entities/mcp_transport_type.dart';
 import 'package:auravibes_app/domain/entities/service_connection_auth_status.dart';
 import 'package:auravibes_app/services/encryption_service.dart';
 import 'package:auravibes_app/services/mcp_service/mcp_oauth_exception.dart';
+import 'package:auravibes_app/services/model_provider_auth_mode.dart';
 import 'package:auravibes_app/services/oauth_credential_service.dart';
 import 'package:auravibes_app/services/secret_key_manager.dart';
 import 'package:cryptography/cryptography.dart';
@@ -198,9 +199,9 @@ void main() {
           refreshToken: 'refresh',
         ),
         metadata: const ServiceConnectionMetadata(
-          provider: 'openai-codex',
           tokenEndpoint: 'https://1.1.1.1/token',
         ),
+        serviceId: 'openai-codex',
         expiresAt: DateTime.now().subtract(const Duration(minutes: 1)),
       );
       final service = OAuthCredentialService(
@@ -212,6 +213,53 @@ void main() {
         throwsA(isA<FormatException>()),
       );
       expect(called, isFalse);
+    });
+
+    test('refreshes and persists a ChatGPT OAuth credential', () async {
+      final dio = Dio()
+        ..httpClientAdapter = _FakeHttpClientAdapter(
+          onFetch: (options) async {
+            expect(
+              options.uri.toString(),
+              ModelProviderOAuthProfiles.tokenEndpoint,
+            );
+            expect(options.followRedirects, isFalse);
+            return ResponseBody.fromString(
+              jsonEncode({
+                'access_token': 'new-access',
+                'refresh_token': 'new-refresh',
+                'expires_in': 3600,
+              }),
+              200,
+              headers: {
+                Headers.contentTypeHeader: [Headers.jsonContentType],
+              },
+            );
+          },
+        );
+      final fixture = await createFixture();
+      final credentialId = await _insertOAuthCredential(
+        fixture,
+        serviceId: 'openai-codex',
+        secret: const ServiceConnectionSecretOAuth2(
+          accessToken: 'old-access',
+          refreshToken: 'old-refresh',
+        ),
+        metadata: const ServiceConnectionMetadata(
+          tokenEndpoint: ModelProviderOAuthProfiles.tokenEndpoint,
+        ),
+        expiresAt: DateTime.now().subtract(const Duration(minutes: 1)),
+      );
+      final service = OAuthCredentialService(
+        fixture.serviceConnectionRepository,
+        dio: dio,
+      );
+      expect(await service.getValidAccessToken(credentialId), 'new-access');
+      final secret = await fixture.serviceConnectionRepository.readSecret(
+        credentialId,
+      ) as ServiceConnectionSecretOAuth2;
+      expect(secret.refreshToken, 'new-refresh');
+      expect(await service.getValidAccessToken(credentialId), 'new-access');
     });
 
     test('token updates preserve existing refresh token', () async {
@@ -688,6 +736,7 @@ Future<String> _insertOAuthCredential(
   _Fixture fixture, {
   required ServiceConnectionSecretOAuth2 secret,
   required ServiceConnectionMetadata metadata,
+  String serviceId = 'oauth',
   DateTime? expiresAt,
 }) async {
   final encrypted = await fixture.encryption.encrypt(
@@ -698,7 +747,7 @@ Future<String> _insertOAuthCredential(
       .insertReturning(
         ServiceConnectionsCompanion.insert(
           name: 'OAuth',
-          serviceId: 'oauth',
+          serviceId: serviceId,
           kind: .mcpServer,
           authenticationType: .oauth2,
           encryptedAuthValue: .new(encrypted),
