@@ -68,7 +68,7 @@ void main() {
     expect(result['status'], 'timed-out');
     final saved = jsonDecode(
       File('${root.path}/baseline-5s-1-regular.run.json').readAsStringSync(),
-    );
+    ) as Map<String, dynamic>;
     expect(saved['status'], 'timed-out');
     final child = int.parse(File(childFile).readAsStringSync().trim());
     final process = await Process.run('ps', ['-o', 'stat=', '-p', '$child']);
@@ -108,7 +108,7 @@ void main() {
         'result': sample(1100, 500, 70),
       },
     ]);
-    final metrics = rows.single['metrics'] as Map<String, Object?>;
+    final metrics = rows.single['metrics']! as Map<String, Object?>;
     expect(metrics['idle_relative_peak_rss_bytes'], {
       'median': 900,
       'min': 800,
@@ -155,7 +155,7 @@ void main() {
       File('$output/results.json').readAsStringSync(),
     ) as List<dynamic>;
     expect(records, hasLength(1));
-    expect(records.single['status'], 'failed');
+    expect((records.single as Map)['status'], 'failed');
     expect(
       File('$output/baseline-5s-1-regular.log').readAsStringSync(),
       contains('worker-failed'),
@@ -166,15 +166,12 @@ void main() {
     );
     final metadata = jsonDecode(
       File('$output/metadata.json').readAsStringSync(),
-    );
-    expect(
-      metadata['revisions']['baseline']['service_revision'],
-      'fixture-baseline',
-    );
-    expect(
-      metadata['revisions']['baseline']['lockfile_sha256'],
-      metadata['revisions']['candidate']['lockfile_sha256'],
-    );
+    ) as Map<String, dynamic>;
+    final revisions = metadata['revisions'] as Map<String, dynamic>;
+    final baseline = revisions['baseline'] as Map<String, dynamic>;
+    final candidate = revisions['candidate'] as Map<String, dynamic>;
+    expect(baseline['service_revision'], 'fixture-baseline');
+    expect(baseline['lockfile_sha256'], candidate['lockfile_sha256']);
   });
 
   test('workflow requires validation and measurement to succeed', () async {

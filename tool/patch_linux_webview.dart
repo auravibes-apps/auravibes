@@ -8,7 +8,7 @@ void main(List<String> args) {
   }
   try {
     patchLinuxWebview(File(args.single));
-  } catch (error) {
+  } on Object catch (error) {
     stderr.writeln(error);
     exitCode = 1;
   }
@@ -25,8 +25,10 @@ void patchLinuxWebview(File cmakeFile) {
   }
 
   const oldFlag =
-      r'set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-deprecated-literal-operator")';
-  const guardedFlag = r'''set(_restore_required_flags "${CMAKE_REQUIRED_FLAGS}")
+      r'set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} '
+      '-Wno-deprecated-literal-operator")';
+  const guardedFlag = r'''
+set(_restore_required_flags "${CMAKE_REQUIRED_FLAGS}")
 set(CMAKE_REQUIRED_FLAGS "${CMAKE_REQUIRED_FLAGS} -Werror")
 check_cxx_compiler_flag(
   "-Wno-deprecated-literal-operator"
@@ -53,11 +55,13 @@ endif()''';
   const marker =
       'std::optional<std::string> InAppWebView::getMetaThemeColor() const {';
   final start = source.indexOf(marker);
-  if (start < 0)
+  if (start < 0) {
     throw StateError('Theme color method not found in ${sourceFile.path}');
+  }
   final end = source.indexOf('\n}\n', start);
-  if (end < 0)
+  if (end < 0) {
     throw StateError('Theme color method end not found in ${sourceFile.path}');
+  }
   var method = source.substring(start, end + 2);
   const guard = '#if WEBKIT_CHECK_VERSION(2, 50, 0)';
   const fallback = '#else\n  return std::nullopt;\n#endif';
@@ -82,8 +86,9 @@ endif()''';
   final header = File(
     '${cmakeFile.parent.path}/include/flutter_inappwebview_linux/flutter_inappwebview_linux_plugin.h',
   );
-  if (!header.existsSync())
+  if (!header.existsSync()) {
     throw StateError('Linux plugin header not found in ${header.parent.path}');
+  }
   final compat = File(
     '${cmakeFile.parent.path}/include/flutter_inappwebview_linux_fx/flutter_inappwebview_linux_plugin.h',
   );

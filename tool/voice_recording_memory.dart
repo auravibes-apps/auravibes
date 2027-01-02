@@ -73,18 +73,16 @@ Future<Map<String, Object?>> runCase(
   };
   final started = Stopwatch()..start();
   _write('$prefix.run.json', record);
-  print('Starting $name');
+  stdout.writeln('Starting $name');
   final log = File('$prefix.log').openWrite();
   try {
-    // A separate session lets timeout cleanup include Flutter's worker children.
+    // A separate session lets timeout cleanup include Flutter worker children.
+    const launch =
+        r'POSIX::setsid() >= 0 or die "setsid: $!"; '
+        r'exec @ARGV or die "exec: $!"';
     final process = await Process.start(
       'perl',
-      [
-        '-MPOSIX',
-        '-e',
-        r'POSIX::setsid() >= 0 or die "setsid: $!"; exec @ARGV or die "exec: $!"',
-        ...command,
-      ],
+      ['-MPOSIX', '-e', launch, ...command],
       workingDirectory: p.join(checkout, 'apps/auravibes_app'),
       environment: {'VOICE_MEMORY_OUTPUT': prefix},
     );
@@ -98,11 +96,11 @@ Future<Map<String, Object?>> runCase(
       record['exit_code'] = code;
     } on TimeoutException {
       record['status'] = 'timed-out';
-      Process.killPid(-process.pid, ProcessSignal.sigterm);
+      Process.killPid(-process.pid);
       try {
         await process.exitCode.timeout(const Duration(seconds: 10));
       } on TimeoutException {
-        // Escalation below also handles a parent that exited before its children.
+        // Escalation also handles a parent that exited before its children.
       }
       Process.killPid(-process.pid, ProcessSignal.sigkill);
       await process.exitCode;
@@ -110,7 +108,7 @@ Future<Map<String, Object?>> runCase(
     await stderrDone;
     await stdoutDone;
     await log.close();
-  } catch (error) {
+  } on Object catch (error) {
     record['status'] = 'failed';
     record['error'] = '$error';
     await log.close();
@@ -120,7 +118,7 @@ Future<Map<String, Object?>> runCase(
   if (result.existsSync()) {
     try {
       record['result'] = jsonDecode(result.readAsStringSync());
-    } catch (error) {
+    } on Object catch (error) {
       record['status'] = 'failed';
       record['error'] = 'Invalid result: $error';
     }
@@ -128,13 +126,14 @@ Future<Map<String, Object?>> runCase(
     record['status'] = 'missing-result';
   }
   _write('$prefix.run.json', record);
-  print('Finished $name: ${record['status']}');
-  print('VOICE_MEMORY_RESULT ${jsonEncode(record)}');
+  stdout
+    ..writeln('Finished $name: ${record['status']}')
+    ..writeln('VOICE_MEMORY_RESULT ${jsonEncode(record)}');
   return record;
 }
 
 List<Map<String, Object?>> summarize(List<Map<String, Object?>> records) {
-  final labels = records.map((r) => r['label'] as String).toSet().toList()
+  final labels = records.map((r) => r['label']! as String).toSet().toList()
     ..sort();
   final rows = <Map<String, Object?>>[];
   for (final label in labels) {
@@ -147,7 +146,7 @@ List<Map<String, Object?>> summarize(List<Map<String, Object?>> records) {
                 r['irregular'] == false &&
                 r['status'] == 'passed',
           )
-          .map((r) => r['result'] as Map<String, dynamic>)
+          .map((r) => r['result']! as Map<String, dynamic>)
           .toList();
       if (cases.isEmpty) continue;
       final metrics = <String, Object?>{};
@@ -176,7 +175,9 @@ List<Map<String, Object?>> summarize(List<Map<String, Object?>> records) {
         (c) => math.max(
           0,
           (c['sampled_peak_rss_bytes'] as num) -
-              (c['phases']['idle']['rss_bytes'] as num),
+              (((c['phases'] as Map<String, dynamic>)['idle']
+                      as Map<String, dynamic>)['rss_bytes']
+                  as num),
         ),
       );
       metric(
@@ -184,7 +185,9 @@ List<Map<String, Object?>> summarize(List<Map<String, Object?>> records) {
         (c) => math.max(
           0,
           (c['finalization_peak_rss_bytes'] as num) -
-              (c['phases']['pre-stop']['rss_bytes'] as num),
+              (((c['phases'] as Map<String, dynamic>)['pre-stop']
+                      as Map<String, dynamic>)['rss_bytes']
+                  as num),
         ),
       );
       rows.add({
@@ -204,6 +207,9 @@ Future<void> verifySources(String output) async {
       (jsonDecode(config.readAsStringSync())
               as Map<String, dynamic>)['packages']
           as List<dynamic>;
+  const darwinSource =
+      'darwin/record_darwin/Sources/record_darwin/'
+      'core/engine/AudioStreamProcessor.swift';
   const requests = {
     'record_platform_interface': [
       '2.2.0',
@@ -212,12 +218,12 @@ Future<void> verifySources(String output) async {
     ],
     'record_darwin': [
       '2.0.0',
-      'darwin/record_darwin/Sources/record_darwin/core/engine/AudioStreamProcessor.swift',
+      darwinSource,
       'sampleRate: Double(config.sampleRate)',
     ],
   };
   final sources = <String, Object?>{};
-  for (final package in packages) {
+  for (final package in packages.cast<Map<String, dynamic>>()) {
     final name = package['name'] as String;
     final request = requests[name];
     if (request == null) continue;
@@ -246,8 +252,9 @@ Future<void> verifySources(String output) async {
           .toList(),
     };
   }
-  if (sources.length != requests.length)
+  if (sources.length != requests.length) {
     throw StateError('Missing recorder packages: $sources');
+  }
   _write(p.join(output, 'recorder-sources.json'), sources);
 }
 
@@ -269,8 +276,9 @@ Future<int> run(List<String> args) async {
             '--candidate',
             '--output',
             '--repetitions',
-          ].contains(args[i]))
+          ].contains(args[i])) {
         throw ArgumentError('Invalid arguments: $args');
+      }
       options[args[i]] = args[i + 1];
     }
     for (final key in ['--baseline', '--candidate', '--output']) {
@@ -305,10 +313,12 @@ Future<int> run(List<String> args) async {
       'Process maximum RSS includes startup and warmup.',
       'Materiality requires review of the raw phase evidence.',
     ];
-    if (Platform.environment.containsKey('BASELINE_SHA'))
+    if (Platform.environment.containsKey('BASELINE_SHA')) {
       limitations.add(
-        'Baseline uses only the recorder service from its baseline revision; all other source and dependencies are from the candidate.',
+        'Baseline uses only the recorder service from its baseline revision; '
+        'all other source and dependencies are from the candidate.',
       );
+    }
     _write(p.join(output, 'metadata.json'), {
       'host': await _output('uname', ['-srv']),
       'machine': await _output('uname', ['-m']),
@@ -347,10 +357,10 @@ Future<int> run(List<String> args) async {
     } finally {
       final summary = summarize(records);
       _write(p.join(output, 'summary.json'), summary);
-      print('VOICE_MEMORY_SUMMARY ${jsonEncode(summary)}');
+      stdout.writeln('VOICE_MEMORY_SUMMARY ${jsonEncode(summary)}');
     }
     return records.isEmpty ? 1 : 0;
-  } catch (error) {
+  } on Object catch (error) {
     stderr.writeln('Voice memory: $error');
     return 1;
   }

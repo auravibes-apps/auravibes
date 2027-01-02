@@ -87,14 +87,14 @@ void main() {
     File('${app.path}/devtools_options.yaml')
         .writeAsStringSync('extensions: []');
     Directory('${root.path}/.dart_tool').createSync();
-    final config = File('${root.path}/.dart_tool/package_config.json');
-    config.writeAsStringSync(
-      jsonEncode({
-        'packages': [
-          {'name': 'auravibes_app', 'rootUri': '../apps/auravibes_app'},
-        ],
-      }),
-    );
+    final config = File('${root.path}/.dart_tool/package_config.json')
+      ..writeAsStringSync(
+        jsonEncode({
+          'packages': [
+            {'name': 'auravibes_app', 'rootUri': '../apps/auravibes_app'},
+          ],
+        }),
+      );
     expect(
       worktree.readiness(root.path).every((c) => c['ok'] == true),
       'valid setup must be ready',
@@ -265,7 +265,9 @@ void main() {
         environment: {'PATH': '/usr/bin:/bin'},
       );
       final checks = jsonDecode(doctor.stdout as String) as List;
-      final fvm = checks.cast<Map>().firstWhere((c) => c['name'] == 'FVM CLI');
+      final fvm = checks.cast<Map<String, dynamic>>().firstWhere(
+        (c) => c['name'] == 'FVM CLI',
+      );
       expect(
         doctor.exitCode == 1 && fvm['status'] == 'mismatch',
         'doctor reports missing FVM CLI',
@@ -283,14 +285,15 @@ void main() {
     );
     final decoded = jsonDecode(result.stdout as String) as Map;
     expect(
-      (decoded['checks'] as List)[1]['ok'] == false,
+      ((decoded['checks'] as List)[1] as Map)['ok'] == false,
       'preflight reports stale config',
     );
     Link('${root.path}/.fvm/flutter_sdk').deleteSync();
     config.deleteSync();
     final bin = Directory('${temp.path}/bin')..createSync();
     final gh = File('${bin.path}/gh')
-      ..writeAsStringSync(r'''#!/bin/sh
+      ..writeAsStringSync(r'''
+#!/bin/sh
 if [ "$1 $2" = "issue view" ]; then
   printf '%s\n' '{"number":12,"title":"Example","state":"OPEN"}'
 else
@@ -320,7 +323,9 @@ fi
     );
     final preflight = jsonDecode(conflict.stdout as String) as Map;
     expect(
-      (preflight['checks'] as List).take(2).every((c) => c['ok'] == false),
+      (preflight['checks'] as List)
+          .take(2)
+          .every((c) => (c as Map)['ok'] == false),
       'missing setup must be reported',
     );
     expect(
@@ -373,7 +378,7 @@ fi
       },
     );
     final unknownChecks = (jsonDecode(unknown.stdout as String) as List)
-        .cast<Map>();
+        .cast<Map<String, dynamic>>();
     expect(
       unknown.exitCode == 0 &&
           unknownChecks.any((c) => c['status'] == 'unknown') &&
@@ -381,7 +386,8 @@ fi
       'unknown and warning must be nonfatal: ${unknown.stderr}',
     );
     final fakeGit = File('${bin.path}/git')
-      ..writeAsStringSync(r'''#!/bin/sh
+      ..writeAsStringSync(r'''
+#!/bin/sh
 case "$*" in
   'rev-parse --show-toplevel') printf '%s\n' "$FIXTURE_ROOT" ;;
   'worktree list --porcelain') printf 'worktree %s\nbranch refs/heads/main\n\n' "$FIXTURE_ROOT" ;;

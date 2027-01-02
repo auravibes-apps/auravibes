@@ -26,7 +26,7 @@ Set<String> needs(String body) {
   ).firstMatch(body);
   return match == null
       ? {}
-      : RegExp(r'[A-Za-z0-9_-]+')
+      : RegExp('[A-Za-z0-9_-]+')
             .allMatches(match.group(1)!)
             .map((match) => match.group(0)!)
             .toSet();
@@ -56,7 +56,8 @@ void checkScheduledValidation(String source) {
   expect(
     bodies['gate'],
     contains(
-      r'if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$last_green" = "$GITHUB_SHA" ]; then',
+      r'if [ "$GITHUB_EVENT_NAME" = schedule ] && '
+      r'[ "$last_green" = "$GITHUB_SHA" ]; then',
     ),
   );
 }
@@ -84,7 +85,9 @@ void checkFullValidation(String source) {
   expect(
     jobs(source)['full-validation-success'],
     contains(
-      r"if: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}"
+      r"if: ${{ contains(needs.*.result, 'failure') || "
+      "contains(needs.*.result, 'cancelled') || "
+      "contains(needs.*.result, 'skipped') }}"
       '\n        run: exit 1',
     ),
   );
@@ -124,7 +127,8 @@ void main() {
         'uses: ./other.yml',
       ),
       schedule.replaceFirst(
-        r'if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$last_green" = "$GITHUB_SHA" ]; then',
+        r'if [ "$GITHUB_EVENT_NAME" = schedule ] && '
+            r'[ "$last_green" = "$GITHUB_SHA" ]; then',
         'if true; then',
       ),
     ]) {
@@ -139,7 +143,8 @@ void main() {
       release.replaceFirst('needs: full-validation', 'needs: []'),
       release.replaceFirst(
         "if: contains(github.event.head_commit.message, 'chore(release)')",
-        "if: always() && contains(github.event.head_commit.message, 'chore(release)')",
+        'if: always() && contains(github.event.head_commit.message, '
+            "'chore(release)')",
         release.indexOf('\n  release:'),
       ),
       release.replaceFirst(

@@ -35,7 +35,8 @@ void main() {
       ..['CALL_LOG'] = log.path;
 
     final docker = File('$root/bin/docker')
-      ..writeAsStringSync(r'''#!/usr/bin/env bash
+      ..writeAsStringSync(r'''
+#!/usr/bin/env bash
 echo docker-private-detail >&2
 if [[ "$1" == info ]]; then exit "${DOCKER_EXIT:-0}"; fi
 [[ "$1" == compose && "$2" == --project-name && "$3" == "$AURAVIBES_SERVER_PROJECT" ]] || exit 9
@@ -48,7 +49,8 @@ fi
 exit 9
 ''');
     final fvm = File('$root/bin/fvm')
-      ..writeAsStringSync(r'''#!/usr/bin/env bash
+      ..writeAsStringSync(r'''
+#!/usr/bin/env bash
 printf '%s\0' "$PWD" "$SERVERPOD_DATABASE_PORT" "$AURAVIBES_SERVER_TEST_POSTGRES_PORT" "$SERVERPOD_DATABASE_HOST" "$#" "$@" >> "$CALL_LOG"
 if [[ " $* " == *' check_test_credentials.dart '* || " $* " == *'/check_test_credentials.dart '* ]]; then
   exit "${CREDENTIAL_EXIT:-0}"
@@ -206,9 +208,12 @@ exit "${TEST_EXIT:-0}"
 
   test('worktrees use distinct compose identities and scoped ports', () async {
     Future<List<String>> identity(String path) async {
+      const command =
+          r'source "$1"; echo "$AURAVIBES_SERVER_PROJECT '
+          r'$AURAVIBES_SERVER_TEST_POSTGRES_PORT"';
       final result = await Process.run('bash', [
         '-c',
-        r'source "$1"; echo "$AURAVIBES_SERVER_PROJECT $AURAVIBES_SERVER_TEST_POSTGRES_PORT"',
+        command,
         'identity',
         '$sourceRoot/scripts/serverpod_worktree_env.sh',
       ], workingDirectory: path);

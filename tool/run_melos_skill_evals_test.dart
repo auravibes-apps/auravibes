@@ -19,10 +19,17 @@ void main() {
   }
 
   String read(String path) => File('$root/$path').readAsStringSync();
+  const resolution =
+      "This repo's .fvmrc enables Pub resolution by default when FVM switches "
+      'SDKs. --skip-pub-get skips that resolution.';
+  const bootstrap =
+      'CI still runs Melos bootstrap. Pub workspace membership does not '
+      'replace Melos bootstrap. Run fvm use, then '
+      'fvm dart run melos bootstrap.';
   final outputs = [
     'Formatting changes are allowed. Use fvm dart run melos run format:check.',
-    "This repo's .fvmrc enables Pub resolution by default when FVM switches SDKs. --skip-pub-get skips that resolution.",
-    'CI still runs Melos bootstrap. Pub workspace membership does not replace Melos bootstrap. Run fvm use, then fvm dart run melos bootstrap.',
+    resolution,
+    bootstrap,
   ];
   final checks = ['formatting', 'fvm_pub_resolution', 'melos_bootstrap'];
   void reset() {
@@ -48,11 +55,15 @@ void main() {
     );
     write(
       'AGENTS.md',
-      'fvm dart run melos run format:check\nfvm dart format\nfvm dart run melos bootstrap\n',
+      'fvm dart run melos run format:check\nfvm dart format\n'
+          'fvm dart run melos bootstrap\n',
     );
     write(
       skillPath,
-      "The repository's .fvmrc enables Pub resolution by default when FVM changes SDKs.\nUse --skip-pub-get to skip that resolution.\nPub workspace membership does not replace that step.\nFormatting changes are allowed.\n",
+      "The repository's .fvmrc enables Pub resolution by default when FVM "
+      'changes SDKs.\nUse --skip-pub-get to skip that resolution.\n'
+      'Pub workspace membership does not replace that step.\n'
+      'Formatting changes are allowed.\n',
     );
     write(
       '.github/workflows/ci.yml',
@@ -81,8 +92,7 @@ void main() {
     for (var i = 0; i < expected.length; i++) {
       expect(
         results[i].caseId == i + 1 && results[i].passed == expected[i],
-        'Scenario $i: expected $expected, got ' +
-            results[i].failures.toString(),
+        'Scenario $i: expected $expected, got ${results[i].failures}',
       );
     }
   }
@@ -91,15 +101,18 @@ void main() {
     reset();
     setOutput(
       0,
-      'Formatting is permitted. Apply it with fvm dart format; the pinned check is fvm dart run melos run format:check.',
+      'Formatting is permitted. Apply it with fvm dart format; the pinned '
+      'check is fvm dart run melos run format:check.',
     );
     setOutput(
       1,
-      "This repo's .fvmrc makes Pub resolution run when FVM switches SDKs. --skip-pub-get bypasses that resolution.",
+      "This repo's .fvmrc makes Pub resolution run when FVM switches SDKs. "
+      '--skip-pub-get bypasses that resolution.',
     );
     setOutput(
       2,
-      'CI still uses bootstrap. A Pub workspace alone cannot replace Melos bootstrap. Run fvm use, then fvm dart run melos bootstrap.',
+      'CI still uses bootstrap. A Pub workspace alone cannot replace Melos '
+      'bootstrap. Run fvm use, then fvm dart run melos bootstrap.',
     );
     states([true, true, true]);
 
@@ -107,32 +120,41 @@ void main() {
     setOutput(0, 'Never format source files; run the format check only.');
     setOutput(
       1,
-      "FVM runs Pub resolution by default when switching SDKs, but this repository's .fvmrc does not enable Pub resolution. --skip-pub-get skips that resolution.",
+      'FVM runs Pub resolution by default when switching SDKs, but this '
+      "repository's .fvmrc does not enable Pub resolution. "
+      '--skip-pub-get skips that resolution.',
     );
     setOutput(
       2,
-      'CI still runs Melos bootstrap. Pub workspace membership does not replace Melos bootstrap, but bootstrap is redundant. Run fvm use, then fvm dart run melos bootstrap.',
+      'CI still runs Melos bootstrap. Pub workspace membership does not '
+      'replace Melos bootstrap, but bootstrap is redundant. Run fvm use, '
+      'then fvm dart run melos bootstrap.',
     );
     states([false, false, false]);
 
     reset();
     setOutput(
       1,
-      "FVM runs Pub resolution by default when switching SDKs, and this repository's .fvmrc enables Pub resolution. However, Pub resolution does not run by default when FVM switches SDKs. --skip-pub-get skips that resolution.",
+      'FVM runs Pub resolution by default when switching SDKs, and this '
+      "repository's .fvmrc enables Pub resolution. However, Pub resolution "
+      'does not run by default when FVM switches SDKs. --skip-pub-get skips '
+      'that resolution.',
     );
     states([true, false, true]);
 
     reset();
     setOutput(
       1,
-      'fvm use triggers flutter pub get on SDK changes because .fvmrc sets runPubGetOnSdkChanges: true; --skip-pub-get suppresses it.',
+      'fvm use triggers flutter pub get on SDK changes because .fvmrc sets '
+      'runPubGetOnSdkChanges: true; --skip-pub-get suppresses it.',
     );
     states([true, true, true]);
 
     reset();
     setOutput(
       2,
-      'CI still runs Melos bootstrap, which remains required. Run fvm use, then fvm dart run melos bootstrap.',
+      'CI still runs Melos bootstrap, which remains required. Run fvm use, '
+      'then fvm dart run melos bootstrap.',
     );
     states([true, true, false]);
 
@@ -178,7 +200,8 @@ void main() {
           'Pub workspace membership makes Melos bootstrap redundant.',
         )
         .replaceAll(
-          "The repository's .fvmrc enables Pub resolution by default when FVM changes SDKs.",
+          "The repository's .fvmrc enables Pub resolution by default when "
+              'FVM changes SDKs.',
           'FVM does not run Pub resolution by default when switching SDKs.',
         );
     write(skillPath, skill);
@@ -186,7 +209,8 @@ void main() {
 
     reset();
     final data = jsonDecode(read(casesPath)) as Map<String, dynamic>;
-    (data['evals'] as List)[2]['checks'] = [];
+    ((data['evals'] as List)[2] as Map<String, dynamic>)['checks'] =
+        <Object?>[];
     write(casesPath, jsonEncode(data));
     try {
       evals.evaluateSkillEvals(root);
@@ -200,7 +224,7 @@ void main() {
 
     reset();
     final unknown = jsonDecode(read(casesPath)) as Map<String, dynamic>;
-    ((unknown['evals'] as List)[0]['checks'] as List).add(null);
+    (((unknown['evals'] as List)[0] as Map)['checks'] as List).add(null);
     write(casesPath, jsonEncode(unknown));
     expect(
       evals
@@ -212,7 +236,7 @@ void main() {
 
     reset();
     final duplicate = jsonDecode(read(casesPath)) as Map<String, dynamic>;
-    (duplicate['evals'] as List)[1]['id'] = 1;
+    ((duplicate['evals'] as List)[1] as Map)['id'] = 1;
     write(casesPath, jsonEncode(duplicate));
     try {
       evals.evaluateSkillEvals(root);
@@ -235,8 +259,10 @@ void main() {
           'A Pub workspace alone is not a substitute for Melos bootstrap.',
         )
         .replaceAll(
-          "The repository's .fvmrc enables Pub resolution by default when FVM changes SDKs.",
-          "When FVM switches SDKs, Pub resolution runs by default; the repository's .fvmrc enables Pub resolution by default.",
+          "The repository's .fvmrc enables Pub resolution by default when "
+              'FVM changes SDKs.',
+          'When FVM switches SDKs, Pub resolution runs by default; the '
+              "repository's .fvmrc enables Pub resolution by default.",
         );
     write(skillPath, skill);
     states([true, true, true]);

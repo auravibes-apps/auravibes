@@ -14,12 +14,14 @@ const _environmentKeys = [
 const _encoder = JsonEncoder.withIndent('  ');
 
 void main(List<String> args) {
-  final output = Directory(Platform.environment['BASELINE_OUTPUT']!);
-  output.createSync(recursive: true);
+  final output = Directory(Platform.environment['BASELINE_OUTPUT']!)
+    ..createSync(recursive: true);
   if (args.length == 1 && args.single == 'environment') {
-    File('${output.path}/environment.json').writeAsStringSync(
-      '${_encoder.convert({for (final key in _environmentKeys) key: Platform.environment[key]})}\n',
-    );
+    final environment = {
+      for (final key in _environmentKeys) key: Platform.environment[key],
+    };
+    File('${output.path}/environment.json')
+        .writeAsStringSync('${_encoder.convert(environment)}\n');
     return;
   }
   if (args.length != 1 || args.single != 'validate') {
@@ -33,12 +35,14 @@ void main(List<String> args) {
     output,
     Platform.environment['AURAVIBES_MCP_BENCHMARK_REVISION']!,
   );
-  File('${output.path}/validation.json').writeAsStringSync(
-    '${_encoder.convert({'valid': errors.isEmpty, 'errors': errors, 'artifactUploadStatus': 'verify_from_workflow_run'})}\n',
-  );
-  for (final error in errors) {
-    stderr.writeln(error);
-  }
+  final report = {
+    'valid': errors.isEmpty,
+    'errors': errors,
+    'artifactUploadStatus': 'verify_from_workflow_run',
+  };
+  File('${output.path}/validation.json')
+      .writeAsStringSync('${_encoder.convert(report)}\n');
+  errors.forEach(stderr.writeln);
   if (errors.isNotEmpty) exitCode = 1;
 }
 

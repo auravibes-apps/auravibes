@@ -112,7 +112,7 @@ void main() {
     );
   });
 
-  test('CLI detects generated sources in either revision and ignores invalid revisions', () {
+  test('CLI detects generated sources and ignores invalid revisions', () {
     final dir = Directory.systemTemp.createTempSync('classify_ci_');
     addTearDown(() => dir.deleteSync(recursive: true));
     void git(List<String> args) {
@@ -138,7 +138,7 @@ void main() {
     // The classifier reads paths on stdin, so use a shell-free process below.
     final command = Process.runSync('sh', [
       '-c',
-      'printf "model.dart\\n" | "\$1" "\$2" --base "\$3" --head "\$4"',
+      r'printf "model.dart\n" | "$1" "$2" --base "$3" --head "$4"',
       'sh',
       Platform.resolvedExecutable,
       script,
@@ -152,7 +152,7 @@ void main() {
     );
     final invalid = Process.runSync('sh', [
       '-c',
-      'printf "model.dart\\n" | "\$1" "\$2" --base missing --head missing',
+      r'printf "model.dart\n" | "$1" "$2" --base missing --head missing',
       'sh',
       Platform.resolvedExecutable,
       script,

@@ -42,8 +42,8 @@ List<int> _git(String root, List<String> arguments) {
 String _gitText(String root, List<String> arguments) =>
     utf8.decode(_git(root, arguments)).trim();
 
-String resolvePath(String path) {
-  path = p.normalize(p.absolute(path));
+String resolvePath(String input) {
+  final path = p.normalize(p.absolute(input));
   if (FileSystemEntity.typeSync(path, followLinks: false) !=
       FileSystemEntityType.notFound) {
     return File(path).resolveSymbolicLinksSync();
@@ -173,13 +173,14 @@ Database openStore(String path) {
   _chmod('700', file.parent.path);
   if (!file.existsSync()) file.createSync();
   _chmod('600', file.path);
-  final db = sqlite3.open(path);
-  db.execute('PRAGMA busy_timeout=30000');
-  db.execute('PRAGMA journal_mode=DELETE');
-  db.execute('''
+  final db = sqlite3.open(path)
+    ..execute('PRAGMA busy_timeout=30000')
+    ..execute('PRAGMA journal_mode=DELETE')
+    ..execute('''
 CREATE TABLE IF NOT EXISTS validation_evidence (
     id TEXT PRIMARY KEY, started_at TEXT NOT NULL, ended_at TEXT,
-    duration_ms INTEGER, command_json TEXT NOT NULL, working_directory TEXT NOT NULL,
+    duration_ms INTEGER, command_json TEXT NOT NULL,
+    working_directory TEXT NOT NULL,
     package TEXT NOT NULL, head TEXT NOT NULL, fingerprint TEXT NOT NULL,
     toolchain_version TEXT NOT NULL, status TEXT NOT NULL CHECK (status IN
     ('success', 'failure', 'skipped', 'cancelled', 'incomplete')),
@@ -189,33 +190,39 @@ CREATE TABLE IF NOT EXISTS validation_evidence (
       .select('PRAGMA table_info(validation_evidence)')
       .any((row) => row['name'] == 'reuse_allowed')) {
     db.execute(
-      'ALTER TABLE validation_evidence ADD COLUMN reuse_allowed INTEGER NOT NULL DEFAULT 1',
+      'ALTER TABLE validation_evidence ADD COLUMN '
+      'reuse_allowed INTEGER NOT NULL DEFAULT 1',
     );
   }
   return db;
 }
 
 final _sensitive = RegExp(
-  r'(?:password|passwd|passphrase|secret|token|api[-_]?key|access[-_]?(?:key|token)|credential|authorization|auth|cookie|private[-_]?key|(?:^|[-_])key(?:$|[-_]))',
+  '(?:password|passwd|passphrase|secret|token|api[-_]?key|'
+  'access[-_]?(?:key|token)|credential|authorization|auth|cookie|'
+  r'private[-_]?key|(?:^|[-_])key(?:$|[-_]))',
   caseSensitive: false,
 );
 final _assignment = RegExp(r'^([A-Za-z_][A-Za-z0-9_-]*)=(.*)$', dotAll: true);
 
-String safeSummary(String value) {
-  value = value.replaceAllMapped(
+String safeSummary(String input) {
+  var value = input.replaceAllMapped(
     RegExp(r'([A-Za-z][A-Za-z0-9+.-]*://)[^/\s?#@]*@'),
     (match) => '${match[1]}<redacted>@',
   );
   value = value.replaceAllMapped(
     RegExp(
-      r'([?&](?:password|passwd|passphrase|secret|client[-_]?secret|token|api[-_]?key|access[-_]?(?:key|token)|credential|authorization|auth|cookie|key)=)[^&#\s]*',
+      '([?&](?:password|passwd|passphrase|secret|client[-_]?secret|token|'
+      'api[-_]?key|access[-_]?(?:key|token)|credential|authorization|auth|'
+      r'cookie|key)=)[^&#\s]*',
       caseSensitive: false,
     ),
     (match) => '${match[1]}<redacted>',
   );
   value = value.replaceAllMapped(
     RegExp(
-      r'((?:[a-z0-9-]*(?:authorization|token|secret|api[-_]?key|cookie)[a-z0-9-]*)\s*:\s*)(?:(?:bearer|basic)\s+)?[^,\s;]+',
+      '((?:[a-z0-9-]*(?:authorization|token|secret|api[-_]?key|cookie)'
+      r'[a-z0-9-]*)\s*:\s*)(?:(?:bearer|basic)\s+)?[^,\s;]+',
       caseSensitive: false,
     ),
     (match) => '${match[1]}<redacted>',
@@ -321,8 +328,8 @@ String _id() {
   ).join();
 }
 
-String _relative(String root, String path) {
-  path = resolvePath(path);
+String _relative(String root, String input) {
+  final path = resolvePath(input);
   if (!p.equals(root, path) && !p.isWithin(root, path)) {
     throw ArgumentError(
       'working directory and package must be inside the Git repo',
@@ -392,7 +399,9 @@ void _emit(Map<String, Object?> row, {bool json = false, bool reused = false}) {
       : '; ${row['duration_ms']} ms';
   final detail = row['detail'] == null ? '' : ' — ${row['detail']}';
   stdout.writeln(
-    '${reused ? 'REUSED ' : ''}${(row['status']! as String).toUpperCase()}$stale$code$duration; ${row['toolchain_version']}: $command$detail [evidence ${row['id']}]',
+    '${reused ? 'REUSED ' : ''}${(row['status']! as String).toUpperCase()}'
+    '$stale$code$duration; ${row['toolchain_version']}: '
+    '$command$detail [evidence ${row['id']}]',
   );
 }
 
@@ -443,7 +452,8 @@ Future<String> _toolchain(List<String> command, String cwd) async {
     if (value != null) return value;
   }
   throw ArgumentError(
-    'could not safely detect this toolchain; pass --toolchain-version explicitly',
+    'could not safely detect this toolchain; '
+    'pass --toolchain-version explicitly',
   );
 }
 
@@ -504,7 +514,8 @@ Future<int> runEvidence(List<String> args) async {
       if (limit < 1) throw ArgumentError('--limit must be at least 1');
       final rows = action == 'list'
           ? db.select(
-              'SELECT * FROM validation_evidence ORDER BY started_at DESC LIMIT ?',
+              'SELECT * FROM validation_evidence '
+              'ORDER BY started_at DESC LIMIT ?',
               [limit],
             )
           : db.select('SELECT * FROM validation_evidence WHERE id = ?', [
@@ -530,9 +541,7 @@ Future<int> runEvidence(List<String> args) async {
       } else if (records.isEmpty) {
         stdout.writeln('No validation evidence recorded for this repository.');
       } else {
-        for (final record in records) {
-          _emit(record);
-        }
+        records.forEach(_emit);
       }
       return 0;
     }
@@ -567,7 +576,8 @@ Future<int> runEvidence(List<String> args) async {
       }
       if (action == 'require') {
         stderr.writeln(
-          'validation evidence: no matching completed success for the current source snapshot',
+          'validation evidence: no matching completed success '
+          'for the current source snapshot',
         );
         return 1;
       }
@@ -688,7 +698,8 @@ INSERT INTO validation_evidence
       }
     }
     db.execute(
-      'UPDATE validation_evidence SET ended_at = ?, duration_ms = ?, status = ?, exit_code = ?, detail = ? WHERE id = ?',
+      'UPDATE validation_evidence SET ended_at = ?, duration_ms = ?, '
+      'status = ?, exit_code = ?, detail = ? WHERE id = ?',
       [_now(), watch.elapsedMilliseconds, status, code, detail, id],
     );
     _emit(

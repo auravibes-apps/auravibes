@@ -136,16 +136,16 @@ bool _validProvenance(Object? value) {
 typedef FlutterRunner = int Function(List<String>, String);
 
 Map<String, Object> capture(
-  String root,
+  String rootPath,
   String test,
   String name,
-  String output,
+  String outputPath,
   String base,
   String kind,
   String fixtureOverlay, {
   FlutterRunner? runFlutter,
 }) {
-  root = Directory(root).resolveSymbolicLinksSync();
+  final root = Directory(rootPath).resolveSymbolicLinksSync();
   final app = p.join(root, 'apps', 'auravibes_app');
   final testFile = File(p.join(app, test));
   if (!testFile.existsSync()) {
@@ -160,7 +160,7 @@ Map<String, Object> capture(
     );
   }
   if (name.trim().isEmpty) throw ArgumentError('a test name is required');
-  output = resolvePath(output);
+  final output = resolvePath(outputPath);
   if (p.equals(root, output) || p.isWithin(root, output)) {
     throw ArgumentError('capture output must be outside the repository');
   }
@@ -188,6 +188,9 @@ Map<String, Object> capture(
     throw ArgumentError('describe the changed fixture overlay');
   }
   outputDir.createSync(recursive: true);
+  final fingerprint =
+      '--dart-define=UX_SOURCE_FINGERPRINT='
+      '${provenance['workingTreeFingerprint']}';
   final command = [
     'fvm',
     'flutter',
@@ -197,7 +200,7 @@ Map<String, Object> capture(
     '--concurrency=1',
     '--plain-name=$name',
     '--dart-define=UX_CAPTURE_DIR=$output',
-    '--dart-define=UX_SOURCE_FINGERPRINT=${provenance['workingTreeFingerprint']}',
+    fingerprint,
     '--dart-define=UX_CAPTURE_PROVENANCE=${jsonEncode(provenance)}',
   ];
   int code;
@@ -254,7 +257,8 @@ void main(List<String> args) {
     } else {
       if (options.length != 6) {
         throw ArgumentError(
-          'capture requires --test, --name, --output, --base, --kind and --fixture-overlay',
+          'capture requires --test, --name, --output, --base, --kind '
+          'and --fixture-overlay',
         );
       }
       final root = p.dirname(p.dirname(Platform.script.toFilePath()));
@@ -270,7 +274,10 @@ void main(List<String> args) {
       (count, provenance) = verifyCapture(options['--output']!);
     }
     stdout.writeln(
-      "Verified $count ${provenance['kind']} image(s): base ${provenance['baseRevision']}, head ${provenance['headRevision']}, dirty=${provenance['dirty']}, fixture overlay: ${provenance['fixtureOverlay']}",
+      "Verified $count ${provenance['kind']} image(s): "
+      "base ${provenance['baseRevision']}, head ${provenance['headRevision']}, "
+      "dirty=${provenance['dirty']}, fixture overlay: "
+      "${provenance['fixtureOverlay']}",
     );
   } on Object catch (error) {
     stderr.writeln('ux-capture: $error');

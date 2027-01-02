@@ -16,14 +16,16 @@ bool syncObjectGatewaySchema(Directory migrations) {
       .toList();
   final originalIndex = versions.indexOf(_originalVersion);
   if (originalIndex < 0) {
-    throw FormatException('Missing $_originalVersion in migration registry');
+    throw const FormatException(
+      'Missing $_originalVersion in migration registry',
+    );
   }
   for (final version in versions.skip(originalIndex + 1)) {
     final migration = File('$root/$version/migration.sql');
     if (_read(migration).toLowerCase().contains('object_gateway')) {
       throw FormatException(
-        '${migration.path} references object_gateway; update the fresh-database '
-        'schema synchronizer for the new gateway migration',
+        '${migration.path} references object_gateway; update the '
+        'fresh-database schema synchronizer for the new gateway migration',
       );
     }
   }
@@ -35,7 +37,7 @@ bool syncObjectGatewaySchema(Directory migrations) {
   final start = original.indexOf(_schemaStart);
   final end = original.indexOf(_schemaEnd);
   if (start < 0 || end < start) {
-    throw FormatException(
+    throw const FormatException(
       'Missing gateway schema markers in original migration',
     );
   }

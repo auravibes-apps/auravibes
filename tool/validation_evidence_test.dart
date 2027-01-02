@@ -70,7 +70,8 @@ void main() {
           .copySync(store);
       final listed = cli(['list', '--json']);
       expect(listed.exitCode, 0, reason: '${listed.stderr}');
-      final rows = jsonDecode(listed.stdout as String) as List;
+      final rows = (jsonDecode(listed.stdout as String) as List)
+          .cast<Map<String, dynamic>>();
       expect(rows, hasLength(1));
       final id = rows.single['id'];
       expect(id, '27160323b9074edd9b211f65b409ad84');
@@ -173,23 +174,25 @@ void main() {
     );
     final source = repositoryContext(root);
     final key = p.basename(defaultStorePath(root));
-    final db = openStore(
-      p.join(temp.path, 'state', 'auravibes', 'validation-evidence', key),
-    );
-    db.execute(
-      '''INSERT INTO validation_evidence
+    openStore(
+        p.join(temp.path, 'state', 'auravibes', 'validation-evidence', key),
+      )
+      ..execute(
+        '''
+INSERT INTO validation_evidence
       (id,started_at,command_json,working_directory,package,head,fingerprint,toolchain_version,status,exit_code,reuse_allowed)
       VALUES ('failure','9999-01-01T00:00:00+00:00','["true"]','.','.',?,?, 'fixture','failure',1,1)''',
-      [source.head, source.fingerprint],
-    );
-    db.close();
+        [source.head, source.fingerprint],
+      )
+      ..close();
     expect(
       cli(['require', '--toolchain-version', 'fixture', '--', ...command])
           .exitCode,
       isNot(0),
     );
     final result = cli(['list', '--json']);
-    final rows = jsonDecode(result.stdout as String) as List;
+    final rows = (jsonDecode(result.stdout as String) as List)
+        .cast<Map<String, dynamic>>();
     expect(rows.first['status'], 'failure');
     expect(rows.first['stale'], false);
   });
@@ -263,7 +266,7 @@ void main() {
         '--',
         'sh',
         '-c',
-        'printf "ready\\n"; exec tail -f /dev/null',
+        r'printf "ready\n"; exec tail -f /dev/null',
       ],
       workingDirectory: root,
       environment: environment,

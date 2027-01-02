@@ -106,7 +106,7 @@ void main() {
     write('issue-1446-screenshots/baseline-sha.txt', 'base\n');
     expect(run('labels').exitCode == 0, 'labels manifest failed');
     final label = read('issue-1446-screenshots/capture-manifest.json');
-    final captures = label['captures'] as List;
+    final captures = (label['captures'] as List).cast<Map<String, dynamic>>();
     expect(
       captures.length == 2 && captures.first['png'] == 'before/capture.png',
       'wrong capture selection',
@@ -117,7 +117,7 @@ void main() {
       'wrong SHA-256',
     );
     expect(
-      captures.first['render']['sourceFingerprint'] == 'base',
+      (captures.first['render'] as Map)['sourceFingerprint'] == 'base',
       'wrong metadata',
     );
     write(

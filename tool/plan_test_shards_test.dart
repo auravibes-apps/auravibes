@@ -3,7 +3,8 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
-const fakeTool = r'''#!/usr/bin/env bash
+const fakeTool = r'''
+#!/usr/bin/env bash
 set -eu
 jq -cn '$ARGS.positional' --args -- "$(basename "$0")" "$@" >> "$PLAN_FIXTURE/calls.jsonl"
 if [ "$(basename "$0")" = dart ]; then
@@ -66,7 +67,8 @@ void main() {
       File('${bin.path}/$name').writeAsStringSync(fakeTool);
     }
     if (clockBackward) {
-      File('${bin.path}/ruby').writeAsStringSync(r'''#!/bin/sh
+      File('${bin.path}/ruby').writeAsStringSync(r'''
+#!/bin/sh
 if [ -e "$PLAN_FIXTURE/clock-called" ]; then echo 1000; else touch "$PLAN_FIXTURE/clock-called"; echo 2000; fi
 ''');
     }
@@ -89,7 +91,8 @@ if [ -e "$PLAN_FIXTURE/clock-called" ]; then echo 1000; else touch "$PLAN_FIXTUR
           'expired': run['expired'] ?? false,
           'created_at':
               run['created_at'] ??
-              '2026-01-01T00:00:${(runs.length - index).toString().padLeft(2, '0')}Z',
+              '2026-01-01T00:00:'
+                  '${(runs.length - index).toString().padLeft(2, '0')}Z',
           'workflow_run': {'id': id, 'head_branch': run['branch'] ?? 'main'},
         });
       }
@@ -149,9 +152,11 @@ if [ -e "$PLAN_FIXTURE/clock-called" ]; then echo 1000; else touch "$PLAN_FIXTUR
 
   String read(Directory plan, String name) =>
       File('${plan.path}/$name').readAsStringSync();
-  List<dynamic> rows(Directory plan) =>
-      (jsonDecode(read(plan, 'matrix.json')) as Map<String, dynamic>)['include']
-          as List<dynamic>;
+  List<Map<String, dynamic>> rows(Directory plan) =>
+      ((jsonDecode(read(plan, 'matrix.json'))
+                  as Map<String, dynamic>)['include']
+              as List)
+          .cast<Map<String, dynamic>>();
 
   test('clamps a backwards clock to zero', () async {
     final run = await runPlan([
@@ -316,7 +321,8 @@ if [ -e "$PLAN_FIXTURE/clock-called" ]; then echo 1000; else touch "$PLAN_FIXTUR
     expect(
       read(run.plan, 'timing-lookup.txt'),
       contains(
-        'duration_ms=0 main_runs_examined=0 artifact_list_requests=0 artifact_download_requests=0',
+        'duration_ms=0 main_runs_examined=0 artifact_list_requests=0 '
+        'artifact_download_requests=0',
       ),
     );
   });

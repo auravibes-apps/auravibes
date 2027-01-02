@@ -5,7 +5,7 @@ const selectorPaths = {
   'tool/changed_test_selector.dart',
   'tool/changed_test_selector_test.dart',
 };
-const routingPaths = {
+const Set<String> routingPaths = {
   ...selectorPaths,
   '.github/workflows/ci.yml',
   'tool/classify_ci_changes.dart',
@@ -155,12 +155,14 @@ bool codeChecks(String path) {
       path == 'renovate.json' ||
       docsMedia(path) ||
       routedInput(path) ||
-      dockerPath(path))
+      dockerPath(path)) {
     return false;
+  }
   if (startsWithAny(path, ['.github/', '.fvm/', 'assets/']) ||
       {'.fvmrc', '.vscode/settings.json'}.contains(path) ||
-      path.contains('/assets/'))
+      path.contains('/assets/')) {
     return true;
+  }
   return !(isDocs(path) ||
       path.startsWith('.pi/') ||
       path == 'sonar-project.properties');
@@ -171,8 +173,9 @@ bool serverIntegration(String path) {
       objectGateway(path) ||
       isDocs(path) ||
       skillMetadata(path) ||
-      docsMedia(path))
+      docsMedia(path)) {
     return false;
+  }
   return dockerPath(path) ||
       startsWithAny(path, [
         'apps/auravibes_server/',
@@ -190,15 +193,17 @@ bool uiGoldens(String path) {
         'packages/auravibes_ui/assets/',
       ]) ||
       goldenTests.contains(path) ||
-      goldenMedia(path))
+      goldenMedia(path)) {
     return true;
+  }
   final parts = path.split('/');
   if (startsWithAny(path, [
     'apps/auravibes_app/test/',
     'packages/auravibes_ui/test/',
-  ]))
+  ])) {
     return parts.last.toLowerCase().contains('golden') ||
         parts.contains('goldens');
+  }
   if (!path.startsWith('apps/auravibes_app/lib/')) return false;
   return {
         'apps/auravibes_app/lib/main.dart',
@@ -280,7 +285,7 @@ void main(List<String> args) {
   final paths = <String>[];
   String? line;
   while ((line = stdin.readLineSync()) != null) {
-    if (line!.isNotEmpty) paths.add(line!);
+    if (line!.isNotEmpty) paths.add(line);
   }
   final sources = <String>{};
   if (base != null && head != null) {

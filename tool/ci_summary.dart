@@ -32,8 +32,9 @@ String artifactLink(String url, String label) => url.isEmpty
     : '<a href="${htmlEscape(url)}">$label</a>';
 
 dynamic requiredValue(Map<String, dynamic> map, String key) {
-  if (!map.containsKey(key))
+  if (!map.containsKey(key)) {
     throw FormatException('Missing required field: $key');
+  }
   return map[key];
 }
 
@@ -61,8 +62,10 @@ String? timingLookupSummary(String log) {
   if (!required.every(values.containsKey)) return null;
   final lists = values['artifact_list_requests']!;
   final downloads = values['artifact_download_requests']!;
-  return 'Historical timing lookup: ${(values['duration_ms']! / 1000).toStringAsFixed(1)} s; '
-      '${values['main_runs_examined']} main runs examined; ${lists + downloads} artifact requests '
+  return 'Historical timing lookup: '
+      '${(values['duration_ms']! / 1000).toStringAsFixed(1)} s; '
+      '${values['main_runs_examined']} main runs examined; '
+      '${lists + downloads} artifact requests '
       '($lists ${lists == 1 ? 'listing request' : 'listing requests'}, '
       '$downloads ${downloads == 1 ? 'download' : 'downloads'}).';
 }
@@ -115,7 +118,7 @@ String planSummary(
 
 String shellQuote(String value) {
   if (value.isEmpty) return "''";
-  if (!RegExp(r'[^a-zA-Z0-9_@%+=:,./-]').hasMatch(value)) return value;
+  if (!RegExp('[^a-zA-Z0-9_@%+=:,./-]').hasMatch(value)) return value;
   return "'${value.replaceAll("'", "'\"'\"'")}'";
 }
 
@@ -123,7 +126,11 @@ String replayCommand(Map<String, dynamic> command) {
   final arguments = (command['arguments'] as List<dynamic>)
       .cast<String>()
       .where((arg) => !arg.startsWith('--file-reporter='));
-  return '(cd ${shellQuote(command['package'] as String)} && fvm ${[command['tool'] as String, ...arguments].map(shellQuote).join(' ')})';
+  final args = [
+    command['tool'] as String,
+    ...arguments,
+  ].map(shellQuote).join(' ');
+  return '(cd ${shellQuote(command['package'] as String)} && fvm $args)';
 }
 
 String shardSummary(
@@ -138,25 +145,29 @@ String shardSummary(
   for (final key in ['package', 'shardMode', 'shardIndex', 'totalShards']) {
     requiredValue(row, key);
   }
+  final shardLine =
+      'Shard mode: ${text(row['shardMode'])}. '
+      'Shard: ${text(row['shardIndex'])}/${text(row['totalShards'])}.';
   final lines = [
     '## Test shard',
     'Mode: ${text(manifest['mode'])}',
     'Reason: ${text(manifest['reason'] ?? '')}',
     'Timing source: ${text(timingSource)}',
     'Package: <code>${text(row['package'])}</code>',
-    'Shard mode: ${text(row['shardMode'])}. Shard: ${text(row['shardIndex'])}/${text(row['totalShards'])}.',
+    shardLine,
   ];
   final paths = row['shardMode'] == 'timed'
-      ? row['paths'] ?? []
+      ? row['paths'] ?? <Object?>[]
       : (manifest['packages'] as Map<String, dynamic>? ?? {})[row['package']] ??
-            [];
+            <Object?>[];
   if (manifest['mode'] == 'full' && row['shardMode'] != 'timed') {
     lines.add('The full applicable package test suite uses native sharding.');
   } else {
     lines.addAll([
-      row['shardMode'] == 'timed'
-          ? 'Timed shard paths:'
-          : 'Selected paths (native sharding divides this selection):',
+      if (row['shardMode'] == 'timed')
+        'Timed shard paths:'
+      else
+        'Selected paths (native sharding divides this selection):',
       pathList(paths as List<dynamic>),
     ]);
   }
@@ -172,10 +183,11 @@ String shardSummary(
       lines.add(
         '<pre>${htmlEscape(String.fromCharCodes(characters.take(12000)))}</pre>',
       );
-      if (characters.length > 12000)
+      if (characters.length > 12000) {
         lines.add(
           'Command truncated. Copy full command from shard report artifact.',
         );
+      }
     }
   }
   lines.addAll(['', artifactLink(artifactUrl, 'Full shard report artifact')]);
@@ -207,15 +219,17 @@ void main(List<String> args) {
       !['plan', 'shard', 'replay'].contains(args.first) ||
       args.length.isEven) {
     stderr.writeln(
-      'Usage: ci_summary.dart <plan|shard|replay> [--plan-dir DIR] [--report-dir DIR]',
+      'Usage: ci_summary.dart <plan|shard|replay> '
+      '[--plan-dir DIR] [--report-dir DIR]',
     );
     exitCode = 2;
     return;
   }
   final options = <String, String>{};
   for (var i = 1; i < args.length; i += 2) {
-    if (!['--plan-dir', '--report-dir'].contains(args[i]))
+    if (!['--plan-dir', '--report-dir'].contains(args[i])) {
       throw ArgumentError('Unknown option: ${args[i]}');
+    }
     options[args[i]] = args[i + 1];
   }
   final kind = args.first;
@@ -242,8 +256,19 @@ void main(List<String> args) {
       File('$planDir/timing-lookup.txt').readAsStringSync(),
     );
   } else {
-    summary =
-        '${shardSummary(manifest, jsonDecode(env['MATRIX_ROW']!) as Map<String, dynamic>, timingSource, readCommands(options['--report-dir']!), env['TEST_OUTCOME'] == 'failure', env['ARTIFACT_URL'] ?? '')}${artifactLink(env['PLAN_ARTIFACT_URL'] ?? '', 'Full test-plan artifact')}\n';
+    final shard = shardSummary(
+      manifest,
+      jsonDecode(env['MATRIX_ROW']!) as Map<String, dynamic>,
+      timingSource,
+      readCommands(options['--report-dir']!),
+      env['TEST_OUTCOME'] == 'failure',
+      env['ARTIFACT_URL'] ?? '',
+    );
+    final artifact = artifactLink(
+      env['PLAN_ARTIFACT_URL'] ?? '',
+      'Full test-plan artifact',
+    );
+    summary = '$shard$artifact\n';
   }
   File(env['GITHUB_STEP_SUMMARY']!)
       .writeAsStringSync(summary, mode: FileMode.append);

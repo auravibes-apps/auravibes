@@ -29,12 +29,14 @@ void main() {
       },
       'fixed shard fallback',
       'https://example.test/plan?a=1&b=2',
-      'Lookup metrics: duration_ms=1840 main_runs_examined=2 artifact_list_requests=1 artifact_download_requests=1\n',
+      'Lookup metrics: duration_ms=1840 main_runs_examined=2 '
+          'artifact_list_requests=1 artifact_download_requests=1\n',
     );
     expect(
       output,
       contains(
-        'Historical timing lookup: 1.8 s; 2 main runs examined; 2 artifact requests (1 listing request, 1 download).',
+        'Historical timing lookup: 1.8 s; 2 main runs examined; '
+        '2 artifact requests (1 listing request, 1 download).',
       ),
     );
     expect(output, contains('&lt;script&gt;'));
@@ -50,7 +52,7 @@ void main() {
       expect(
         summary.planSummary(
           {'mode': mode, 'reason': reason},
-          {'include': []},
+          {'include': <Object?>[]},
           'fixed',
           '',
         ),
@@ -174,7 +176,7 @@ void main() {
     expect(run(['replay', '--report-dir', report.path]).exitCode, isNot(0));
     File('${plan.path}/matrix.json').writeAsStringSync(
       jsonEncode({
-        'include': [{}],
+        'include': [<String, Object?>{}],
       }),
     );
     expect(run(['plan', '--plan-dir', plan.path]).exitCode, isNot(0));

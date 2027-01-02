@@ -3,8 +3,8 @@ import 'dart:ffi';
 import 'dart:io';
 
 const setup =
-    'flutter_pin=\$(dart --packages=tool/standalone_package_config.json '
-    'tool/flutter_pin.dart) && fvm use "\$flutter_pin" --skip-pub-get';
+    r'flutter_pin=$(dart --packages=tool/standalone_package_config.json '
+    r'tool/flutter_pin.dart) && fvm use "$flutter_pin" --skip-pub-get';
 const bootstrap = 'fvm dart run melos bootstrap';
 
 ProcessResult run(List<String> command, String cwd, {bool check = true}) {
@@ -78,7 +78,7 @@ String? pin(String root) {
     final config = readJson('$root/.fvmrc');
     final value = config is Map ? config['flutter'] : null;
     return value is String && value.trim().isNotEmpty ? value.trim() : null;
-  } catch (_) {
+  } on Object catch (_) {
     return null;
   }
 }
@@ -87,16 +87,19 @@ String? pin(String root) {
   final path = '$root/.dart_tool/package_config.json';
   try {
     final config = readJson(path);
-    if (config is! Map || config['packages'] is! List)
+    if (config is! Map || config['packages'] is! List) {
       return (false, 'invalid workspace package list');
+    }
     final packages = (config['packages'] as List)
         .whereType<Map<dynamic, dynamic>>()
         .where((p) => p['name'] == 'auravibes_app');
-    if (packages.isEmpty)
+    if (packages.isEmpty) {
       return (false, 'does not contain workspace package auravibes_app');
+    }
     final rootUri = packages.first['rootUri'];
-    if (rootUri is! String)
+    if (rootUri is! String) {
       return (false, 'workspace package is missing rootUri');
+    }
     final uri = Uri.parse(rootUri);
     if (uri.hasScheme &&
         (uri.scheme != 'file' ||
@@ -108,10 +111,11 @@ String? pin(String root) {
         : Directory('$root/.dart_tool').absolute.uri
               .resolveUri(uri)
               .toFilePath();
-    if (resolved(packageRoot) != resolved('$root/apps/auravibes_app'))
+    if (resolved(packageRoot) != resolved('$root/apps/auravibes_app')) {
       return (false, 'workspace package resolves outside this worktree');
+    }
     return (true, 'resolved to current worktree');
-  } catch (error) {
+  } on Object catch (error) {
     return (false, 'unreadable or invalid: $error');
   }
 }
@@ -167,14 +171,19 @@ List<Map<String, dynamic>> worktreeStatus(String root) {
       });
     } else {
       try {
-        final output =
-            '${run(['git', 'status', '--porcelain', '--untracked-files=normal'], path).stdout}';
+        final result = run([
+          'git',
+          'status',
+          '--porcelain',
+          '--untracked-files=normal',
+        ], path);
+        final output = '${result.stdout}';
         final count = const LineSplitter().convert(output).length;
         record.addAll({
           'state': count == 0 ? 'clean' : 'dirty',
           'changed_files': count,
         });
-      } catch (error) {
+      } on Object catch (error) {
         record.addAll({
           'state': 'error',
           'error': '$error',
@@ -185,8 +194,9 @@ List<Map<String, dynamic>> worktreeStatus(String root) {
           .where((c) => c['ok'] != true)
           .map((c) => c['name'] as String)
           .toList();
-      if (record['state'] == 'error')
+      if (record['state'] == 'error') {
         blocked.insert(0, 'git status unavailable');
+      }
       record.addAll({'blocked': blocked, 'ready': blocked.isEmpty});
     }
     result.add(record);
@@ -201,21 +211,23 @@ Map<String, dynamic> githubTarget(String root, int issue) {
     root,
     check: false,
   );
-  if (first.exitCode == 0)
+  if (first.exitCode == 0) {
     return {
       'kind': 'issue',
       ...jsonDecode('${first.stdout}') as Map<String, dynamic>,
     };
+  }
   final second = run(
     ['gh', 'pr', 'view', '$issue', '--json', '$fields,headRefName'],
     root,
     check: false,
   );
-  if (second.exitCode == 0)
+  if (second.exitCode == 0) {
     return {
       'kind': 'pull request',
       ...jsonDecode('${second.stdout}') as Map<String, dynamic>,
     };
+  }
   throw StateError(
     [
       first.stderr,
@@ -229,18 +241,31 @@ Map<String, dynamic> issueConflicts(
   int issue,
   Map<String, dynamic> target,
 ) {
-  final branches = const LineSplitter().convert(
-    '${run(['git', 'for-each-ref', '--format=%(refname:short)', 'refs/heads'], root).stdout}',
-  );
+  final refs = run([
+    'git',
+    'for-each-ref',
+    '--format=%(refname:short)',
+    'refs/heads',
+  ], root);
+  final branches = const LineSplitter().convert('${refs.stdout}');
   final current = '${run(['git', 'branch', '--show-current'], root).stdout}'
       .trim();
   final worktrees = parseWorktrees(
     '${run(['git', 'worktree', 'list', '--porcelain'], root).stdout}',
   );
-  // ponytail: scans up to 1,000 open PRs; larger repos need paginated issue search.
-  final prs = jsonDecode(
-    '${run(['gh', 'pr', 'list', '--state', 'open', '--limit', '1000', '--json', 'number,title,body,headRefName,url'], root).stdout}',
-  ) as List;
+  // ponytail: scans 1,000 open PRs; larger repos need paginated issue search.
+  final prResult = run([
+    'gh',
+    'pr',
+    'list',
+    '--state',
+    'open',
+    '--limit',
+    '1000',
+    '--json',
+    'number,title,body,headRefName,url',
+  ], root);
+  final prs = jsonDecode('${prResult.stdout}') as List;
   return {
     'branches': branches
         .where((b) => b != current && mentionsIssue(b, issue))
@@ -329,7 +354,7 @@ bool? canAccess(String path, int mode) {
     } finally {
       free(pointer);
     }
-  } catch (_) {
+  } on Object catch (_) {
     return null;
   }
 }
@@ -386,7 +411,7 @@ List<Map<String, String>> doctor(
       observed = value is String && value.trim().isEmpty
           ? '.fvmrc has an empty flutter version'
           : '.fvmrc is missing a valid flutter version';
-    } catch (error) {
+    } on Object catch (error) {
       observed = 'could not read .fvmrc: $error';
     }
   } else if (FileSystemEntity.typeSync(link, followLinks: false) !=
@@ -402,7 +427,8 @@ List<Map<String, String>> doctor(
     final sdk = resolved(link);
     if (sdk.split(Platform.pathSeparator).last != version) {
       observed =
-          'SDK link resolves to directory ${sdk.split(Platform.pathSeparator).last}: $sdk';
+          'SDK link resolves to directory '
+          '${sdk.split(Platform.pathSeparator).last}: $sdk';
     } else {
       final metadata = '$sdk/bin/cache/flutter.version.json';
       try {
@@ -411,7 +437,8 @@ List<Map<String, String>> doctor(
         if (actual is! String || actual.isEmpty) {
           sdkStatus = 'unknown';
           observed =
-              'SDK link target is named $version; frameworkVersion unavailable in $metadata';
+              'SDK link target is named $version; '
+              'frameworkVersion unavailable in $metadata';
           sdkNext = 'cat ${shellQuote(metadata)}';
         } else if (actual != version) {
           observed = 'flutter.version.json reports Flutter $actual';
@@ -420,10 +447,11 @@ List<Map<String, String>> doctor(
           observed = 'Flutter $actual at $sdk';
           sdkNext = 'No action required.';
         }
-      } catch (error) {
+      } on Object catch (error) {
         sdkStatus = 'unknown';
         observed =
-            'SDK link target is named $version; version metadata unavailable or unreadable at $metadata: $error';
+            'SDK link target is named $version; '
+            'version metadata unavailable or unreadable at $metadata: $error';
         sdkNext = 'cat ${shellQuote(metadata)}';
       }
     }
@@ -452,29 +480,35 @@ List<Map<String, String>> doctor(
         if (stripped.isEmpty || stripped.startsWith('#')) continue;
         final indent = line.length - line.trimLeft().length;
         if (indent == 0) break;
-        if (indent == 2 && stripped.startsWith('sdkPath:'))
+        if (indent == 2 && stripped.startsWith('sdkPath:')) {
           sdkPath = stripped
               .substring(8)
               .split('#')
               .first
               .trim()
               .replaceAll(RegExp(r'''^["']|["']$'''), '');
+        }
         if (indent == 2) inCommand = stripped == 'command:';
-        if (inCommand && indent == 4 && stripped.startsWith('bootstrap:'))
+        if (inCommand && indent == 4 && stripped.startsWith('bootstrap:')) {
           foundBootstrap = true;
+        }
       }
     }
     melosReady = sdkPath == '.fvm/flutter_sdk' && foundBootstrap;
+    final sdkDescription = sdkPath == null
+        ? 'melos.sdkPath missing'
+        : 'melos.sdkPath=$sdkPath';
+    final bootstrapDescription = foundBootstrap ? 'configured' : 'missing';
     checks.add(
       check(
         'Melos bootstrap configuration',
         melosReady ? 'pass' : 'mismatch',
         melosExpected,
-        '${sdkPath == null ? 'melos.sdkPath missing' : 'melos.sdkPath=$sdkPath'}; melos.command.bootstrap ${foundBootstrap ? 'configured' : 'missing'}',
+        '$sdkDescription; melos.command.bootstrap $bootstrapDescription',
         melosReady ? 'No action required.' : 'git diff -- pubspec.yaml',
       ),
     );
-  } catch (error) {
+  } on Object catch (error) {
     checks.add(
       check(
         'Melos bootstrap configuration',
@@ -579,12 +613,14 @@ List<Map<String, String>> doctor(
       root;
   var cache =
       pubCache ?? Platform.environment['PUB_CACHE'] ?? '$home/.pub-cache';
-  if (cache == '~' || cache.startsWith('~/'))
+  if (cache == '~' || cache.startsWith('~/')) {
     cache = '$home${cache.substring(1)}';
+  }
   if (pubCache != null &&
       !cache.startsWith('/') &&
-      !(Platform.isWindows && RegExp(r'^[A-Za-z]:[\\/]').hasMatch(cache)))
+      !(Platform.isWindows && RegExp(r'^[A-Za-z]:[\\/]').hasMatch(cache))) {
     cache = '$root/$cache';
+  }
   final cachePath = resolved(cache);
   final shared =
       cachePath != root &&
@@ -671,16 +707,23 @@ String formatDoctor(List<Map<String, String>> checks) {
   return checks
       .map((c) {
         final steps = c['next_step']!.split('\n');
-        return '${labels[c['status']]}: ${c['name']}\n  Expected: ${c['expected']}\n  Observed: ${c['observed']}\n${steps.length == 1 ? '  Next step: ${steps.single}' : '  Next steps:\n${steps.map((s) => '    $s').join('\n')}'}';
+        final next = steps.length == 1
+            ? '  Next step: ${steps.single}'
+            : '  Next steps:\n${steps.map((s) => '    $s').join('\n')}';
+        return '${labels[c['status']]}: ${c['name']}\n'
+            '  Expected: ${c['expected']}\n'
+            '  Observed: ${c['observed']}\n$next';
       })
       .join('\n');
 }
 
 int execute(List<String> args) {
-  if (args.isEmpty || !['status', 'preflight', 'doctor'].contains(args.first))
+  if (args.isEmpty || !['status', 'preflight', 'doctor'].contains(args.first)) {
     throw const FormatException(
-      'Usage: agent_worktree.dart status|preflight|doctor [--json] [--issue NUMBER]',
+      'Usage: agent_worktree.dart status|preflight|doctor '
+      '[--json] [--issue NUMBER]',
     );
+  }
   final command = args.first;
   var json = false;
   int? issue;
@@ -691,16 +734,19 @@ int execute(List<String> args) {
         command == 'preflight' &&
         i + 1 < args.length) {
       issue = int.tryParse(args[++i]);
-      if (issue == null || issue < 1)
+      if (issue == null || issue < 1) {
         throw const FormatException('--issue must be a positive number');
+      }
     } else {
       throw FormatException('unknown argument: ${args[i]}');
     }
   }
-  final root = resolved(
-    '${run(['git', 'rev-parse', '--show-toplevel'], Directory.current.path).stdout}'
-        .trim(),
-  );
+  final repo = run([
+    'git',
+    'rev-parse',
+    '--show-toplevel',
+  ], Directory.current.path);
+  final root = resolved('${repo.stdout}'.trim());
   if (command == 'doctor') {
     final checks = doctor(root);
     stdout.writeln(
@@ -747,32 +793,39 @@ int execute(List<String> args) {
     stdout.writeln('Repository: $root');
     for (final c in checks) {
       stdout.writeln(
-        "${c['ok'] == true ? 'ready' : 'BLOCKED'}: ${c['name']} — ${c['path']}${c['detail'] != null ? ' (${c['detail']})' : ''}",
+        "${c['ok'] == true ? 'ready' : 'BLOCKED'}: ${c['name']} — "
+        "${c['path']}${c['detail'] != null ? ' (${c['detail']})' : ''}",
       );
     }
-    if (checks[0]['ok'] != true || checks[1]['ok'] != true)
+    if (checks[0]['ok'] != true || checks[1]['ok'] != true) {
       stdout.writeln('Setup: $setup\nThen: $bootstrap');
-    if (checks[2]['ok'] != true)
+    }
+    if (checks[2]['ok'] != true) {
       stdout.writeln(
         'Place DevTools config at apps/auravibes_app/devtools_options.yaml',
       );
+    }
     if (issue != null) {
       final target = result['target'] as Map;
       stdout.writeln(
-        "Target: ${target['kind']} #${target['number']} ${target['title']} (${target['state'] ?? 'unknown'})",
+        "Target: ${target['kind']} #${target['number']} ${target['title']} "
+        "(${target['state'] ?? 'unknown'})",
       );
-      if (result['target_open'] != true)
+      if (result['target_open'] != true) {
         stdout.writeln('Stop: target is not open.');
+      }
       final conflicts = result['conflicts'] as Map<String, dynamic>;
       for (final entry in conflicts.entries) {
         stdout.writeln(
-          '${entry.key.replaceAll('_', ' ')}: ${(entry.value as List).length} possible match(es)',
+          '${entry.key.replaceAll('_', ' ')}: '
+          '${(entry.value as List).length} possible match(es)',
         );
         for (final match in entry.value as List) {
           if (entry.key == 'pull_requests' && match is Map) {
             final branch = match['headRefName'];
             stdout.writeln(
-              "  #${match['number']} ${match['title']}${branch != null && '$branch'.isNotEmpty ? ' ($branch)' : ''}",
+              "  #${match['number']} ${match['title']}"
+              "${branch != null && '$branch'.isNotEmpty ? ' ($branch)' : ''}",
             );
           } else if (match is Map) {
             stdout.writeln(
@@ -783,10 +836,11 @@ int execute(List<String> args) {
           }
         }
       }
-      if (conflicts.values.any((v) => (v as List).isNotEmpty))
+      if (conflicts.values.any((v) => (v as List).isNotEmpty)) {
         stdout.writeln(
           'Stop: coordinate with matching worktree or open PR before claiming.',
         );
+      }
     }
   }
   final conflicts = result['conflicts'] as Map<String, dynamic>? ?? {};
@@ -800,7 +854,7 @@ int execute(List<String> args) {
 void main(List<String> args) {
   try {
     exitCode = execute(args);
-  } catch (error) {
+  } on Object catch (error) {
     stderr.writeln(
       '${args.firstOrNull == 'doctor' ? 'Doctor' : 'Preflight'} failed: $error',
     );

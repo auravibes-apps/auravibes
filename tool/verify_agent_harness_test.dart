@@ -17,7 +17,7 @@ void main() {
     'Windows sibling must remain outside the repository',
   );
   expect(harness.inside(r'C:\repo', r'C:\repo', r'\'), 'Windows root');
-  expect(harness.inside(r'C:\guide.md', 'C:\\', r'\'), 'Windows drive child');
+  expect(harness.inside(r'C:\guide.md', r'C:\', r'\'), 'Windows drive child');
   expect(harness.inside('/repo/docs/guide.md', '/repo', '/'), 'POSIX child');
   expect(
     !harness.inside('/repo-other/guide.md', '/repo', '/'),
@@ -61,7 +61,8 @@ void main() {
     write('docs/agents/commands.md', '# Commands\n');
     write(
       'pubspec.yaml',
-      'name: test\nmelos:\n  scripts:\n    validate:quick:\n      run: echo test\n',
+      'name: test\nmelos:\n  scripts:\n    validate:quick:\n'
+          '      run: echo test\n',
     );
     write('CONTEXT-MAP.md', '[Context](app/CONTEXT.md)\n');
     write('app/CONTEXT.md', '# Context\n\nOwns workspace state.\n');
@@ -104,7 +105,8 @@ void main() {
       final original = file.readAsStringSync();
       file.writeAsStringSync('$original\nmelos run missing:script\n');
       reports(
-        "$path: line ${const LineSplitter().convert(original).length + 2}: Unknown Melos script 'missing:script'",
+        '$path: line ${const LineSplitter().convert(original).length + 2}: '
+        "Unknown Melos script 'missing:script'",
       );
       file.writeAsStringSync(original);
     }
@@ -182,7 +184,8 @@ void main() {
     reports('CONTEXT-MAP.md: No local context');
     write('CONTEXT-MAP.md', '[Context](app/CONTEXT.md)\n');
     links(
-      '[one](a.md) [two](b.md#heading)\n`[sample](missing.md)`\n```md\n[example](missing.md)\n```\n[space](<a file.md>)\n',
+      '[one](a.md) [two](b.md#heading)\n`[sample](missing.md)`\n'
+      '```md\n[example](missing.md)\n```\n[space](<a file.md>)\n',
       ['a.md', 'b.md#heading', 'a file.md'],
     );
     links(
@@ -195,7 +198,8 @@ void main() {
     );
     links('- Parent\n    - [guide](missing-guide.md)\n', ['missing-guide.md']);
     links(
-      '    [indented](missing.md)\n- Parent\n    - Child\n        ```md\n        [nested](missing.md)\n        ```\n',
+      '    [indented](missing.md)\n- Parent\n    - Child\n        ```md\n'
+      '        [nested](missing.md)\n        ```\n',
       [],
     );
     links('[guide][guide]\n\n[guide]:\n  docs/guide.md\n', ['docs/guide.md']);
@@ -275,7 +279,8 @@ void main() {
     );
     write(
       '.agents/skills/folded/SKILL.md',
-      '---\nname: folded\ndescription: >-\n  ${'x' * 512}\n  ${'y' * 511}\n---\n',
+      '---\nname: folded\ndescription: >-\n'
+          "  ${'x' * 512}\n  ${'y' * 511}\n---\n",
     );
     clean();
     write(
@@ -323,7 +328,7 @@ void main() {
       'id': 1,
       'prompt': 'task',
       'expected_output': 'result',
-      'files': [],
+      'files': <String>[],
     };
     write(
       '.agents/skills/example/evals/evals.json',

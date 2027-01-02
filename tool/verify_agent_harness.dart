@@ -3,13 +3,11 @@ import 'dart:io';
 
 import 'package:html/parser.dart' as html;
 // The pinned html tokenizer preserves tags discarded by DOM tree construction.
-// ignore: implementation_imports
 import 'package:html/src/token.dart';
-// ignore: implementation_imports
 import 'package:html/src/tokenizer.dart';
 
 class _ImageTokenizer extends HtmlTokenizer {
-  _ImageTokenizer(super.input) : super(attributeSpans: true);
+  new(super.doc) : super(attributeSpans: true);
 
   final sources = <String>[];
 
@@ -71,7 +69,8 @@ Iterable<File> _files(String path) sync* {
 
 bool _escaped(String text, int index) {
   var count = 0;
-  while (--index >= 0 && text[index] == r'\') {
+  var current = index;
+  while (--current >= 0 && text[current] == r'\') {
     count++;
   }
   return count.isOdd;
@@ -115,8 +114,9 @@ String _withoutCode(String text) {
           indent >= fenceIndent &&
           indent - fenceIndent <= 3 &&
           marker[1]![0] == fence &&
-          marker[1]!.length >= fenceLength)
+          marker[1]!.length >= fenceLength) {
         fence = null;
+      }
       lines.add('');
       continue;
     }
@@ -176,8 +176,9 @@ String _withoutCode(String text) {
     if (!inHtml) {
       final item = RegExp(r'^([ \t]*)(?:[-+*]|\d{1,9}[.)])([ \t]+)')
           .firstMatch(line);
-      if (item != null)
+      if (item != null) {
         listIndents.add(item[0]!.replaceAll('\t', '    ').length);
+      }
     }
   }
   return lines
@@ -261,12 +262,13 @@ String _frontmatterValue(String text, String key) {
     final value = match[2]!.trim();
     final block = RegExp(r'^([>|])([+-]?[1-9]?|[1-9][+-]?)(?:[ \t]+#.*)?$')
         .firstMatch(value);
-    if (block == null)
+    if (block == null) {
       return value.replaceAll(RegExp(r'''^["']+|["']+$'''), '');
+    }
     final indicators = block[2]!;
-    final digit = RegExp(r'[1-9]').firstMatch(indicators);
+    final digit = RegExp('[1-9]').firstMatch(indicators);
     final parentIndent = match[1]!.length;
-    int? contentIndent = digit == null
+    var contentIndent = digit == null
         ? null
         : parentIndent + int.parse(digit[0]!);
     var leadingBlanks = 0;
@@ -306,8 +308,9 @@ String _frontmatterValue(String text, String key) {
           : previous.$1.isNotEmpty
           ? ''
           : '\n';
-      result.write(separator);
-      result.write(current.$1);
+      result
+        ..write(separator)
+        ..write(current.$1);
     }
     final suffix = indicators.contains('+')
         ? '\n' * (trailing + 1)
@@ -323,7 +326,8 @@ Set<String> _melosScripts(String root) {
   final file = File(_join(root, 'pubspec.yaml'));
   if (!file.existsSync()) return {};
   final result = <String>{};
-  var melos = false, scripts = false;
+  var melos = false;
+  var scripts = false;
   for (final line in file.readAsLinesSync()) {
     if (RegExp(r'^melos:[ \t]*(?:#.*)?$').hasMatch(line)) {
       melos = true;
@@ -357,8 +361,9 @@ String _withoutYaml(String text) {
           final close = RegExp(r'^[ \t]*(`{3,}|~{3,})[ \t]*$').firstMatch(line);
           if (close != null &&
               close[1]![0] == fence &&
-              close[1]!.length >= length)
+              close[1]!.length >= length) {
             fence = null;
+          }
           return '';
         }
         final open = RegExp(r'^[ \t]*(`{3,}|~{3,})[ \t]*([A-Za-z0-9_-]*)')
@@ -377,7 +382,8 @@ List<String> verify(String directory) {
   final root = _canonical(directory);
   final errors = <String>[];
   void fail(String path, String message) => errors.add(
-    '${path.startsWith('$root/') ? path.substring(root.length + 1) : path}: $message',
+    '${path.startsWith('$root/') ? path.substring(root.length + 1) : path}: '
+    '$message',
   );
   for (final dir in ['.github/workflows', '.github/actions']) {
     final files =
@@ -395,11 +401,13 @@ List<String> verify(String directory) {
         if (match == null) continue;
         final ref = match[1]!.replaceAll(RegExp(r'''^["']+|["']+$'''), '');
         if (ref.startsWith('./') || ref.startsWith(r'$/')) continue;
-        if (!RegExp(r'@[0-9a-fA-F]{40}$').hasMatch(ref))
+        if (!RegExp(r'@[0-9a-fA-F]{40}$').hasMatch(ref)) {
           fail(
             file.path,
-            "Mutable or incomplete external action reference '$ref' on line ${i + 1}. Pin it to a full 40-character commit SHA.",
+            "Mutable or incomplete external action reference '$ref' "
+            'on line ${i + 1}. Pin it to a full 40-character commit SHA.',
           );
+        }
       }
     }
   }
@@ -411,8 +419,9 @@ List<String> verify(String directory) {
       if (uri == null ||
           uri.hasScheme ||
           uri.hasAuthority ||
-          Uri.decodeComponent(uri.path).split('/').last != 'AGENTS.md')
+          Uri.decodeComponent(uri.path).split('/').last != 'AGENTS.md') {
         continue;
+      }
       final path = _join(root, Uri.decodeComponent(uri.path));
       if (inside(_canonical(path), root, Platform.pathSeparator)) {
         instructions.add(path);
@@ -420,22 +429,26 @@ List<String> verify(String directory) {
     }
   }
   for (final path in instructions) {
-    if (!File(path).existsSync())
+    if (!File(path).existsSync()) {
       fail(path, "Missing instructions. Restore this scope's AGENTS.md.");
+    }
     final alias = _join(_parent(path), 'CLAUDE.md');
     if (FileSystemEntity.typeSync(alias, followLinks: false) !=
             FileSystemEntityType.link ||
-        Link(alias).targetSync() != 'AGENTS.md')
+        Link(alias).targetSync() != 'AGENTS.md') {
       fail(alias, 'Expected symlink to AGENTS.md. Restore the local alias.');
+    }
   }
-  if (File(main).existsSync() && File(main).readAsLinesSync().length > 150)
+  if (File(main).existsSync() && File(main).readAsLinesSync().length > 150) {
     fail(
       main,
       'Over 150 lines. Move rare procedures to conditional references.',
     );
+  }
   final architecture = _join(root, 'docs/ARCHITECTURE.md');
-  if (!File(architecture).existsSync())
+  if (!File(architecture).existsSync()) {
     fail(architecture, 'Missing architecture entrypoint. Restore its pointer.');
+  }
   final markdown = <String>{...instructions.where((p) => File(p).existsSync())};
   for (final path in ['README.md', 'CONTRIBUTING.md']) {
     final f = _join(root, path);
@@ -452,8 +465,9 @@ List<String> verify(String directory) {
       if (uri == null ||
           uri.hasScheme ||
           uri.hasAuthority ||
-          Uri.decodeComponent(uri.path).split('/').last != 'CONTEXT.md')
+          Uri.decodeComponent(uri.path).split('/').last != 'CONTEXT.md') {
         continue;
+      }
       final path = _canonical(_join(root, Uri.decodeComponent(uri.path)));
       if (!inside(path, root, Platform.pathSeparator)) continue;
       contexts.add(path);
@@ -471,7 +485,8 @@ List<String> verify(String directory) {
       ).hasMatch(text)) {
         fail(
           path,
-          'Placeholder context document. Add verified terms, invariants, and relationships.',
+          'Placeholder context document. Add verified terms, invariants, '
+          'and relationships.',
         );
       } else {
         final body = text
@@ -484,18 +499,21 @@ List<String> verify(String directory) {
               ),
               '',
             );
-        if (!RegExp(r'[A-Za-z0-9]').hasMatch(body))
+        if (!RegExp('[A-Za-z0-9]').hasMatch(body)) {
           fail(
             path,
-            'Empty context document. Add verified terms, invariants, and relationships.',
+            'Empty context document. Add verified terms, invariants, '
+            'and relationships.',
           );
+        }
       }
     }
-    if (contexts.isEmpty)
+    if (contexts.isEmpty) {
       fail(
         contextMap,
         'No local context documents. Link the workspace CONTEXT.md files.',
       );
+    }
   }
   final guidance = <String>{...instructions.where((p) => File(p).existsSync())};
   for (final dir in ['docs/agents', '.agents']) {
@@ -515,11 +533,14 @@ List<String> verify(String directory) {
       for (final match in RegExp(
         r'\bmelos\s+run\s+([A-Za-z0-9][A-Za-z0-9:_-]*)\b',
       ).allMatches(lines[i])) {
-        if (!scripts.contains(match[1]))
+        if (!scripts.contains(match[1])) {
           fail(
             path,
-            "line ${i + 1}: Unknown Melos script '${match[1]}'. Add it to root pubspec.yaml under melos.scripts or correct the command.",
+            "line ${i + 1}: Unknown Melos script '${match[1]}'. "
+            'Add it to root pubspec.yaml under melos.scripts '
+            'or correct the command.',
           );
+        }
       }
     }
   }
@@ -544,36 +565,45 @@ List<String> verify(String directory) {
       } else {
         final name = _frontmatterValue(frontmatter[1]!, 'name');
         final description = _frontmatterValue(frontmatter[1]!, 'description');
-        if (name.isEmpty)
+        if (name.isEmpty) {
           fail(path, "Missing name. Describe the skill's task trigger.");
-        if (description.isEmpty)
+        }
+        if (description.isEmpty) {
           fail(path, "Missing description. Describe the skill's task trigger.");
+        }
         if (name.isNotEmpty) {
-          if (name.length > 64)
+          if (name.length > 64) {
             fail(
               path,
-              'Skill name must contain 1 to 64 characters (got ${name.length}).',
+              'Skill name must contain 1 to 64 characters '
+              '(got ${name.length}).',
             );
-          if (!RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$').hasMatch(name))
+          }
+          if (!RegExp(r'^[a-z0-9]+(?:-[a-z0-9]+)*$').hasMatch(name)) {
             fail(
               path,
-              'Skill name must use lowercase letters, numbers, and single hyphens; it cannot start or end with a hyphen.',
+              'Skill name must use lowercase letters, numbers, and single '
+              'hyphens; it cannot start or end with a hyphen.',
             );
-          if (name != _name(_parent(path)))
+          }
+          if (name != _name(_parent(path))) {
             fail(
               path,
               'Skill name differs from directory. Align discovery metadata.',
             );
+          }
         }
-        if (description.length > 1024)
+        if (description.length > 1024) {
           fail(
             path,
-            'Skill description must be at most 1024 characters (got ${description.length}).',
+            'Skill description must be at most 1024 characters '
+            '(got ${description.length}).',
           );
+        }
       }
       markdown.add(path);
       final references = Directory(_join(_parent(path), 'references'));
-      if (references.existsSync())
+      if (references.existsSync()) {
         markdown.addAll(
           references
               .listSync()
@@ -581,35 +611,43 @@ List<String> verify(String directory) {
               .where((f) => f.path.endsWith('.md'))
               .map((f) => f.path),
         );
+      }
       final cases = File(_join(_parent(path), 'evals/evals.json'));
       if (cases.existsSync()) {
         try {
           final data = jsonDecode(cases.readAsStringSync());
-          if (data is! Map || data['skill_name'] != _name(_parent(path)))
+          if (data is! Map || data['skill_name'] != _name(_parent(path))) {
             throw const FormatException(
               'skill_name must match the owning skill',
             );
+          }
           final scenarios = data['evals'];
-          if (scenarios is! List || scenarios.isEmpty)
+          if (scenarios is! List || scenarios.isEmpty) {
             throw const FormatException('evals must be a nonempty list');
+          }
           final ids = <int>{};
           for (final item in scenarios) {
-            if (item is! Map)
+            if (item is! Map) {
               throw const FormatException('each scenario must be an object');
+            }
             final id = item['id'];
-            if (id is! int || !ids.add(id))
+            if (id is! int || !ids.add(id)) {
               throw const FormatException(
                 'scenario IDs must be unique integers',
               );
+            }
             for (final key in ['prompt', 'expected_output']) {
-              if (item[key] is! String || (item[key] as String).trim().isEmpty)
+              if (item[key] is! String ||
+                  (item[key] as String).trim().isEmpty) {
                 throw FormatException('each scenario needs $key');
+              }
             }
             if (item['files'] is! List ||
-                (item['files'] as List).any((f) => f is! String))
+                (item['files'] as List).any((f) => f is! String)) {
               throw const FormatException(
                 'files must be a list of path strings',
               );
+            }
           }
         } on FormatException catch (error) {
           fail(
@@ -627,8 +665,12 @@ List<String> verify(String directory) {
     if (!visited.add(path)) continue;
     for (final target in markdownLinks(File(path).readAsStringSync())) {
       final uri = Uri.tryParse(target);
-      if (uri == null || uri.hasScheme || uri.hasAuthority || uri.path.isEmpty)
+      if (uri == null ||
+          uri.hasScheme ||
+          uri.hasAuthority ||
+          uri.path.isEmpty) {
         continue;
+      }
       final referenced = _canonical(
         _join(_parent(path), Uri.decodeComponent(uri.path)),
       );
@@ -638,7 +680,8 @@ List<String> verify(String directory) {
           FileSystemEntityType.notFound) {
         fail(
           path,
-          'Dead reference: $target. Correct the relative path or restore its file.',
+          'Dead reference: $target. Correct the relative path '
+          'or restore its file.',
         );
       } else if (File(referenced).existsSync() && referenced.endsWith('.md')) {
         markdown.add(referenced);
@@ -652,19 +695,22 @@ void main() {
   final root = File.fromUri(Platform.script).parent.parent.path;
   final errors = verify(root);
   if (errors.isNotEmpty) {
-    for (final message in errors) {
-      stderr.writeln(message);
-    }
+    errors.forEach(stderr.writeln);
     stderr.writeln(
-      'Repair affected guidance, then rerun dart --packages=tool/harness/.dart_tool/package_config.json tool/verify_agent_harness.dart.',
+      'Repair affected guidance, then rerun dart '
+      '--packages=tool/harness/.dart_tool/package_config.json '
+      'tool/verify_agent_harness.dart.',
     );
     exitCode = 1;
     return;
   }
-  stdout.writeln(
-    'Harness verification passed (immutable GitHub action references, documentation links and image references, context documents, aliases, metadata, evaluation schema, and documented Melos scripts).',
-  );
-  stdout.writeln(
-    'Behavioral model trials are separate; this check does not run them.',
-  );
+  stdout
+    ..writeln(
+      'Harness verification passed (immutable GitHub action references, '
+      'documentation links and image references, context documents, aliases, '
+      'metadata, evaluation schema, and documented Melos scripts).',
+    )
+    ..writeln(
+      'Behavioral model trials are separate; this check does not run them.',
+    );
 }

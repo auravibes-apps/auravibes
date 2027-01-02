@@ -40,7 +40,7 @@ void main() {
         .split('\n')
         .map((line) => line.substring(10))
         .join('\n')
-        .replaceAll(' >> "\$GITHUB_OUTPUT"', '');
+        .replaceAll(r' >> "$GITHUB_OUTPUT"', '');
     for (final entry in <List<List<String>>>[
       [
         ['ios', 'macos', 'web'],

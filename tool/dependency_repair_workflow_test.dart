@@ -22,7 +22,7 @@ ProcessResult command(
 }
 
 void main() {
-  test('repair pushes changes, dispatches CI, and stops on resolution failure', () {
+  test('repair dispatches CI and stops on resolution failure', () {
     final root = Directory.systemTemp.createTempSync('dependency-repair-');
     addTearDown(() => root.deleteSync(recursive: true));
     final remote = Directory('${root.path}/remote.git');
@@ -82,7 +82,8 @@ void main() {
       environment: {
         ...env,
         'PATH':
-            '${fakeBin.path}${Platform.isWindows ? ';' : ':'}${Platform.environment['PATH']}',
+            '${fakeBin.path}${Platform.isWindows ? ';' : ':'}'
+            '${Platform.environment['PATH']}',
         'GITHUB_REPOSITORY': 'fixture/repo',
         'DISPATCH_RECORD': '${root.path}/dispatch',
       },

@@ -18,20 +18,16 @@ void main() {
       return file;
     }
 
-    final cmake = write(
-      'linux/CMakeLists.txt',
-      r'''set(PLUGIN_NAME "flutter_inappwebview_linux_plugin")
+    final cmake = write('linux/CMakeLists.txt', r'''
+set(PLUGIN_NAME "flutter_inappwebview_linux_plugin")
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-deprecated-literal-operator")
-''',
-    );
-    final source = write(
-      'linux/in_app_webview/in_app_webview.cc',
-      '''std::optional<std::string> InAppWebView::getMetaThemeColor() const {
+''');
+    final source = write('linux/in_app_webview/in_app_webview.cc', '''
+std::optional<std::string> InAppWebView::getMetaThemeColor() const {
   WebKitColor color;
   return std::string(hexColor);
 }
-''',
-    );
+''');
     write(
       'linux/include/flutter_inappwebview_linux/flutter_inappwebview_linux_plugin.h',
       'header\n',
@@ -61,15 +57,13 @@ set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wno-deprecated-literal-operator")
       'Patch must be repeatable',
     );
     cmake.writeAsStringSync('unexpected');
+    var rejected = false;
     try {
       webview.patchLinuxWebview(cmake);
-      throw StateError('Expected invalid target rejection');
-    } on StateError catch (error) {
-      expect(
-        '$error'.contains('Unexpected Linux plugin target'),
-        'Wrong target error',
-      );
+    } on Object catch (error) {
+      rejected = '$error'.contains('Unexpected Linux plugin target');
     }
+    expect(rejected, 'Wrong target error');
 
     final output = Directory('${root.path}/evidence')..createSync();
     for (final name in [

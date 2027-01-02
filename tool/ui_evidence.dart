@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-final env = Platform.environment;
+final Map<String, String> env = Platform.environment;
 String requiredEnv(String key) {
   final value = env[key];
   if (value == null || value.isEmpty) throw StateError('Missing $key');
@@ -10,8 +10,9 @@ String requiredEnv(String key) {
 
 String command(String executable, List<String> arguments) {
   final result = Process.runSync(executable, arguments);
-  if (result.exitCode != 0)
+  if (result.exitCode != 0) {
     throw StateError('$executable failed: ${result.stderr}');
+  }
   return result.stdout as String;
 }
 
@@ -59,14 +60,16 @@ void firstChat(Directory root) {
     final matches = images(Directory('${root.path}/$directory'))
         .where((file) => name(file).endsWith(suffix))
         .toList();
-    if (matches.length != 1)
+    if (matches.length != 1) {
       throw StateError(
         'Expected one $directory/*$suffix; found ${matches.length}',
       );
+    }
     final png = matches.single;
     final json = sidecar(png);
-    if (!json.existsSync())
+    if (!json.existsSync()) {
       throw StateError('Missing capture sidecar: ${json.path}');
+    }
     final data = metadata(json);
     final source = requiredEnv(
       directory == 'before-raw'
@@ -103,8 +106,10 @@ void firstChat(Directory root) {
       throw StateError('Invalid capture metadata: ${json.path}');
     }
     data['fixture'] = conversation
-        ? 'Persisted local workspace with one empty conversation, no messages, and an empty composer; no models or cloud accounts'
-        : 'Empty in-memory database; no workspace or account; first-run intro guide and advanced setup before workspace creation';
+        ? 'Persisted local workspace with one empty conversation, no messages, '
+              'and an empty composer; no models or cloud accounts'
+        : 'Empty in-memory database; no workspace or account; first-run intro '
+              'guide and advanced setup before workspace creation';
     writeJson(json, data);
     png.copySync('${root.path}/${entry.value}.png');
     json.copySync('${root.path}/${entry.value}.json');
@@ -131,10 +136,11 @@ void lintPaths(File generated, String baseline) {
   final unexpected = paths(
     command('git', ['diff', '--name-only', '-z']),
   ).difference(allowed).toList()..sort();
-  if (unexpected.isNotEmpty)
+  if (unexpected.isNotEmpty) {
     throw StateError(
       'Lint fix touched unrelated paths: ${unexpected.join(', ')}',
     );
+  }
 }
 
 void manifest(Directory root, {required bool labels}) {
@@ -157,8 +163,9 @@ void manifest(Directory root, {required bool labels}) {
     counts[phase] = files.length;
     for (final png in files) {
       final json = sidecar(png);
-      if (!json.existsSync())
+      if (!json.existsSync()) {
         throw StateError('Capture has no JSON provenance: ${name(png)}');
+      }
       final data = metadata(json);
       if (revision == null ||
           revision.isEmpty ||
@@ -186,8 +193,9 @@ void manifest(Directory root, {required bool labels}) {
     final after = requiredEnv('FEATURE_OUTCOME');
     if (before == 'success' &&
         after == 'success' &&
-        (counts['before'] != 1 || counts['after'] != 1))
+        (counts['before'] != 1 || counts['after'] != 1)) {
       throw StateError('Expected one capture per phase');
+    }
     common.addAll({
       'flutterVersion': env['FLUTTER_VERSION'],
       'host': host(),
@@ -216,8 +224,9 @@ void manifest(Directory root, {required bool labels}) {
 }
 
 void main(List<String> args) {
-  if (args.length != 1)
+  if (args.length != 1) {
     throw ArgumentError('Expected first-chat, lint-paths, scoped, or labels');
+  }
   final temp = requiredEnv('RUNNER_TEMP');
   switch (args.single) {
     case 'first-chat':

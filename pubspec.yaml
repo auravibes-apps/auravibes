@@ -19,6 +19,7 @@ dev_dependencies:
   dependency_validator: ^5.1.1
   flutter_test:
     sdk: flutter
+  html: 0.15.7
   image: 4.13.1
   import_sorter: ^5.0.0-releasecandidate.1
   marionette_cli: ^1.0.0
