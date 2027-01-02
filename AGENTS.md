@@ -9,6 +9,7 @@ AuraVibes is an AI-powered Flutter app for conversations, agents, and workspace 
 - Nested `AGENTS.md` files are package-local hints, not architecture canon.
 - Check `git status --short` before and after edits.
 - Do not revert unrelated changes.
+- Continue independent implementation when verification is blocked; report the blocker and any unfinished work.
 - Precedence: closest `AGENTS.md` to changed file wins; root rules apply otherwise.
 - Before returning a local file link, resolve its path from the current workspace and verify the target exists.
 
@@ -37,7 +38,7 @@ AuraVibes is an AI-powered Flutter app for conversations, agents, and workspace 
 | ----------------------- | ---------------------------------------------------------------------------- |
 | Worktree setup          | `flutter_pin=$(dart --packages=tool/standalone_package_config.json tool/flutter_pin.dart) && fvm use "$flutter_pin" --skip-pub-get`, then `fvm dart run melos bootstrap` |
 | Workspace bootstrap     | `fvm dart run melos bootstrap` |
-| App/UI focused test     | `fvm flutter test test/path/to/file_test.dart --no-pub` from target package; on macOS add `--exclude-tags=golden` and run [goldens on Linux](docs/testing/responsive-shell-goldens.md) |
+| App/UI focused test     | `fvm flutter test test/path/to/file_test.dart --no-pub --dart-define=AURAVIBES_SERVER_URL=https://example.com` from target package; on macOS add `--exclude-tags=golden` and run [goldens on Linux](docs/testing/responsive-shell-goldens.md) |
 | App fatal analyzer      | `fvm dart analyze apps/auravibes_app --fatal-infos --fatal-warnings --format=machine` |
 | Local server integration | `fvm dart run melos run test:integration` |
 | Engine focused test     | `fvm dart test test/path/to/file_test.dart` from `packages/auravibes_engine` |
