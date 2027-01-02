@@ -119,7 +119,7 @@ class const _ConversationGroupExpandButton({
     child: AnimatedRotation(
       child: const AuraIcon(Icons.keyboard_arrow_down),
       turns: isExpanded ? 0.5 : 0,
-      duration: const Duration(milliseconds: 200),
+      duration: DesignDuration.normal,
     ),
     onPressed: onToggleExpand,
   );
@@ -245,7 +245,7 @@ class const _GroupIconSurface({
 BoxDecoration _groupIconDecoration(BuildContext context, bool isEnabled) =>
     BoxDecoration(
       color: isEnabled
-          ? context.auraColors.primary.withValues(alpha: 0.1)
+          ? context.auraColors.primary.withValues(alpha: DesignOpacity.tint)
           : context.auraColors.surfaceVariant,
       borderRadius: BorderRadius.all(
         .circular(context.auraTheme.fromBorderRadius(.md)),

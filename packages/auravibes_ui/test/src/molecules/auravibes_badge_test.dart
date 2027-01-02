@@ -150,7 +150,10 @@ void main() {
           (container.decoration ??
                   fail('Expected container.decoration to be non-null'))
               as BoxDecoration;
-      expect(decoration.color, DesignColors.primaryBase.withValues(alpha: 0.1));
+      expect(
+        decoration.color,
+        DesignColors.primaryBase.withValues(alpha: DesignOpacity.tint),
+      );
     });
 
     testWidgets('applies small size correctly', (tester) async {

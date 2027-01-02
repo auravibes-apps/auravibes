@@ -112,7 +112,7 @@ TextPainter _toolCallResponsePreviewTextPainter(
 }
 
 TextStyle _toolCallResponsePreviewTextStyle(BuildContext context) => .new(
-  color: context.auraColors.onSurface.withValues(alpha: 0.8),
+  color: context.auraColors.onSurface.withValues(alpha: DesignOpacity.muted),
   fontSize: 13,
   height: 1.4,
 );

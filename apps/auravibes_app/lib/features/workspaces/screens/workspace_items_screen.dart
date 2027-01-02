@@ -654,8 +654,12 @@ class const _CreationChoices(
   void _dialog(BuildContext context, Widget child) {
     final _ = showDialog<void>(
       context: context,
-      builder: (context) =>
-          Dialog(child: SizedBox(width: 400, child: _CreationSurface(child))),
+      builder: (context) => Dialog(
+        child: SizedBox(
+          width: DesignLayout.dialogSmall,
+          child: _CreationSurface(child),
+        ),
+      ),
     );
   }
 }

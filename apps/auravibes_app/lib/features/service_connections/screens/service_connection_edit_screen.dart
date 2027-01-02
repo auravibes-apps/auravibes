@@ -953,9 +953,9 @@ class const _ConnectionEditIdentity({
     final workspaceName = _connectionEditWorkspaceName(ref, workspaceId);
     final typeLabel = _connectionEditTypeLabel(state).tr();
 
-    return Padding(
-      padding: const EdgeInsets.all(12),
+    return AuraPadding(
       child: Text('$typeLabel / $workspaceName'),
+      padding: const .all(.smd),
     );
   }
 }
@@ -1171,7 +1171,6 @@ class const _McpServerEditIdentityInputs({
       _McpServerEditUrlInput(owner: owner),
       _McpServerEditTransportInput(owner: owner),
     ],
-    spacing: .md,
     crossAxisAlignment: .start,
   );
 }
@@ -1187,7 +1186,6 @@ class const _McpServerEditCredentials({
       if (_showsMcpSecret(owner._mcpAuthMode ?? state.server.authMode))
         _McpServerEditSecretInput(state: state, owner: owner),
     ],
-    spacing: .md,
     crossAxisAlignment: .start,
   );
 }
@@ -1365,11 +1363,7 @@ class const _ConnectionEditFormShell({required final List<Widget> children})
       ).copyWith(bottom: BottomPadding.of(context, minimum: _contentPadding)),
       children: [
         AuraCard(
-          child: AuraColumn(
-            children: children,
-            spacing: .md,
-            crossAxisAlignment: .start,
-          ),
+          child: AuraColumn(children: children, crossAxisAlignment: .start),
         ),
       ],
       keyboardDismissBehavior: .onDrag,
@@ -1442,7 +1436,6 @@ class const _ModelProviderEditFields({
         _ModelProviderKeyInput(owner: owner, suffix: suffix),
         _ModelProviderUrlInput(owner: owner, state: state),
       ],
-      spacing: .md,
       crossAxisAlignment: .start,
     );
   }
@@ -1584,7 +1577,6 @@ class const _GenericServiceConnectionEditFields({
         _GenericServiceConnectionNameInput(owner: owner),
         _GenericServiceConnectionSecretInput(state: state, owner: owner),
       ],
-      spacing: .md,
       crossAxisAlignment: .start,
     );
   }

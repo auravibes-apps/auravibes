@@ -543,7 +543,7 @@ mixin _AgentDetailSummaryActions on _AgentDetailScreenStateBase {
     Scrollable.ensureVisible(
       fieldContext,
       alignment: 0.2,
-      duration: const Duration(milliseconds: 200),
+      duration: DesignDuration.normal,
     );
   }
 
@@ -979,7 +979,7 @@ class const _AgentFormLayout({
   static List<Widget> childrenFor(_AgentFormLayoutData data) => [
     _AgentFormWarnings(data: data),
     _PromptCard(state: data.state),
-    const SizedBox(height: 16),
+    const AuraSizedBox(height: .md),
     _AgentAdvancedSettings(
       state: data.state,
       skills: data.skills,
@@ -1104,7 +1104,7 @@ class const _AgentFormSummaryCards({
     crossAxisAlignment: .stretch,
     children: [
       _AgentSkillsSummarySection(state: state, summary: summary),
-      const SizedBox(height: 16),
+      const AuraSizedBox(height: .md),
       _AgentToolsSummarySection(state: state, skills: skills, tools: tools),
     ],
   );
@@ -1256,7 +1256,6 @@ class _PromptCardContent extends StatelessWidget {
              onVisibilityChanged: onVisibilityChanged,
            ),
          ],
-         spacing: .md,
          crossAxisAlignment: .start,
        );
 
@@ -1285,7 +1284,6 @@ class const _PromptCardSettings({
   @override
   Widget build(BuildContext context) => AuraColumn(
     children: _PromptCardSettings.childrenFor(state, onVisibilityChanged),
-    spacing: .md,
     crossAxisAlignment: .start,
   );
 }
@@ -1306,7 +1304,6 @@ class const _AgentPromptAvailability({
         isSaved: state.widget.agentId != null && !state._isDirty,
       ),
     ],
-    spacing: .md,
     crossAxisAlignment: .start,
   );
 }
@@ -2008,12 +2005,12 @@ class const _AgentSkillsDialogList({
       padding: const EdgeInsets.all(16),
       children: [
         const TextLocale(LocaleKeys.agents_skill_assignment_hint),
-        const SizedBox(height: 12),
+        const AuraSizedBox(height: .smd),
         _SkillDialogSearch(
           controller: state._searchController,
           onChanged: state._setQuery,
         ),
-        const SizedBox(height: 16),
+        const AuraSizedBox(height: .md),
         _SkillDialogSections(state: state, data: data),
       ],
       keyboardDismissBehavior: .onDrag,
@@ -2404,7 +2401,7 @@ class const _AgentToolPermissionsDialogList({
         controller: state._searchController,
         onChanged: state._setQuery,
       ),
-      const SizedBox(height: 16),
+      const AuraSizedBox(height: .md),
       _ToolPermissionSections(state: state, data: data),
     ],
     keyboardDismissBehavior: .onDrag,
@@ -2762,8 +2759,7 @@ class const _UnavailableSkillTile({
   required final ValueChanged<AgentSkillRef> onRemove,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 8),
+  Widget build(BuildContext context) => AuraPadding(
     child: AuraTile(
       child: _UnavailableSkillTileContent(ref: ref),
       onTap: () => onRemove(ref),
@@ -2771,6 +2767,7 @@ class const _UnavailableSkillTile({
       leading: const AuraIcon(Icons.warning_amber_outlined),
       trailing: const AuraIcon(Icons.close),
     ),
+    padding: const .only(top: .sm),
   );
 }
 
@@ -2825,8 +2822,7 @@ class const _CollapsibleToolSection({
   onChanged,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
+  Widget build(BuildContext context) => AuraPadding(
     child: _CollapsibleToolColumn(
       title: title,
       titleKey: titleKey,
@@ -2837,6 +2833,7 @@ class const _CollapsibleToolSection({
       valueOf: valueOf,
       onChanged: onChanged,
     ),
+    padding: const .only(bottom: .md),
   );
 }
 
@@ -2930,8 +2927,7 @@ class _DialogSection({
   required final List<Widget> children,
   required final bool isEmpty,
 }) extends StatelessWidget {
-  final Widget _child = Padding(
-    padding: const EdgeInsets.only(bottom: 16),
+  final Widget _child = AuraPadding(
     child: AuraColumn(
       children: [
         AuraText(child: title, style: .heading6),
@@ -2940,6 +2936,7 @@ class _DialogSection({
       spacing: .sm,
       crossAxisAlignment: .start,
     ),
+    padding: const .only(bottom: .md),
   );
 
   @override
@@ -2974,9 +2971,9 @@ class const _AgentSkillTileCard({required final _AgentSkillTileData data})
 class const _AgentSkillTilePadding({required final _AgentSkillTileData data})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
+  Widget build(BuildContext context) => AuraPadding(
     child: _AgentSkillTileSurface(data: data),
+    padding: const .only(bottom: .sm),
   );
 }
 
@@ -3051,13 +3048,13 @@ class const _AgentToolPermissionTile({
   required final ValueChanged<AgentToolPermissionMode> onChanged,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
+  Widget build(BuildContext context) => AuraPadding(
     child: _AgentToolPermissionTileCard(
       tool: tool,
       value: value,
       onChanged: onChanged,
     ),
+    padding: const .only(bottom: .sm),
   );
 }
 

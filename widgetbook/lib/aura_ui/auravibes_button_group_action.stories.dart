@@ -36,8 +36,7 @@ const _meta = Meta(ActionDemo.new);
 abstract final class _StorybookDefinitions {
   static final $ActionClickable = _Story(
     name: 'Action (Clickable)',
-    setup: (context, child, args) =>
-        Padding(padding: const EdgeInsets.all(16), child: child),
+    setup: (context, child, args) => AuraPadding(child: child),
     args: _Args(
       size: EnumArg(
         AuraButtonGroupSize.base,
@@ -98,7 +97,7 @@ class _ActionDemoState extends State<ActionDemo> {
         demo: widget,
         onPressed: (value) => setState(() => _lastPressed = value),
       ),
-      const SizedBox(height: 16),
+      const AuraSizedBox(height: .md),
       _ActionStatus(lastPressed: _lastPressed),
     ],
   );

@@ -133,8 +133,7 @@ class const _ConnectorCatalogFilter({
   ];
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(16),
+  Widget build(BuildContext context) => AuraPadding(
     child: AuraChoicePicker<ConnectorCapabilityFilter>(
       options: _options,
       value: [value],
@@ -157,7 +156,7 @@ class const _ConnectorCatalogList({
       workspaceId: workspaceId,
       connector: connectors[index],
     ),
-    separatorBuilder: (_, _) => const SizedBox(height: 12),
+    separatorBuilder: (_, _) => const AuraSizedBox(height: .smd),
     itemCount: connectors.length,
   );
 }

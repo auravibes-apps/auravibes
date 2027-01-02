@@ -1,5 +1,4 @@
 import 'package:auravibes_ui/ui.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:widgetbook/widgetbook.dart';
 import 'package:widgetbook_workspace/aura_ui/story_helpers.dart';
 
@@ -24,8 +23,7 @@ const _meta = Meta(
 abstract final class _StorybookDefinitions {
   static final $Progress = _Story(
     name: 'Progress',
-    setup: (context, child, args) =>
-        Padding(padding: const EdgeInsets.all(24), child: child),
+    setup: (context, child, args) => AuraPadding(child: child, padding: .large),
     modes: [ViewportMode(StoryHelpers.compactPhoneViewport)],
     args: _Args(
       value: DoubleArg(

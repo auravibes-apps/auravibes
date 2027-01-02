@@ -80,7 +80,6 @@ class const _SkillCapabilitiesPreviewContents({
       _SkillCapabilityConnectionsPreview(status: summary.status),
       _SkillCapabilityToolsPreview(tools: summary.tools),
     ],
-    spacing: .md,
     crossAxisAlignment: .start,
   );
 }

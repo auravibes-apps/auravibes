@@ -31,8 +31,7 @@ const _meta = Meta(MultiSelectionDemo.new);
 abstract final class _StorybookDefinitions {
   static final $MultiSelectionToggle = _Story(
     name: 'Multi Selection (Toggle)',
-    setup: (context, child, args) =>
-        Padding(padding: const EdgeInsets.all(16), child: child),
+    setup: (context, child, args) => AuraPadding(child: child),
     args: _Args(
       size: EnumArg(
         AuraButtonGroupSize.base,
@@ -94,7 +93,7 @@ class _MultiSelectionDemoState extends State<MultiSelectionDemo> {
         selectedValues: _selectedValues,
         onMultiChanged: (values) => setState(() => _selectedValues = values),
       ),
-      const SizedBox(height: 16),
+      const AuraSizedBox(height: .md),
       _MultiSelectionStatus(selectedValues: _selectedValues),
     ],
   );

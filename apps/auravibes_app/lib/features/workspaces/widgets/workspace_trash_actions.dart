@@ -153,10 +153,7 @@ class const _ImpactDialog({required final WorkspaceTrashBatch plan})
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 440),
       child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: _ImpactContent(plan: plan),
-        ),
+        child: AuraPadding(child: _ImpactContent(plan: plan)),
       ),
     ),
   );
@@ -204,10 +201,7 @@ class const _TrashFailureDialog({required final Object error})
   @override
   Widget build(BuildContext context) => Dialog(
     child: SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: _FailureContent(error: error),
-      ),
+      child: AuraPadding(child: _FailureContent(error: error)),
     ),
   );
 }

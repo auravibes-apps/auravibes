@@ -63,13 +63,6 @@ void main() {
       expect(AuraEdgeInsetsGeometry.none.bottom, AuraSpacing.none);
     });
 
-    test('base constant uses base spacing', () {
-      expect(AuraEdgeInsetsGeometry.base.left, AuraSpacing.base);
-      expect(AuraEdgeInsetsGeometry.base.top, AuraSpacing.base);
-      expect(AuraEdgeInsetsGeometry.base.right, AuraSpacing.base);
-      expect(AuraEdgeInsetsGeometry.base.bottom, AuraSpacing.base);
-    });
-
     test('medium constant uses md spacing', () {
       expect(AuraEdgeInsetsGeometry.medium.left, AuraSpacing.md);
       expect(AuraEdgeInsetsGeometry.medium.top, AuraSpacing.md);
@@ -141,7 +134,6 @@ void main() {
                     key: ValueKey('medium'),
                     child: AuraPadding(
                       child: SizedBox(width: 100, height: 100),
-                      padding: .medium,
                     ),
                   ),
                 ],

@@ -3,6 +3,7 @@ import 'package:auravibes_app/domain/entities/model_usage_totals.dart';
 import 'package:auravibes_app/features/chats/providers/model_usage_provider.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/utils/number_formatter.dart';
+import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,13 +32,12 @@ class const _ModelUsageSheetViewport({required final String conversationId})
 class const _ModelUsageSheetBody({required final String conversationId})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(16),
+  Widget build(BuildContext context) => AuraPadding(
     child: Column(
       crossAxisAlignment: .stretch,
       children: [
         const _ModelUsageSheetTitle(),
-        const SizedBox(height: 12),
+        const AuraSizedBox(height: .smd),
         Expanded(child: _ModelUsageContent(conversationId: conversationId)),
       ],
     ),
@@ -92,7 +92,7 @@ class const _ModelUsageData({
     return ListView(
       children: [
         _ModelUsageSummaryCard(totals: totals, locale: locale),
-        const SizedBox(height: 12),
+        const AuraSizedBox(height: .smd),
         ..._ModelUsageRequestRows.widgets(records, locale),
       ],
     );
@@ -105,8 +105,7 @@ class const _ModelUsageSummaryCard({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
+    child: AuraPadding(
       child: Column(
         crossAxisAlignment: .stretch,
         children: [
@@ -127,8 +126,7 @@ class const _ModelUsageRequestCard({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
+    child: AuraPadding(
       child: Column(
         crossAxisAlignment: .stretch,
         children: [
@@ -155,7 +153,7 @@ class const _ModelUsageMetric({
       mainAxisAlignment: .spaceBetween,
       children: [
         Expanded(child: Text(label)),
-        const SizedBox(width: 12),
+        const AuraSizedBox(width: .smd),
         Flexible(child: Text(value, textAlign: .end)),
       ],
     ),
@@ -195,8 +193,7 @@ class _ModelUsageRequestRows {
         ];
 
   static Widget _empty() => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
+    child: AuraPadding(
       child: Text(
         LocaleKeys.chats_screens_chat_conversation_model_usage_empty.tr(),
         textAlign: .center,

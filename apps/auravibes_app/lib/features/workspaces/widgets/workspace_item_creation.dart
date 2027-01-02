@@ -100,12 +100,12 @@ class const _FormFields(
     mainAxisSize: .min,
     children: [
       _Input(creation, state, submit),
-      const SizedBox(height: 16),
+      const AuraSizedBox(height: .md),
       Row(
         mainAxisAlignment: .end,
         children: [
           Flexible(child: _Cancel(state)),
-          const SizedBox(width: 8),
+          const AuraSizedBox(width: .sm),
           Flexible(child: _Button(creation, state, submit)),
         ],
       ),

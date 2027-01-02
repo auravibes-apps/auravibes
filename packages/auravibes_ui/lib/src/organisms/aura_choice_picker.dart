@@ -15,7 +15,7 @@ part 'aura_choice_option.dart';
 part 'aura_choice_picker_variant.dart';
 part 'aura_choice_picker_presentation.dart';
 
-const _disabledOpacity = 0.6;
+const double _disabledOpacity = DesignOpacity.disabled;
 
 /// A controlled list of labeled choices supporting single or multiple values.
 ///
@@ -346,7 +346,9 @@ typedef _ChipDecorationRequest = ({
 
 BoxDecoration _chipDecorationValues(_ChipDecorationRequest request) {
   return BoxDecoration(
-    color: request.isSelected ? request.accent.withValues(alpha: 0.12) : null,
+    color: request.isSelected
+        ? request.accent.withValues(alpha: DesignOpacity.tint)
+        : null,
     border: Border.all(
       color: request.isSelected ? request.accent : request.outline,
     ),

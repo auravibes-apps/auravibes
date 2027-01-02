@@ -1,9 +1,10 @@
 import 'dart:math' as math;
 
+import 'package:auravibes_ui/ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 // Wide enough that list rows inside still reach DesignBreakpoints.md (768).
-const _maxContentWidth = 840.0;
+const double _maxContentWidth = DesignLayout.contentMaxWidth;
 
 /// Caps and centers [child] on wide layouts.
 ///

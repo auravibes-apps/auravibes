@@ -13,9 +13,8 @@ const _meta = Meta(SwitchDemo.new);
 abstract final class _StorybookDefinitions {
   static final $Default = _Story(
     name: 'Default',
-    setup: (context, child, args) => StoryHelpers.constrainStoryWidth(
-      Padding(padding: const EdgeInsets.all(16), child: child),
-    ),
+    setup: (context, child, args) =>
+        StoryHelpers.constrainStoryWidth(AuraPadding(child: child)),
     args: _Args(
       size: EnumArg(
         AuraSwitchSize.base,

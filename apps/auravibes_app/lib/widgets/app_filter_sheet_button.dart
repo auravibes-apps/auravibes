@@ -62,8 +62,7 @@ class const _AppFilterSheet({
     constraints: .new(maxHeight: MediaQuery.sizeOf(context).height * 0.9),
     child: SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+      child: AuraPadding(
         child: _AppFilterSheetContents(
           filtersBuilder: filtersBuilder,
           onClearFilters: onClearFilters,
@@ -112,9 +111,9 @@ class const _AppFilterSheetFields({required final WidgetBuilder builder})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
-    child: Padding(
-      padding: const EdgeInsets.only(top: 12),
+    child: AuraPadding(
       child: builder(context),
+      padding: const .only(top: .smd),
     ),
   );
 }

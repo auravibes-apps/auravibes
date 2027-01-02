@@ -854,8 +854,8 @@ Widget _buildWrappedRow(
   context,
   data['children'],
   (children) => Wrap(
-    spacing: context.buildContext.auraTheme.spacing.base,
-    runSpacing: context.buildContext.auraTheme.spacing.base,
+    spacing: context.buildContext.auraTheme.spacing.md,
+    runSpacing: context.buildContext.auraTheme.spacing.md,
     alignment: _wrapAlignment(data['justify'] as String?),
     crossAxisAlignment: switch (alignment) {
       CrossAxisAlignment.center => WrapCrossAlignment.center,

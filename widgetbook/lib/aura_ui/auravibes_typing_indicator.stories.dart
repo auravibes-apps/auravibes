@@ -31,8 +31,7 @@ final _Defaults _typingIndicatorDefaults = _Defaults(
 abstract final class _StorybookDefinitions {
   static final $DefaultTypingIndicator = _Story(
     name: 'Default Typing Indicator',
-    setup: (context, child, args) =>
-        Padding(padding: const EdgeInsets.all(16), child: child),
+    setup: (context, child, args) => AuraPadding(child: child),
     args: _Args(
       size: EnumArg(
         AuraTypingIndicatorSize.values.first,

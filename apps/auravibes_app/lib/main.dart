@@ -698,7 +698,7 @@ ThemeData _baseThemeInputStyle(ThemeData theme, AuraColorScheme colors) {
     ),
     textSelectionTheme: .new(
       cursorColor: primary,
-      selectionColor: primary.withValues(alpha: 0.24),
+      selectionColor: primary.withValues(alpha: DesignOpacity.outline),
       selectionHandleColor: primary,
     ),
   );

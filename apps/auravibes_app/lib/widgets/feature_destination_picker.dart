@@ -103,7 +103,7 @@ class const _FeatureDestinationPickerLabel({required final String labelKey})
     mainAxisSize: .min,
     children: [
       Flexible(child: TextLocale(labelKey, maxLines: 1)),
-      const SizedBox(width: 4),
+      const AuraSizedBox(width: .xs),
       const AuraIcon(Icons.arrow_drop_down, size: .small),
     ],
   );

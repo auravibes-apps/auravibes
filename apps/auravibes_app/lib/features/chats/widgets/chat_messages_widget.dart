@@ -932,8 +932,13 @@ Widget _buildChatTimelineItem({
       ? DecoratedBox(
           key: ValueKey('focused_message_$focusedMessageId'),
           decoration: BoxDecoration(
-            border: Border.all(color: context.auraColors.primary, width: 2),
-            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: context.auraColors.primary,
+              width: DesignBorderWidth.medium,
+            ),
+            borderRadius: BorderRadius.circular(
+              context.auraTheme.borderRadius.xl2,
+            ),
           ),
           child: rendered,
         )
@@ -1158,8 +1163,13 @@ class const _ChatMessageTimelineItem({
       label: LocaleKeys.chats_screens_conversation_search_highlight.tr(),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border.all(color: context.auraColors.primary, width: 2),
-          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: context.auraColors.primary,
+            width: DesignBorderWidth.medium,
+          ),
+          borderRadius: BorderRadius.circular(
+            context.auraTheme.borderRadius.xl2,
+          ),
         ),
         child: content,
       ),
@@ -1321,7 +1331,7 @@ String? _messageCopyText(MessageEntity message, ChatA2uiRuntime? a2uiRuntime) {
 
 Color _userMessageSelectionColor(AuraColorScheme colors) {
   return Color.alphaBlend(
-    colors.primary.withValues(alpha: .24),
+    colors.primary.withValues(alpha: DesignOpacity.outline),
     colors.surfaceVariant,
   );
 }
@@ -1453,7 +1463,7 @@ class const _AttachmentPreview({
   Widget build(BuildContext context) {
     if (attachment.modality == MessageAttachmentModality.image) {
       return ClipRRect(
-        borderRadius: const BorderRadius.all(Radius.circular(12)),
+        borderRadius: .circular(context.auraTheme.borderRadius.xl2),
         child: SharedChatAttachmentImage(localPath: attachment.localPath),
       );
     }
@@ -1807,8 +1817,8 @@ class const _ForkBoundaryDivider({
     final row = Row(
       children: [
         const Expanded(child: Divider()),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+        AuraPadding(
+          padding: const .symmetric(horizontal: .sm),
           child: label,
         ),
         const Expanded(child: Divider()),
@@ -2882,7 +2892,9 @@ class const _ActivityToolCallRow({
                                   TextSpan(
                                     text: ' · $description',
                                     style: TextStyle(
-                                      color: statusColor.withValues(alpha: .72),
+                                      color: statusColor.withValues(
+                                        alpha: DesignOpacity.muted,
+                                      ),
                                       fontSize: context
                                           .auraTheme
                                           .typography
@@ -2947,8 +2959,8 @@ class const _ActivityToolCallRow({
           ],
         ),
         if (onBackground != null)
-          Padding(
-            padding: const EdgeInsets.only(left: 8),
+          AuraPadding(
+            padding: const .only(left: .sm),
             child: AuraButton(
               key: ValueKey('activity_run_in_background_${toolCall.id}'),
               onPressed: onBackground,
@@ -3039,7 +3051,7 @@ class const _ActivityToolStatusBadge({
         vertical: 1,
       ),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: .12),
+        color: color.withValues(alpha: DesignOpacity.tint),
         borderRadius: BorderRadius.circular(
           context.auraTheme.fromBorderRadius(.sm),
         ),
@@ -3398,8 +3410,8 @@ class const _ErrorMessageWidget({
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (guidanceLabel case final label?)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+            AuraPadding(
+              padding: const .only(bottom: .sm),
               child: Text(label),
             ),
           Row(
@@ -3467,8 +3479,8 @@ class const _CompactingIndicator() extends StatelessWidget {
     return AuraContainer(
       child: Row(
         children: [
-          const Padding(
-            padding: EdgeInsets.all(4),
+          const AuraPadding(
+            padding: .all(.xs),
             child: SizedBox(width: 16, height: 16, child: AuraSpinner()),
           ),
           const AuraSizedBox(width: .sm),

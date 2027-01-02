@@ -36,7 +36,7 @@ class const _MoveBody(
   @override
   Widget build(BuildContext context) => PopScope(
     child: SizedBox(
-      width: 480,
+      width: DesignLayout.dialogMedium,
       height: MediaQuery.sizeOf(context).height * 0.7,
       child: _MoveContent(this),
     ),
@@ -46,8 +46,7 @@ class const _MoveBody(
 
 class const _MoveContent(final _MoveBody state) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(16),
+  Widget build(BuildContext context) => AuraPadding(
     child: Column(
       children: [
         const TextLocale(LocaleKeys.workspace_items_move),

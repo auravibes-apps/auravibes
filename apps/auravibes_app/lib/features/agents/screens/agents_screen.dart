@@ -553,7 +553,7 @@ class const _AgentFilters({
           value: _typeFilterValue(state.type),
         ),
       ),
-      const SizedBox(width: 8),
+      const AuraSizedBox(width: .sm),
       Expanded(
         child: _AgentFilter(
           type: .status,
@@ -643,13 +643,13 @@ const _statusOptions = <AuraDropdownOption<String>>[
 class const _AgentLoadError({required final VoidCallback onRetry})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext _) => Padding(
-    padding: const EdgeInsets.all(8),
+  Widget build(BuildContext _) => AuraPadding(
     child: AuraButton(
       onPressed: onRetry,
       child: const TextLocale(LocaleKeys.common_reload),
       variant: .outlined,
     ),
+    padding: .small,
   );
 }
 
@@ -659,8 +659,7 @@ class const _LoadMore({
   required final VoidCallback onPressed,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext _) => Padding(
-    padding: const EdgeInsets.all(8),
+  Widget build(BuildContext _) => AuraPadding(
     child: AuraColumn(
       children: [
         if (failed)
@@ -678,6 +677,7 @@ class const _LoadMore({
       spacing: .xs,
       mainAxisSize: .min,
     ),
+    padding: .small,
   );
 }
 
@@ -729,7 +729,7 @@ class const _AgentsListView({
   }
 
   Widget _separatorBuilder(BuildContext _, _) {
-    return const SizedBox(height: 8);
+    return const AuraSizedBox(height: .sm);
   }
 }
 

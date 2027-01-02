@@ -95,9 +95,9 @@ class const _ToolsScreenMainContent({required final String workspaceId})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(8),
+    return AuraPadding(
       child: _ToolsScreenContent(workspaceId: workspaceId),
+      padding: .small,
     );
   }
 }

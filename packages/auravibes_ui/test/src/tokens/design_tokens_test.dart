@@ -107,14 +107,6 @@ void main() {
     });
   });
 
-  group('DesignInputSizes', () {
-    test('has expected input size values', () {
-      expect(DesignInputSizes.heightSm, 48);
-      expect(DesignInputSizes.heightMd, 56);
-      expect(DesignInputSizes.heightLg, 64);
-    });
-  });
-
   group('DesignShadows', () {
     test('has expected shadow definitions', () {
       expect(DesignShadows.sm.color, const Color(0x0D000000));
@@ -130,7 +122,7 @@ void main() {
     test('has all expected values', () {
       expect(AuraSpacing.values, hasLength(9));
       expect(AuraSpacing.values, contains(AuraSpacing.none));
-      expect(AuraSpacing.values, contains(AuraSpacing.base));
+      expect(AuraSpacing.values, contains(AuraSpacing.smd));
       expect(AuraSpacing.values, contains(AuraSpacing.xs));
       expect(AuraSpacing.values, contains(AuraSpacing.sm));
       expect(AuraSpacing.values, contains(AuraSpacing.md));

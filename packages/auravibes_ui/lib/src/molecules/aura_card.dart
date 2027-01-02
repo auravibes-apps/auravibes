@@ -195,7 +195,7 @@ class _AuraCardAppearance {
     if (tint == null) return colors.surface;
 
     return Color.alphaBlend(
-      colors.colorFor(tint).withValues(alpha: 0.08),
+      colors.colorFor(tint).withValues(alpha: DesignOpacity.hover),
       colors.surface,
     );
   }

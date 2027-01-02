@@ -567,7 +567,6 @@ class _WorkspaceDiscoveryPage extends StatelessWidget {
                if (state._error case final error?)
                  TextLocale(error.localizationKey),
              ],
-             spacing: .md,
            ),
            onBack: state._backToIntroRouteChooser,
            backKey: const Key('workspace_setup_back_to_creation_button'),
@@ -627,7 +626,6 @@ class _WorkspaceSetupLegacyBody extends StatelessWidget {
            if (state._error case final error?)
              TextLocale(error.localizationKey),
          ],
-         spacing: .md,
          crossAxisAlignment: .stretch,
        );
 
@@ -701,7 +699,6 @@ class _WorkspaceIntroChoices extends StatelessWidget {
           ],
           if (state._error case final error?) TextLocale(error.localizationKey),
         ],
-        spacing: .md,
         crossAxisAlignment: .stretch,
       );
 
@@ -772,7 +769,6 @@ class const _WorkspaceSetupChoices({
             : 'intro_flow.choice.body',
       ),
     ],
-    spacing: .md,
     crossAxisAlignment: .stretch,
   );
 }
@@ -954,7 +950,6 @@ class _WorkspaceConnectAccounts extends StatelessWidget {
              AsyncLoading() => const Center(child: AuraSpinner()),
            },
          ],
-         spacing: .md,
        );
 
   final Widget _child;

@@ -447,7 +447,7 @@ class const _McpCatalogListingList({
       children: [
         _McpCatalogSearchInput(owner: owner),
         _McpCatalogFilterRow(owner: owner),
-        const SizedBox(height: 8),
+        const AuraSizedBox(height: .sm),
         _McpCatalogListingResults(
           owner: owner,
           available: available,
@@ -483,7 +483,7 @@ class const _McpCatalogFilterRow({required final _McpCatalogBrowserState owner})
           onChanged: owner._updateTransport,
         ),
       ),
-      const SizedBox(width: 8),
+      const AuraSizedBox(width: .sm),
       Expanded(
         child: _McpCatalogFilterInput(
           labelKey: LocaleKeys.mcp_catalog_authentication,
@@ -617,7 +617,7 @@ class const _McpCatalogConfigureContent({
     children: [
       _McpCatalogConfigurationTitle(listing: listing, option: option),
       Text(listing.description),
-      const SizedBox(height: 12),
+      const AuraSizedBox(height: .smd),
       _McpCatalogCredentialFields(owner: owner, fields: option.fields),
       _McpCatalogDeviceCode(code: owner._deviceCode),
       _McpCatalogFeedback(

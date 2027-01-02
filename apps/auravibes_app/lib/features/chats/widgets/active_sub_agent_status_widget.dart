@@ -318,12 +318,12 @@ class const _ActiveSubAgentChooserList({
 
 class const _ActiveSubAgentChooserTitle() extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
+  Widget build(BuildContext context) => AuraPadding(
     child: Text(
       LocaleKeys.chats_screens_chat_conversation_active_sub_agents_title.tr(),
       style: Theme.of(context).textTheme.titleLarge,
     ),
+    padding: const .only(bottom: .sm),
   );
 }
 

@@ -2576,7 +2576,7 @@ class const _ChatConversationControlsLayout({
         idleActivitySummary: _IdleConversationActivityLabel(activity: activity),
       ),
     ],
-    spacing: activity.activityKey == 'idle' ? .none : .base,
+    spacing: activity.activityKey == 'idle' ? .none : .md,
   );
 }
 

@@ -531,7 +531,7 @@ Color _messageBackground(
   AuraMessageBubble message,
   AuraColorScheme auraColors,
 ) => message.status == AuraMessageDeliveryStatus.error
-    ? auraColors.error.withValues(alpha: 0.1)
+    ? auraColors.error.withValues(alpha: DesignOpacity.tint)
     : _messageBaseColor(message, auraColors);
 
 Color _messageBaseColor(

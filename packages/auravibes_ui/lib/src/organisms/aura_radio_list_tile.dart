@@ -1,3 +1,5 @@
+import 'package:auravibes_ui/src/atoms/aura_edge_insets_geometry.dart';
+import 'package:auravibes_ui/src/atoms/aura_sized_box.dart';
 import 'package:auravibes_ui/src/molecules/aura_radio_option.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
 import 'package:auravibes_ui/src/tokens/design_tokens.dart';
@@ -218,7 +220,7 @@ class _AuraRadioListTileContentData<T> {
                disabled: onChanged == null,
              ),
            ),
-           const SizedBox(width: 12),
+           const AuraSizedBox(width: .smd),
            Expanded(
              child: _AuraRadioListTileText(title: title, subtitle: subtitle),
            ),
@@ -271,8 +273,7 @@ class const _AuraRadioListTileSubtitle({required final Widget child})
 
 class _AuraRadioListTileSubtitleData {
   new({required Widget child, required BuildContext context})
-    : child = Padding(
-        padding: const EdgeInsets.only(top: 4),
+    : child = AuraPadding(
         child: DefaultTextStyle(
           style:
               Theme.of(context).textTheme.bodySmall
@@ -283,6 +284,7 @@ class _AuraRadioListTileSubtitleData {
               ),
           child: child,
         ),
+        padding: const .only(top: .xs),
       );
 
   final Widget child;

@@ -142,9 +142,7 @@ class const _ToolSummaryRow({
             isWorkspaceEnabled: isWorkspaceEnabled,
           ),
         ],
-        spacing: .md,
       ),
-      padding: .medium,
     );
   }
 }
@@ -177,7 +175,7 @@ BoxDecoration _toolIconDecoration(
   required bool isWorkspaceEnabled,
 }) => BoxDecoration(
   color: isEnabled && isWorkspaceEnabled
-      ? context.auraColors.primary.withValues(alpha: 0.1)
+      ? context.auraColors.primary.withValues(alpha: DesignOpacity.tint)
       : context.auraColors.surfaceVariant,
   borderRadius: BorderRadius.all(
     .circular(context.auraTheme.fromBorderRadius(.md)),
@@ -269,7 +267,6 @@ class const _ToolPermissionSection({
             spacing: .sm,
             crossAxisAlignment: .start,
           ),
-          padding: .medium,
         ),
       ],
       spacing: .none,

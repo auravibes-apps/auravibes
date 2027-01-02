@@ -301,7 +301,6 @@ class const _CloudAuthEmbeddedBody({
       fields,
       _CloudAccountAuthModeActions(data: data),
     ],
-    spacing: .md,
     crossAxisAlignment: .stretch,
   );
 }

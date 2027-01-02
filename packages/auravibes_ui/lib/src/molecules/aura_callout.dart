@@ -49,7 +49,9 @@ class _AuraCalloutSurface extends StatelessWidget {
     required double radius,
   }) : _child = DecoratedBox(
          decoration: BoxDecoration(
-           color: colors.colorFor(callout.tint).withValues(alpha: 0.12),
+           color: colors
+               .colorFor(callout.tint)
+               .withValues(alpha: DesignOpacity.tint),
            borderRadius: BorderRadius.circular(radius),
          ),
          child: _AuraCalloutContent(callout: callout, spacing: theme.spacing),

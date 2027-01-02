@@ -88,7 +88,6 @@ class const _MarkdownPreviewHeader({
       if (!isReadOnly)
         _MarkdownPreviewEditButton(editKey: editKey, onEdit: onEdit),
     ],
-    spacing: .md,
   );
 }
 

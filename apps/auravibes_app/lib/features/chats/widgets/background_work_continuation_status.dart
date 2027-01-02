@@ -1,6 +1,7 @@
 import 'package:auravibes_app/features/chats/models/background_work_continuation_preview.dart';
 import 'package:auravibes_app/features/chats/providers/background_work_continuation_provider.dart';
 import 'package:auravibes_server_client/auravibes_server_client.dart';
+import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -82,7 +83,7 @@ class const _BackgroundWorkResultContent({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 560,
+    width: DesignLayout.dialogLarge,
     child: SingleChildScrollView(
       child: SelectableText(_backgroundWorkResult(work)),
     ),

@@ -654,11 +654,11 @@ class const _McpAppToolApprovalMessage({
           namedArgs: {'tool': toolName},
         ),
       ),
-      const SizedBox(height: 12),
+      const AuraSizedBox(height: .smd),
       const TextLocale(
         LocaleKeys.chats_screens_chat_conversation_activity_arguments,
       ),
-      const SizedBox(height: 4),
+      const AuraSizedBox(height: .xs),
       SizedBox(
         height: 160,
         child: SingleChildScrollView(

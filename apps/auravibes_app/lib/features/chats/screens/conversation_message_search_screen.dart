@@ -158,11 +158,10 @@ class const _ConversationSearchBody({
       crossAxisAlignment: .stretch,
       children: [
         controls,
-        const SizedBox(height: 8),
+        const AuraSizedBox(height: .sm),
         Expanded(child: results),
       ],
     ),
-    padding: .medium,
   );
 }
 
@@ -343,8 +342,7 @@ class const _ConversationMessageSearchResultSubtitle({
   required final _ConversationSearchScope scope,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 4),
+  Widget build(BuildContext context) => AuraPadding(
     child: Column(
       crossAxisAlignment: .start,
       children: [
@@ -352,6 +350,7 @@ class const _ConversationMessageSearchResultSubtitle({
         _ConversationMessageSearchResultMetadata(result: result, scope: scope),
       ],
     ),
+    padding: const .only(top: .xs),
   );
 }
 
@@ -452,18 +451,17 @@ class const _SearchResultsStatus({
 
 class const _SearchEmptyStatus() extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 24),
+  Widget build(BuildContext context) => const AuraPadding(
     child: Center(
       child: TextLocale(LocaleKeys.chats_screens_conversation_search_empty),
     ),
+    padding: .symmetric(vertical: .lg),
   );
 }
 
 class const _SearchLoadingStatus() extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 24),
+  Widget build(BuildContext context) => const AuraPadding(
     child: Center(
       child: AuraColumn(
         children: [
@@ -474,6 +472,7 @@ class const _SearchLoadingStatus() extends StatelessWidget {
         mainAxisSize: .min,
       ),
     ),
+    padding: .symmetric(vertical: .lg),
   );
 }
 
@@ -483,8 +482,7 @@ class const _SearchResultsErrorBanner({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => visible
-      ? Padding(
-          padding: const EdgeInsets.only(bottom: 8),
+      ? AuraPadding(
           child: Row(
             children: [
               Expanded(
@@ -495,10 +493,11 @@ class const _SearchResultsErrorBanner({
                   tint: .error,
                 ),
               ),
-              const SizedBox(width: 8),
+              const AuraSizedBox(width: .sm),
               _SearchResultsRetryButton(onRetry: onRetry),
             ],
           ),
+          padding: const .only(bottom: .sm),
         )
       : const SizedBox.shrink();
 }
@@ -543,8 +542,7 @@ class const _SearchResultsFooter({
   Widget build(BuildContext context) {
     if (!hasMore) return const SizedBox.shrink();
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
+    return AuraPadding(
       child: AuraButton(
         onPressed: () => unawaited(loadNextPage()),
         child: const TextLocale(
@@ -555,6 +553,7 @@ class const _SearchResultsFooter({
         isLoading: isLoading,
         disabled: isLoading,
       ),
+      padding: const .only(top: .sm),
     );
   }
 }

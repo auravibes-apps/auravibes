@@ -21,9 +21,8 @@ final _Defaults _radiusScopeDefaults = _Defaults(
 abstract final class _StorybookDefinitions {
   static final $SelectionAndAdjustment = _Story(
     name: 'Selection and Adjustment',
-    setup: (context, child, args) => StoryHelpers.constrainStoryWidth(
-      Padding(padding: const EdgeInsets.all(16), child: child),
-    ),
+    setup: (context, child, args) =>
+        StoryHelpers.constrainStoryWidth(AuraPadding(child: child)),
     args: _Args(
       level: EnumArg(.xl, name: 'Outer level', values: AuraBorderRadius.values),
       delta: DoubleArg(

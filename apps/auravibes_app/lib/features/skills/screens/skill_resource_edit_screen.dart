@@ -240,19 +240,19 @@ class const _SkillResourceScreenContent({
 class const _SkillResourceParentTitle({required final String title})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(12),
+  Widget build(BuildContext context) => AuraPadding(
     child: Text(
       LocaleKeys.skills_resource_parent.tr(args: [title], context: context),
     ),
+    padding: const .all(.smd),
   );
 }
 
 class const _SkillResourceReadOnlyMessage() extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.all(12),
+  Widget build(BuildContext context) => const AuraPadding(
     child: TextLocale(LocaleKeys.skills_screen_app_read_only),
+    padding: .all(.smd),
   );
 }
 
@@ -500,7 +500,6 @@ class const _SkillResourceFormCard({
         _SkillResourceContentFields(state: state, isReadOnly: isReadOnly),
         if (!isReadOnly) _SkillResourceFormActions(state: state),
       ],
-      spacing: .md,
       crossAxisAlignment: .start,
     ),
   );
@@ -517,7 +516,6 @@ class const _SkillResourceIdentityFields({
       if (slug case final slug?) _SkillResourceSlugField(slug: slug),
       _SkillResourceTitleInput(state: state, isReadOnly: isReadOnly),
     ],
-    spacing: .md,
     crossAxisAlignment: .start,
   );
 }
@@ -548,7 +546,6 @@ class const _SkillResourceContentFields({
       _SkillResourceDescriptionField(state: state, isReadOnly: isReadOnly),
       _SkillResourceContentField(state: state, isReadOnly: isReadOnly),
     ],
-    spacing: .md,
     crossAxisAlignment: .start,
   );
 }

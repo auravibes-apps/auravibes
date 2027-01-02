@@ -554,9 +554,9 @@ class const _CreateTypeSelectorPadding({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(12),
+    return AuraPadding(
       child: _TypeSelector(value: form.type, onChanged: form.onTypeChanged),
+      padding: const .all(.smd),
     );
   }
 }
@@ -578,8 +578,7 @@ class const _ModelProviderCreateContent({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(12),
+    return AuraPadding(
       child: AddModelProviderWidget(
         workspaceId: form.workspaceId,
         routeExitGuard: form.routeExitGuard,
@@ -587,6 +586,7 @@ class const _ModelProviderCreateContent({
         showHeader: false,
         initialModelProviderId: form.initialModelProviderId,
       ),
+      padding: const .all(.smd),
     );
   }
 }
@@ -759,7 +759,6 @@ class const _ConnectorConnectionCard({
           _ConnectorConnectionValueField.fromCard(this),
           _CredentialSaveAction._fromConnectorCard(this),
         ],
-        spacing: .md,
         crossAxisAlignment: .start,
       ),
     );

@@ -5,7 +5,7 @@ import 'package:auravibes_ui/src/atoms/aura_pressable.dart';
 import 'package:auravibes_ui/src/atoms/aura_tile.dart' show AuraTileVariant;
 import 'package:auravibes_ui/src/colors/color_contrast.dart';
 import 'package:auravibes_ui/src/molecules/aura_card.dart';
-import 'package:auravibes_ui/src/tokens/aura_theme.dart';
+import 'package:auravibes_ui/src/tokens/tokens.dart';
 // Retain Material; ponytail: Remove after UI decoupling.
 // ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart';
@@ -489,7 +489,7 @@ class _AuraPopupMenuItemButton extends StatelessWidget {
     final interactionColor = _popupMenuItemColor(item.variant, colors);
     final contentColor = item.onTap != null
         ? interactionColor
-        : colors.onSurfaceVariant.withValues(alpha: 0.6);
+        : colors.onSurfaceVariant.withValues(alpha: DesignOpacity.disabled);
 
     return _AuraPopupMenuPressable(
       item: item,

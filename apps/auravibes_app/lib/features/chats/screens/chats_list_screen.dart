@@ -140,7 +140,7 @@ class const _ChatsListNewChatButton({
         ),
       ),
       if (showBackupActions) ...[
-        const SizedBox(width: 8),
+        const AuraSizedBox(width: .sm),
         _ConversationArchiveImportButton(workspaceId: workspaceId),
       ],
     ],
@@ -261,15 +261,15 @@ class const _IncompleteAgentContextImportContent({
       const TextLocale(
         LocaleKeys.chats_screens_chats_list_archive_incomplete_description,
       ),
-      const SizedBox(height: 12),
+      const AuraSizedBox(height: .smd),
       const TextLocale(
         LocaleKeys.chats_screens_chats_list_archive_incomplete_affected,
       ),
-      const SizedBox(height: 4),
+      const AuraSizedBox(height: .xs),
       for (final conversation in affected)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 4),
+        AuraPadding(
           child: Text(conversation.title),
+          padding: const .only(bottom: .xs),
         ),
     ],
   );

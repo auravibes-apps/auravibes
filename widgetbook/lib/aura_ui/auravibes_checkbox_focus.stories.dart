@@ -23,8 +23,7 @@ final _Defaults _focusDefaults = _Defaults(
 abstract final class _StorybookDefinitions {
   static final $FocusStates = _Story(
     name: 'Focus States',
-    setup: (context, child, args) => Padding(
-      padding: const EdgeInsets.all(16),
+    setup: (context, child, args) => AuraPadding(
       child: Column(
         mainAxisSize: .min,
         children: [
@@ -34,12 +33,12 @@ abstract final class _StorybookDefinitions {
               mainAxisSize: .min,
               children: [
                 child,
-                const SizedBox(width: 12),
+                const AuraSizedBox(width: .smd),
                 const Text('Focused'),
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const AuraSizedBox(height: .md),
           _FocusStateRow(label: 'Not focused', value: args.selected),
         ],
       ),
@@ -68,7 +67,7 @@ class const _FocusStateRow({
       mainAxisSize: .min,
       children: [
         AuraCheckbox(value: value, onChanged: _noopCheckboxChanged),
-        const SizedBox(width: 12),
+        const AuraSizedBox(width: .smd),
         Text(label, style: .new(color: context.auraColors.onSurface)),
       ],
     );

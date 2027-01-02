@@ -20,7 +20,7 @@ abstract final class _StorybookDefinitions {
         maxWidth: 360,
         minHeight: 260,
       ),
-      child: Padding(padding: const EdgeInsets.all(16), child: child),
+      child: AuraPadding(child: child),
     ),
     args: _Args(
       variant: EnumArg(

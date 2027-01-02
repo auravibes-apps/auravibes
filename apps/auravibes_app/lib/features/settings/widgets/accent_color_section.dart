@@ -85,7 +85,7 @@ class const _AccentColorTileTrailing({required final double hue})
     mainAxisSize: .min,
     children: [
       _HueSwatch(hue: hue),
-      const SizedBox(width: 8),
+      const AuraSizedBox(width: .sm),
       Icon(
         Icons.arrow_forward_ios,
         size: 16,
@@ -202,7 +202,7 @@ class const _HueSliderControl({
     activeTrackColor: Colors.transparent,
     inactiveTrackColor: Colors.transparent,
     thumbColor: colors.onSurface,
-    overlayColor: colors.primary.withValues(alpha: 0.12),
+    overlayColor: colors.primary.withValues(alpha: DesignOpacity.tint),
   );
 }
 

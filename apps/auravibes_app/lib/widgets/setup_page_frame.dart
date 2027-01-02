@@ -7,14 +7,16 @@ class const SetupPageFrame({
   super.key,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(24),
+  Widget build(BuildContext context) => AuraPadding(
     child: LayoutBuilder(
       builder: (context, constraints) =>
           _SetupPageLayout(page: page, maxHeight: constraints.maxHeight),
     ),
+    padding: .large,
   );
 }
+
+const _footerGap = AuraSizedBox(height: .md);
 
 class const _SetupPageLayout({
   required final SetupPagePresentation page,
@@ -33,7 +35,7 @@ class const _SetupPageLayout({
             : _SetupPageContent(page: page),
       ),
       if (page.onBack != null || page.actions != null) ...[
-        const SizedBox(height: 16),
+        _footerGap,
         _SetupPageFooter(page: page, maxHeight: maxHeight),
       ],
     ],
@@ -82,7 +84,7 @@ class _SetupPageFooterActions extends StatelessWidget {
               semanticLabel: 'intro_flow.back'.tr(),
               tooltip: 'intro_flow.back'.tr(),
             ),
-            const SizedBox(width: 12),
+            const AuraSizedBox(width: .smd),
           ],
           if (page.actions case final actions?) Expanded(child: actions),
         ],
@@ -102,10 +104,10 @@ class const _SetupPageContent({required final SetupPagePresentation page})
     children: [
       Semantics(child: page.heading, header: true),
       if (page.description case final description?) ...[
-        const SizedBox(height: 12),
+        const AuraSizedBox(height: .smd),
         description,
       ],
-      const SizedBox(height: 24),
+      const AuraSizedBox(height: .lg),
       if (page.scrollBody) page.body else Expanded(child: page.body),
     ],
   );

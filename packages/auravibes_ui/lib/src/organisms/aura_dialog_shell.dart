@@ -36,7 +36,7 @@ class const _AuraDialogShellFrame({required final AuraDialogShell shell})
       color: DesignColors.transparent,
       child: Container(
         decoration: _dialogShellDecoration(context),
-        constraints: const BoxConstraints(maxWidth: 400),
+        constraints: const BoxConstraints(maxWidth: DesignLayout.dialogSmall),
         margin: const EdgeInsets.symmetric(horizontal: 24),
         child: _AuraDialogShellContent(shell: shell),
       ),

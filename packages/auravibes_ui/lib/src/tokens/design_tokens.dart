@@ -174,11 +174,53 @@ class DesignDuration._() {
   static const Duration slow = .new(milliseconds: 300);
 }
 
+/// Opacity levels for state layers, tints, and de-emphasized content.
+class DesignOpacity._() {
+  /// Hover and pressed state layers.
+  static const double hover = 0.08;
+
+  /// Tinted backgrounds.
+  static const double tint = 0.12;
+
+  /// Soft outlines and dividers.
+  static const double outline = 0.24;
+
+  /// Disabled content.
+  static const double disabled = 0.6;
+
+  /// Secondary content.
+  static const double muted = 0.75;
+}
+
+/// Widths of the app's recurring layout regions, in logical pixels.
+class DesignLayout._() {
+  /// Confirmation and single-field dialogs.
+  static const double dialogSmall = 400;
+
+  /// Form dialogs.
+  static const double dialogMedium = 480;
+
+  /// Dialogs holding lists or previews.
+  static const double dialogLarge = 560;
+
+  /// Widest readable page content.
+  static const double contentMaxWidth = 840;
+
+  /// Navigation sidebar.
+  static const double sidebarWidth = 260;
+
+  /// Master pane beside a detail view.
+  static const double masterPaneWidth = 180;
+}
+
 /// Breakpoint tokens for responsive design.
 ///
 /// All values are in logical pixels, defining screen width thresholds
 /// for responsive layout adjustments.
 class DesignBreakpoints._() {
+  /// Compact breakpoint (600px) below which layouts use a single column.
+  static const double compact = 600;
+
   /// Small breakpoint (640px) for mobile devices and narrow screens.
   static const double sm = 640;
 
@@ -193,29 +235,6 @@ class DesignBreakpoints._() {
 
   /// 2X large breakpoint (1536px) for ultra-wide displays and large monitors.
   static const double xl2 = 1536;
-}
-
-/// Input size tokens for consistent form input dimensions and spacing.
-///
-/// Defines heights and padding for small, medium, and large input variants.
-class DesignInputSizes._() {
-  /// Small input height (48px) for compact input fields.
-  static const double heightSm = 48;
-
-  /// Medium input height (56px) for standard input fields.
-  static const double heightMd = 56;
-
-  /// Large input height (64px) for prominent input fields.
-  static const double heightLg = 64;
-
-  /// Small input padding for compact input fields.
-  static const EdgeInsets paddingSm = .symmetric(vertical: 6, horizontal: 8);
-
-  /// Medium input padding for standard input fields.
-  static const EdgeInsets paddingMd = .symmetric(vertical: 8, horizontal: 12);
-
-  /// Large input padding for prominent input fields.
-  static const EdgeInsets paddingLg = .symmetric(vertical: 12, horizontal: 16);
 }
 
 /// Shadow tokens for consistent elevation and depth effects.
@@ -274,14 +293,14 @@ enum AuraSpacing {
   /// No spacing.
   none,
 
-  /// Common spacing.
-  base,
-
   /// Extra small spacing.
   xs,
 
   /// Small spacing.
   sm,
+
+  /// Between small and medium spacing.
+  smd,
 
   /// Medium spacing.
   md,
@@ -311,6 +330,9 @@ enum AuraBorderRadius {
   /// Small border radius for subtle rounding.
   sm,
 
+  /// Between small and medium border radius.
+  smd,
+
   /// Medium border radius for standard button rounding.
   md,
 
@@ -319,6 +341,9 @@ enum AuraBorderRadius {
 
   /// Extra large border radius for prominent rounded elements.
   xl,
+
+  /// 2X extra large border radius for sheets and bubbles.
+  xl2,
 
   /// Full border radius for perfectly circular elements.
   full,

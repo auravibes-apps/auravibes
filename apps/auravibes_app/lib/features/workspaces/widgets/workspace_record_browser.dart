@@ -620,7 +620,7 @@ class const _ColumnHeading({
           WorkspaceColumnTypeLabel.iconFor(column.type),
           size: _columnIconSize,
         ),
-        const SizedBox(width: 8),
+        const AuraSizedBox(width: .sm),
         Expanded(child: Text(column.name, overflow: .ellipsis)),
         _ColumnResizeHandle(width, onResize, onResizeEnd),
       ],
@@ -706,7 +706,9 @@ class const _GridRecord(
   bool get _canSelect => _selecting && owner.draft.canSelect(record);
   WidgetStateProperty<Color?>? get _hoverColor =>
       owner.draft.hovered.value == record.id
-      ? WidgetStatePropertyAll(colors.onSurface.withValues(alpha: 0.08))
+      ? WidgetStatePropertyAll(
+          colors.onSurface.withValues(alpha: DesignOpacity.hover),
+        )
       : null;
 
   DataRow create() => DataRow(
@@ -1012,7 +1014,9 @@ class const _CellBox(
 
   Color? _color(ColorScheme colors) {
     if (cell._editing) return colors.primaryContainer;
-    if (cell._selected) return colors.primary.withValues(alpha: 0.12);
+    if (cell._selected) {
+      return colors.primary.withValues(alpha: DesignOpacity.tint);
+    }
     if (_guide) return colors.surfaceContainerHighest;
 
     return null;
@@ -1574,9 +1578,9 @@ class const _OverlayForm(final _ComplexCellOverlay editor)
 
 class const _OverlayReferenceHint() extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(horizontal: 12),
+  Widget build(BuildContext context) => const AuraPadding(
     child: TextLocale(LocaleKeys.workspace_items_reference_apply_row_hint),
+    padding: .symmetric(horizontal: .smd),
   );
 }
 

@@ -95,7 +95,7 @@ void main() {
       within('column-default', find.text('Column item 2')),
       findsOneWidget,
     );
-    expect(defaultColumn.spacing, AuraSpacing.base);
+    expect(defaultColumn.spacing, AuraSpacing.md);
     expect(
       column('column-cross-axis').crossAxisAlignment,
       CrossAxisAlignment.start,
@@ -120,7 +120,7 @@ void main() {
     );
     expect(within('row-default', find.text('Row item 1')), findsOneWidget);
     expect(within('row-default', find.text('Row item 2')), findsOneWidget);
-    expect(defaultRow.spacing, AuraSpacing.base);
+    expect(defaultRow.spacing, AuraSpacing.md);
     expect(row('row-cross-axis').crossAxisAlignment, CrossAxisAlignment.end);
     expect(
       row('row-main-axis-alignment').mainAxisAlignment,

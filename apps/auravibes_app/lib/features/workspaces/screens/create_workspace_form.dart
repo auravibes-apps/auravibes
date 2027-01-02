@@ -435,7 +435,6 @@ class _CreateWorkspaceFields extends StatelessWidget {
             _WorkspaceCreationInputs(data: data),
             _WorkspaceCreationAction(data: data),
           ],
-          spacing: .md,
           crossAxisAlignment: .stretch,
         ),
         final builder => builder(

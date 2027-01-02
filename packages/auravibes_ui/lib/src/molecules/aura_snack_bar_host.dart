@@ -344,10 +344,8 @@ class _AuraSnackBarOverlayEntryState extends State<_AuraSnackBarOverlayEntry>
     );
   }
 
-  AnimationController _createAnimationController() => AnimationController(
-    duration: const Duration(milliseconds: 300),
-    vsync: this,
-  );
+  AnimationController _createAnimationController() =>
+      AnimationController(duration: DesignDuration.slow, vsync: this);
 
   Animation<Offset> _createSlideAnimation(AnimationController controller) =>
       Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero).animate(

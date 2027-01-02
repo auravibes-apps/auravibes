@@ -347,6 +347,8 @@ class const _NewRecordDialog({
   );
 }
 
+const double _newColumnDialogWidth = DesignLayout.dialogMedium;
+
 class const _NewColumnDialog({
   required final _TableContents owner,
   required final _TableNavigation navigation,
@@ -355,7 +357,10 @@ class const _NewColumnDialog({
   @override
   Widget build(BuildContext context) => Dialog(
     child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 480, maxHeight: 550),
+      constraints: const BoxConstraints(
+        maxWidth: _newColumnDialogWidth,
+        maxHeight: 550,
+      ),
       child: WorkspaceColumnEditor(
         workspaceId: owner.workspaceId,
         table: owner.table,

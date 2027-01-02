@@ -219,7 +219,9 @@ class _AuraInputState extends State<AuraInput> {
         hint: switch (widget.placeholder) {
           final placeholder? => DefaultTextStyle.merge(
             style: .new(
-              color: auraColors.onSurfaceVariant.withValues(alpha: 0.75),
+              color: auraColors.onSurfaceVariant.withValues(
+                alpha: DesignOpacity.muted,
+              ),
             ),
             child: placeholder,
           ),
@@ -322,10 +324,21 @@ class _AuraInputState extends State<AuraInput> {
   }
 
   EdgeInsets _getPadding() {
+    final spacing = context.auraTheme.spacing;
+
     return switch (widget.size) {
-      AuraInputSize.small => DesignInputSizes.paddingSm,
-      AuraInputSize.medium => DesignInputSizes.paddingMd,
-      AuraInputSize.large => DesignInputSizes.paddingLg,
+      AuraInputSize.small => .symmetric(
+        vertical: spacing.xs,
+        horizontal: spacing.sm,
+      ),
+      AuraInputSize.medium => .symmetric(
+        vertical: spacing.sm,
+        horizontal: spacing.smd,
+      ),
+      AuraInputSize.large => .symmetric(
+        vertical: spacing.smd,
+        horizontal: spacing.md,
+      ),
     };
   }
 

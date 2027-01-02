@@ -396,9 +396,9 @@ class const _McpElicitationCardFrame({
       crossAxisAlignment: .start,
       children: [
         _McpElicitationCardHeading(request: request),
-        const SizedBox(height: 8),
+        const AuraSizedBox(height: .sm),
         content,
-        const SizedBox(height: 12),
+        const AuraSizedBox(height: .smd),
         _McpElicitationCardActions(
           primaryAction: primaryAction,
           onDecline: onDecline,
@@ -418,7 +418,7 @@ class const _McpElicitationCardHeading({
     children: [
       TextLocale(_titleKey(request.mode), args: [request.serverName]),
       if (request.message.isNotEmpty) ...[
-        const SizedBox(height: 8),
+        const AuraSizedBox(height: .sm),
         Text(request.message),
       ],
     ],
@@ -516,8 +516,7 @@ class const _McpElicitationFormFieldRow({
   required final void Function(String, Object?) onChanged,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 12),
+  Widget build(BuildContext context) => AuraPadding(
     child: _McpElicitationField(
       data: (
         info: _mcpElicitationFieldInfo(
@@ -529,6 +528,7 @@ class const _McpElicitationFormFieldRow({
         onChanged: (value) => onChanged(entry.key, value),
       ),
     ),
+    padding: const .only(top: .smd),
   );
 }
 
@@ -545,7 +545,7 @@ class const _McpElicitationUrlDetails({
       _McpElicitationIntlHostNotice(details: details),
       _McpElicitationUrlValidationNotice(details: details),
       _McpElicitationUrlOpenFailure(error: openError),
-      const SizedBox(height: 8),
+      const AuraSizedBox(height: .sm),
       const TextLocale(LocaleKeys.mcp_elicitation_url_review),
     ],
   );
@@ -563,7 +563,7 @@ class const _McpElicitationUrlTarget({
         LocaleKeys.mcp_elicitation_url_host,
         args: [details.host.host ?? details.uri?.host ?? ''],
       ),
-      const SizedBox(height: 4),
+      const AuraSizedBox(height: .xs),
       SelectableText(request.url ?? ''),
     ],
   );
@@ -576,7 +576,10 @@ class const _McpElicitationUrlOpenFailure({
   Widget build(BuildContext context) => switch (error) {
     final value? => Column(
       crossAxisAlignment: .start,
-      children: [const SizedBox(height: 8), TextLocale(value.localizationKey)],
+      children: [
+        const AuraSizedBox(height: .sm),
+        TextLocale(value.localizationKey),
+      ],
     ),
     null => const SizedBox.shrink(),
   };
@@ -589,7 +592,10 @@ class const _McpElicitationFormValidationNotice({
   Widget build(BuildContext context) => switch (error) {
     final value? => Column(
       crossAxisAlignment: .start,
-      children: [const SizedBox(height: 8), TextLocale(value.localizationKey)],
+      children: [
+        const AuraSizedBox(height: .sm),
+        TextLocale(value.localizationKey),
+      ],
     ),
     null => const SizedBox.shrink(),
   };
@@ -603,7 +609,7 @@ class const _McpElicitationIntlHostNotice({
     crossAxisAlignment: .start,
     children: [
       if (details.host.isInternationalized) ...[
-        const SizedBox(height: 8),
+        const AuraSizedBox(height: .sm),
         const TextLocale(LocaleKeys.mcp_elicitation_url_punycode_warning),
         if (details.host.asciiHost case final String value)
           TextLocale(LocaleKeys.mcp_elicitation_url_ascii_host, args: [value]),
@@ -620,11 +626,11 @@ class const _McpElicitationUrlValidationNotice({
     crossAxisAlignment: .start,
     children: [
       if (details.uri == null) ...[
-        const SizedBox(height: 8),
+        const AuraSizedBox(height: .sm),
         const TextLocale(LocaleKeys.mcp_elicitation_invalid_url),
       ],
       if (details.host.verificationError) ...[
-        const SizedBox(height: 8),
+        const AuraSizedBox(height: .sm),
         const TextLocale(LocaleKeys.mcp_elicitation_url_ascii_host_error),
       ],
     ],

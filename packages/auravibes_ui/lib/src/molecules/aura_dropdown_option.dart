@@ -61,7 +61,9 @@ class AuraDropdownOption<T> extends StatelessWidget {
 
   Color _getBackgroundColor(AuraColorScheme colors) {
     if (!isEnabled) return DesignColors.transparent;
-    if (isSelected) return colors.primary.withValues(alpha: 0.08);
+    if (isSelected) {
+      return colors.primary.withValues(alpha: DesignOpacity.hover);
+    }
 
     return DesignColors.transparent;
   }
@@ -182,7 +184,9 @@ class const _AuraDropdownOptionLabel<T>({
       style: .new(
         color: option.isEnabled
             ? context.auraColors.onSurface
-            : context.auraColors.onSurface.withValues(alpha: 0.6),
+            : context.auraColors.onSurface.withValues(
+                alpha: DesignOpacity.disabled,
+              ),
       ),
     ),
   );

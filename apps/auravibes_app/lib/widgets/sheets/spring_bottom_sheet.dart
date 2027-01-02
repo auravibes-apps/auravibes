@@ -48,10 +48,10 @@ class _SpringBottomSheet<T>({required final WidgetBuilder builder})
   String? get barrierLabel => null;
 
   @override
-  Duration get transitionDuration => const Duration(milliseconds: 300);
+  Duration get transitionDuration => DesignDuration.slow;
 
   @override
-  Duration get reverseTransitionDuration => const Duration(milliseconds: 200);
+  Duration get reverseTransitionDuration => DesignDuration.normal;
 
   @override
   AnimationController createAnimationController() => switch (navigator) {

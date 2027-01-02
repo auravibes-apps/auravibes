@@ -352,11 +352,7 @@ class const _WorkspaceHookSettingsColumn({
     final children = <Widget>[];
     _appendChildren(children, view, status, isSupported);
 
-    return AuraColumn(
-      children: children,
-      spacing: .md,
-      crossAxisAlignment: .stretch,
-    );
+    return AuraColumn(children: children, crossAxisAlignment: .stretch);
   }
 
   static void _appendChildren(

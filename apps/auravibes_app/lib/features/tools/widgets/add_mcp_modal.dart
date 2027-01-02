@@ -21,7 +21,7 @@ import 'package:material_ui/material_ui.dart';
 /// Modal for adding new MCP (Model Context Protocol) servers to the workspace.
 class const AddMcpModal({required final String workspaceId, super.key})
     extends ConsumerWidget {
-  static const _dividerOpacity = 0.2;
+  static const double _dividerOpacity = DesignOpacity.outline;
 
   /// Shows the add MCP modal as a dialog.
   static Future<void> show(
@@ -253,7 +253,6 @@ class const _McpFormFieldsLayout({
       onSubmit: onSubmit,
       displayState: displayState,
     ).values,
-    spacing: .md,
     crossAxisAlignment: .stretch,
   );
 }
@@ -385,7 +384,7 @@ class const _LoadingOverlaySurface({required final Color color})
   @override
   Widget build(BuildContext context) => Positioned.fill(
     child: ColoredBox(
-      color: color.withValues(alpha: 0.6),
+      color: color.withValues(alpha: DesignOpacity.disabled),
       child: Center(
         child: AuraLoadingOverlay(
           semanticLabel: LocaleKeys.mcp_apps_loading.tr(context: context),
@@ -470,7 +469,9 @@ class const _ErrorBannerContent({required final String message})
       vertical: context.auraTheme.fromSpacing(.sm),
       horizontal: context.auraTheme.fromSpacing(.md),
     ),
-    backgroundColor: context.auraColors.error.withValues(alpha: 0.1),
+    backgroundColor: context.auraColors.error.withValues(
+      alpha: DesignOpacity.tint,
+    ),
     textColor: context.auraColors.error,
   );
 }

@@ -70,9 +70,9 @@ class const _UnsupportedConversationTools() extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Dialog(
-      child: Padding(
-        padding: EdgeInsets.all(24),
+      child: AuraPadding(
         child: TextLocale(LocaleKeys.workspace_capabilities_unsupported_error),
+        padding: .large,
       ),
     );
   }
@@ -206,7 +206,9 @@ class const _ToolsManagementHeader({
       decoration: BoxDecoration(
         border: Border(
           bottom: .new(
-            color: context.auraColors.outline.withValues(alpha: 0.2),
+            color: context.auraColors.outline.withValues(
+              alpha: DesignOpacity.outline,
+            ),
           ),
         ),
       ),

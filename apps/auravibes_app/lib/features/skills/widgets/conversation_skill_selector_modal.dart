@@ -467,7 +467,6 @@ class const _SelectorContent({
         _LoadedSkillSection(context: sectionContext),
         _AvailableSkillSection(context: sectionContext, skills: state.loadable),
       ],
-      spacing: .md,
       crossAxisAlignment: .start,
     );
   }

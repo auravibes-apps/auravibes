@@ -631,15 +631,14 @@ class const _ActionApprovalContent({
   required final Map<String, Object?> details,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(16),
+  Widget build(BuildContext context) => AuraPadding(
     child: Column(
       mainAxisSize: .min,
       crossAxisAlignment: .stretch,
       children: [
         _ActionApprovalHeader(viewName),
         _ActionApprovalDetails(details),
-        const SizedBox(height: 12),
+        const AuraSizedBox(height: .smd),
         const _ActionApprovalButtons(),
       ],
     ),
@@ -653,9 +652,9 @@ class const _ActionApprovalHeader(final String viewName)
     crossAxisAlignment: .start,
     children: [
       const TextLocale(LocaleKeys.workspace_views_action_review),
-      const SizedBox(height: 8),
+      const AuraSizedBox(height: .sm),
       Text(viewName),
-      const SizedBox(height: 8),
+      const AuraSizedBox(height: .sm),
       const TextLocale(LocaleKeys.workspace_views_action_approval),
     ],
   );
@@ -674,7 +673,7 @@ class const _ActionApprovalButtons() extends StatelessWidget {
     mainAxisAlignment: .end,
     children: [
       _ActionApprovalButton(approve: false),
-      SizedBox(width: 8),
+      AuraSizedBox(width: .sm),
       _ActionApprovalButton(approve: true),
     ],
   );

@@ -39,9 +39,8 @@ final _Defaults _messageBubbleDefaults = _Defaults(
 abstract final class _StorybookDefinitions {
   static final $AuraMessageBubble = _Story(
     name: 'Aura Message Bubble',
-    setup: (context, child, args) => StoryHelpers.constrainStoryWidth(
-      Padding(padding: const EdgeInsets.all(16), child: child),
-    ),
+    setup: (context, child, args) =>
+        StoryHelpers.constrainStoryWidth(AuraPadding(child: child)),
     args: _Args(
       content: StringArg(
         'Hello! How can you help me with my Flutter project today?',

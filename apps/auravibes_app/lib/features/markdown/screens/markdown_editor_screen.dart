@@ -195,9 +195,9 @@ class const _MarkdownEditorView({
     child: Column(
       crossAxisAlignment: .stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+        AuraPadding(
           child: TextLocale(draftHintKey),
+          padding: const .symmetric(vertical: .sm, horizontal: .md),
         ),
         Expanded(child: _MarkdownEditorBody(view: this)),
       ],
@@ -235,13 +235,13 @@ class const _MarkdownEditorPreview({
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 12),
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+        AuraPadding(
           child: text.trim().isEmpty
               ? const EmptyMarkdownPreview(
                   label: LocaleKeys.markdown_editor_empty,
                 )
               : MarkdownPreview(text: text),
+          padding: const .symmetric(horizontal: .md),
         ),
       ],
     );
@@ -334,7 +334,7 @@ class const _MarkdownEditorFocusIndicator({required final bool isFocused})
         ? context.auraColors.primary
         : context.auraColors.outlineVariant,
     height: 1,
-    duration: const Duration(milliseconds: 150),
+    duration: DesignDuration.fast,
   );
 }
 
@@ -371,15 +371,14 @@ class const _MarkdownEditorInputContent({
   required final FocusNode focusNode,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16),
+  Widget build(BuildContext context) => AuraPadding(
     child: AuraColumn(
       children: [
         _MarkdownTextField(controller: controller, focusNode: focusNode),
       ],
-      spacing: .md,
       crossAxisAlignment: .start,
     ),
+    padding: const .symmetric(horizontal: .md),
   );
 }
 
@@ -426,7 +425,7 @@ InputDecoration _markdownInputDecoration(
   return .new(
     hintText: LocaleKeys.markdown_editor_editor_label.tr(context: context),
     hintStyle: textStyle.copyWith(
-      color: colors.onSurfaceVariant.withValues(alpha: 0.75),
+      color: colors.onSurfaceVariant.withValues(alpha: DesignOpacity.muted),
     ),
     contentPadding: EdgeInsets.zero,
     border: .none,

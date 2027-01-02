@@ -1089,7 +1089,6 @@ class _AddModelProviderEmbeddedBody extends StatelessWidget {
               callbacks: data.callbacks,
             ),
           ],
-          spacing: .md,
           crossAxisAlignment: .stretch,
         ),
       );
@@ -1213,7 +1212,7 @@ class const _ModelProviderCredentialFieldsView({
     crossAxisAlignment: .start,
     children: [
       _ModelProviderNameField(workspaceId: values.request.workspaceId),
-      if (values.request.pageBuilder != null) const SizedBox(height: 16),
+      if (values.request.pageBuilder != null) const AuraSizedBox(height: .md),
       _ModelProviderSecretFieldsVisibility(values: values, onSubmit: onSubmit),
     ],
   );
@@ -1736,7 +1735,7 @@ class const _ErrorBannerContent({
 
 BoxDecoration _errorBannerDecoration(BuildContext context, Color errorColor) =>
     BoxDecoration(
-      color: errorColor.withValues(alpha: 0.1),
+      color: errorColor.withValues(alpha: DesignOpacity.tint),
       border: Border.all(color: errorColor),
       borderRadius: BorderRadius.all(
         .circular(context.auraTheme.fromBorderRadius(.md)),
