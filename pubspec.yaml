@@ -246,7 +246,7 @@ melos:
 
     check:fast:
       run: dart run tool/check_fast.dart
-      description: Sort imports and format changed Dart files in place
+      description: Sort imports, format and DCL check changed Dart files
 
     test:affected:
       run: |

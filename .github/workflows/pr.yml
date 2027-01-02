@@ -5,8 +5,8 @@ name: Pull request checks
 # release.yml call.
 
 on:
+  # No base filter: a stacked PR targets its parent branch and needs checks too.
   pull_request:
-    branches: [main]
   # lockfiles.yml dispatches this after it pushes to a dependency bot branch.
   workflow_dispatch:
 
