@@ -624,6 +624,10 @@ INSERT INTO validation_evidence
     int? code;
     String? detail;
     var cancelled = false;
+    final interrupted = Completer<int>();
+    final signal = ProcessSignal.sigint.watch().listen((_) {
+      if (!interrupted.isCompleted) interrupted.complete(-9999);
+    });
     try {
       final process = await Process.start(
         command.first,
@@ -631,10 +635,6 @@ INSERT INTO validation_evidence
         workingDirectory: directory,
         mode: ProcessStartMode.inheritStdio,
       );
-      final interrupted = Completer<int>();
-      final signal = ProcessSignal.sigint.watch().listen((_) {
-        if (!interrupted.isCompleted) interrupted.complete(-9999);
-      });
       try {
         var result = Future.any([process.exitCode, interrupted.future]);
         if (timeout != null) {
@@ -665,11 +665,11 @@ INSERT INTO validation_evidence
           await process.exitCode;
         }
         detail = 'timed out without a command exit code';
-      } finally {
-        await signal.cancel();
       }
     } on ProcessException {
       detail = 'process could not be started';
+    } finally {
+      await signal.cancel();
     }
     var status = cancelled
         ? 'cancelled'
