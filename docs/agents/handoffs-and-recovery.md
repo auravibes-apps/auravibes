@@ -1,6 +1,6 @@
 # Handoffs and recovery
 
-Use for parallel feature work, credential/access review, or interrupted validation.
+Use for parallel feature work or interrupted validation.
 
 ## Dispatch and handoff
 
@@ -29,14 +29,6 @@ readiness handoff. Reuse the configured `dcl:analyze` command and CI parity
 matrix; use its same failure threshold when checking only affected paths.
 Focused fixes retain the scope-appropriate checks in the validation policy.
 A focused analyzer pass does not establish DCL or generated-drift success.
-
-## Review transitions
-
-For credential/access changes, reviewers trace affected callers through applicable
-migration, failed-write, concurrent-replacement, grant/revocation, membership
-removal/rejoin, receipt-replay, and stream paths. Require deterministic
-regressions for changed behavior; extend existing suites instead of duplicating
-in-flight fixes. Report uncovered transitions as acceptance gaps.
 
 ## Recover evidence
 
