@@ -93,7 +93,8 @@ Conventional Commits format.
 
 ## Before you push
 
-There are no git hooks. Sort imports and format your changed Dart files:
+There are no git hooks. Sort imports, format and DCL check your changed Dart
+files:
 
 ```bash
 fvm dart run melos run check:fast

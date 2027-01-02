@@ -4,12 +4,14 @@ import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 
+import 'dcl_analyze.dart' show dclTargetDirectories;
 import 'validate_changed_dart.dart' show changedDartFiles;
 
 const _generatedServerpodHeader =
     '/* AUTOMATICALLY GENERATED CODE DO NOT MODIFY */';
 
-/// Sorts imports and formats, in place, Dart files changed since `origin/main`.
+/// Sorts imports and formats, in place, Dart files changed since `origin/main`,
+/// then reports their DCL findings.
 Future<void> main() async {
   final rootResult = Process.runSync('git', ['rev-parse', '--show-toplevel']);
   if (rootResult.exitCode != 0) {
@@ -49,13 +51,28 @@ Future<void> main() async {
     final sorted = sortImportDirectives(source);
     if (sorted != source) file.writeAsStringSync(sorted);
   }
-  final result = await Process.start(
-    Platform.resolvedExecutable,
-    ['format', '--line-length', '80', ...paths],
-    workingDirectory: root.path,
-    mode: .inheritStdio,
-  );
-  exitCode = await result.exitCode;
+  Future<int> dart(List<String> arguments) async {
+    final process = await Process.start(
+      Platform.resolvedExecutable,
+      arguments,
+      workingDirectory: root.path,
+      mode: .inheritStdio,
+    );
+
+    return await process.exitCode;
+  }
+
+  exitCode = await dart(['format', '--line-length', '80', ...paths]);
+
+  // Report only: `dart_code_linter:metrics fix` can corrupt the code it
+  // reorders (an extra `)` after an argument that is itself a call).
+  final dclPaths = [
+    for (final path in paths)
+      if (dclTargetDirectories.any((root) => path.startsWith('$root/'))) path,
+  ];
+  if (exitCode == 0 && dclPaths.isNotEmpty) {
+    exitCode = await dart(['run', 'tool/dcl_analyze.dart', ...dclPaths]);
+  }
 }
 
 /// Orders imports as `check_workspace_import_sorting.dart` expects: `dart:`,

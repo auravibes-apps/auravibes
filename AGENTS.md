@@ -118,9 +118,9 @@ AuraVibes is an AI-powered Flutter app for conversations, agents, and workspace 
 - Before pushing a PR branch, check [PR base freshness](docs/agents/operations.md#pr-base-freshness).
 - If a requested Codex review rejects its configured model as unsupported, retry once with a model supported by the current host. Report a blocker if none is available.
 - Local checks never block a push; the PR checks are the merge gate. Before
-  pushing Dart changes, run `fvm dart run melos run check:fast` (sorts imports
-  and formats changed files) and the focused tests for what you
-  changed, then push. Run analysis, `preflight:changed`, or broader gates only
+  pushing Dart changes, run `fvm dart run melos run check:fast` (sorts imports,
+  formats, and reports DCL findings in changed files) and the focused
+  tests for what you changed, then push. Run analysis, `preflight:changed`, or broader gates only
   when asked or to diagnose a failure. Verify required GitHub checks before
   reporting PR checks complete.
 - PR checks skip platform builds, server integration, unused-code scans, Sonar,
