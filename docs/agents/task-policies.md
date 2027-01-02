@@ -40,7 +40,7 @@ Read only section that matches current work. Root `AGENTS.md` lists each trigger
 | Documentation, guidance, or tooling-only | Run checks for changed tools; run `python3 tool/verify_agent_harness.py` when agent guidance changes. Do not run Dart suites unless Dart files also changed. |
 | Workflow or config-only | Run syntax or action checks for changed files. Do not run unrelated Dart suites. |
 
-For parallel feature work, security-sensitive review, or interrupted validation, follow [handoffs and recovery](handoffs-and-recovery.md).
+For parallel feature work or interrupted validation, follow [handoffs and recovery](handoffs-and-recovery.md).
 
 ## Behavior-path review
 
