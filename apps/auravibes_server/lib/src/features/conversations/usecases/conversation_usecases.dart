@@ -16,6 +16,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../../../generated/protocol.dart';
 import '../../accounts/auth_user_lock.dart';
+import '../../model_connections/domain/virtual_workspace_model_selection.dart';
 import '../../objects/object_retained_assets.dart';
 import '../../sync/stream/sync_wakeups.dart';
 import '../../workspace_state/workspace_table_access.dart';
@@ -25,6 +26,7 @@ import '../conversation_event_writer.dart';
 import '../domain/conversation_values.dart';
 import '../domain/message_bookmark_view_mapper.dart';
 import '../engine/a2ui_protocol.dart';
+import '../engine/cloud_provider_route.dart';
 import '../engine/conversation_host_effects.dart';
 import '../engine/workspace_result_privacy.dart';
 import '../repositories/conversation_repository.dart' as conversation_repo;
@@ -82,6 +84,7 @@ class _BatchDecisionState {
   final alreadyHandled = <String>[];
   final conflicted = <String>[];
   final acceptedByTurn = <int, List<ConversationToolCall>>{};
+  final grantsByTurn = <int, int>{};
   final authorizedTurnIds = <int>{};
 }
 
@@ -1317,6 +1320,7 @@ class ConversationUseCases {
     final requestHash = jsonEncode({
       'conversationId': request.conversationId,
       'expectedRevision': request.expectedConversationRevision,
+      'providerGrantId': ?request.providerGrantId,
       if (request.languageCode != null) 'languageCode': request.languageCode,
     });
     final result = await _mutate(
@@ -1351,6 +1355,16 @@ class ConversationUseCases {
         if (conversation == null) _fail(ConversationErrorCode.notFound);
         if (conversation.revision != request.expectedConversationRevision) {
           _fail(ConversationErrorCode.staleRevision);
+        }
+        final grantId = request.providerGrantId;
+        if (grantId != null) {
+          await _requireProviderGrant(
+            session,
+            grantId,
+            conversation,
+            userId,
+            transaction,
+          );
         }
         await _validateStartTurnReferences(
           session,
@@ -2434,6 +2448,7 @@ class ConversationUseCases {
         'attachmentIds': sortedAttachmentIds,
         'metadataDigest': ?metadataDigest,
         if (request.languageCode != null) 'languageCode': request.languageCode,
+        'providerGrantId': ?request.providerGrantId,
       }),
       persist: (transaction, conversation, now) async {
         await _requireMember(
@@ -2445,6 +2460,16 @@ class ConversationUseCases {
         if (conversation.projectionRevision !=
             request.expectedProjectionRevision) {
           _fail(ConversationErrorCode.staleRevision);
+        }
+        final grantId = request.providerGrantId;
+        if (grantId != null) {
+          await _requireProviderGrant(
+            session,
+            grantId,
+            conversation,
+            userId,
+            transaction,
+          );
         }
         if (conversation.parentConversationStableId != null &&
             request.metadataJson != null) {
@@ -2475,6 +2500,7 @@ class ConversationUseCases {
           clientMessageId: request.clientMessageId,
           content: content,
           attachmentIds: attachmentIds.toList(),
+          providerGrantId: request.providerGrantId,
           metadataJson: request.metadataJson,
           now: now,
           transaction: transaction,
@@ -2679,6 +2705,7 @@ class ConversationUseCases {
       final executionId = payload['executionId'];
       if (duplicateEvent.kind != ConversationEventType.executionStarted ||
           duplicateEvent.conversationId != conversation.id ||
+          payload['providerGrantId'] != request.providerGrantId ||
           executionId is! String) {
         _fail(ConversationErrorCode.idempotencyConflict);
       }
@@ -2725,6 +2752,7 @@ class ConversationUseCases {
         payloadJson: jsonEncode({
           'requestId': request.requestId,
           'executionId': executionId,
+          'providerGrantId': ?request.providerGrantId,
         }),
         guard: parentTurnId == null
             ? null
@@ -2753,6 +2781,7 @@ class ConversationUseCases {
             final duplicateExecutionId = payload['executionId'];
             if (duplicateEvent.kind != ConversationEventType.executionStarted ||
                 duplicateEvent.conversationId != conversation.id ||
+                payload['providerGrantId'] != request.providerGrantId ||
                 duplicateExecutionId is! String) {
               _fail(ConversationErrorCode.idempotencyConflict);
             }
@@ -2813,6 +2842,97 @@ class ConversationUseCases {
             transaction: transaction,
           );
           final nextPendingMessage = pendingMessages.firstOrNull;
+          final parentTurn = parentTurnId == null
+              ? null
+              : await ConversationTurn.db.findById(
+                  session,
+                  parentTurnId,
+                  transaction: transaction,
+                );
+          final parentGrantId = parentTurn?.providerGrantId;
+          final suppliedGrantId = request.providerGrantId;
+          if (suppliedGrantId != null) {
+            await _requireProviderGrant(
+              session,
+              suppliedGrantId,
+              conversation,
+              userId,
+              transaction,
+            );
+          }
+          if (parentGrantId != null &&
+              nextPendingMessage?.providerGrantId != null &&
+              nextPendingMessage!.providerGrantId != parentGrantId) {
+            _fail(ConversationErrorCode.permissionDenied);
+          }
+          if ((parentTurn?.sharingConsentRequired ?? false) &&
+                  parentGrantId == null ||
+              (nextPendingMessage?.sharingConsentRequired ?? false) &&
+                  nextPendingMessage?.providerGrantId == null) {
+            _fail(ConversationErrorCode.permissionDenied);
+          }
+          final boundGrantId =
+              parentGrantId ??
+              nextPendingMessage?.providerGrantId ??
+              suppliedGrantId;
+          final inheritedAdditionalGrantIds =
+              parentTurn?.additionalProviderGrantIds;
+          if (parentTurn?.additionalSharingConsentRequired == true &&
+              (inheritedAdditionalGrantIds == null ||
+                  inheritedAdditionalGrantIds.isEmpty)) {
+            _fail(ConversationErrorCode.permissionDenied);
+          }
+          final additionalGrantIds = <int>{...?inheritedAdditionalGrantIds};
+          if (suppliedGrantId != null && suppliedGrantId != boundGrantId) {
+            additionalGrantIds.add(suppliedGrantId);
+          }
+          for (final inheritedAdditionalGrantId
+              in inheritedAdditionalGrantIds ?? const <int>[]) {
+            final inheritedGrant = await CloudProviderGrant.db.findById(
+              session,
+              inheritedAdditionalGrantId,
+              transaction: transaction,
+            );
+            if (inheritedGrant == null) {
+              _fail(ConversationErrorCode.permissionDenied);
+            }
+            await _requireMember(
+              session,
+              workspaceId: request.workspaceId,
+              userId: inheritedGrant.userId,
+              transaction: transaction,
+            );
+            await _requireProviderGrant(
+              session,
+              inheritedAdditionalGrantId,
+              conversation,
+              inheritedGrant.userId,
+              transaction,
+            );
+          }
+          if (boundGrantId != null) {
+            final boundGrant = await CloudProviderGrant.db.findById(
+              session,
+              boundGrantId,
+              transaction: transaction,
+            );
+            if (boundGrant == null) {
+              _fail(ConversationErrorCode.permissionDenied);
+            }
+            await _requireMember(
+              session,
+              workspaceId: request.workspaceId,
+              userId: boundGrant.userId,
+              transaction: transaction,
+            );
+            await _requireProviderGrant(
+              session,
+              boundGrantId,
+              conversation,
+              boundGrant.userId,
+              transaction,
+            );
+          }
           final turnMessages = nextPendingMessage == null
               ? const <ConversationMessage>[]
               : [nextPendingMessage];
@@ -2869,6 +2989,12 @@ class ConversationUseCases {
             ConversationTurn(
               workspaceId: request.workspaceId,
               conversationId: conversation.id!,
+              providerGrantId: boundGrantId,
+              sharingConsentRequired: boundGrantId != null,
+              additionalProviderGrantIds: additionalGrantIds.isEmpty
+                  ? null
+                  : additionalGrantIds.toList(),
+              additionalSharingConsentRequired: additionalGrantIds.isNotEmpty,
               requestId: execution.stableId,
               requestHash: jsonEncode({'executionId': execution.stableId}),
               initiatorUserId: userId,
@@ -2916,6 +3042,8 @@ class ConversationUseCases {
               workspaceId: request.workspaceId,
               conversationId: conversation.id!,
               turnId: turn.id,
+              providerGrantId: boundGrantId,
+              sharingConsentRequired: boundGrantId != null,
               requestId: execution.stableId,
               kind: ConversationJobKinds.turn,
               status: ConversationJobStatuses.queued,
@@ -3257,7 +3385,7 @@ class ConversationUseCases {
         if (requestedConversation == null) {
           _fail(ConversationErrorCode.toolDecisionConflict);
         }
-        final turn = await _requireTurnForMutation(
+        var turn = await _requireTurnForMutation(
           session,
           userId: userId,
           workspaceId: request.workspaceId,
@@ -3301,6 +3429,17 @@ class ConversationUseCases {
         }
         if (!decisionAlreadyRecorded && toolCall.status != 'pending') {
           _fail(ConversationErrorCode.toolDecisionConflict);
+        }
+        final grantId = request.providerGrantId;
+        if (grantId != null && !request.stopAll) {
+          turn = await _bindDecisionGrant(
+            session,
+            grantId,
+            requestedConversation,
+            turn,
+            userId,
+            transaction,
+          );
         }
         if (!decisionAlreadyRecorded) {
           final arguments =
@@ -3481,6 +3620,8 @@ class ConversationUseCases {
             workspaceId: turn.workspaceId,
             conversationId: turn.conversationId,
             turnId: turn.id,
+            providerGrantId: turn.providerGrantId,
+            sharingConsentRequired: turn.sharingConsentRequired,
             requestId: request.requestId,
             kind: ConversationJobKinds.turn,
             payloadJson: conversation_repo.conversationTurnJobPayload(
@@ -3686,6 +3827,24 @@ class ConversationUseCases {
         turn.revision != call.expectedTurnRevision) {
       state.conflicted.add(identity);
       return;
+    }
+
+    final grantId = call.providerGrantId;
+    if (grantId != null) {
+      if ((state.grantsByTurn[turn.id!] != null &&
+          state.grantsByTurn[turn.id!] != grantId)) {
+        _fail(ConversationErrorCode.permissionDenied);
+      }
+      final bound = await _bindDecisionGrant(
+        session,
+        grantId,
+        conversation,
+        turn,
+        userId,
+        transaction,
+      );
+      state.turns[call.turnId] = bound;
+      state.grantsByTurn[turn.id!] = grantId;
     }
 
     final updated = await _updateBatchDecisionToolCall(
@@ -3897,6 +4056,8 @@ class ConversationUseCases {
         workspaceId: turn.workspaceId,
         conversationId: turn.conversationId,
         turnId: turn.id,
+        providerGrantId: turn.providerGrantId,
+        sharingConsentRequired: turn.sharingConsentRequired,
         requestId: '${request.requestId}:${turn.requestId}',
         kind: ConversationJobKinds.turn,
         payloadJson: conversation_repo.conversationTurnJobPayload(
@@ -4586,6 +4747,10 @@ class ConversationUseCases {
         transaction: transaction,
       );
       if (existing != null) {
+        if (existing.conversationId != conversation.id ||
+            existing.providerGrantId != request.providerGrantId) {
+          _fail(ConversationErrorCode.idempotencyConflict);
+        }
         job = existing;
         return ConversationMutationResult(
           conversationId: conversation.stableId,
@@ -4595,6 +4760,16 @@ class ConversationUseCases {
       }
       if (conversation.revision != request.expectedConversationRevision) {
         _fail(ConversationErrorCode.staleRevision);
+      }
+      final grantId = request.providerGrantId;
+      if (grantId != null) {
+        await _requireProviderGrant(
+          session,
+          grantId,
+          conversation,
+          userId,
+          transaction,
+        );
       }
       if (await _repository.hasActiveMutation(
         session,
@@ -4611,6 +4786,7 @@ class ConversationUseCases {
         conversationId: conversation.id!,
         requestId: request.requestId,
         kind: ConversationJobKinds.compact,
+        providerGrantId: request.providerGrantId,
         payloadJson: conversation_repo.conversationTurnJobPayload(userId),
         now: now,
         transaction: transaction,
@@ -4770,6 +4946,107 @@ class ConversationUseCases {
     );
   }
 
+  Future<ConversationTurn> _bindDecisionGrant(
+    Session session,
+    int grantId,
+    Conversation conversation,
+    ConversationTurn turn,
+    String userId,
+    Transaction transaction,
+  ) async {
+    await _requireProviderGrant(
+      session,
+      grantId,
+      conversation,
+      userId,
+      transaction,
+    );
+    final existingGrantId = turn.providerGrantId;
+    if (existingGrantId == null) {
+      if (turn.sharingConsentRequired || turn.initiatorUserId != userId) {
+        _fail(ConversationErrorCode.permissionDenied);
+      }
+      return ConversationTurn.db.updateRow(
+        session,
+        turn.copyWith(providerGrantId: grantId, sharingConsentRequired: true),
+        transaction: transaction,
+      );
+    }
+    final existingGrant = await CloudProviderGrant.db.findById(
+      session,
+      existingGrantId,
+      transaction: transaction,
+    );
+    if (existingGrant == null) _fail(ConversationErrorCode.permissionDenied);
+    await _requireMember(
+      session,
+      workspaceId: conversation.workspaceId,
+      userId: existingGrant.userId,
+      transaction: transaction,
+    );
+    await _requireProviderGrant(
+      session,
+      existingGrantId,
+      conversation,
+      existingGrant.userId,
+      transaction,
+    );
+    if (turn.additionalSharingConsentRequired &&
+        (turn.additionalProviderGrantIds == null ||
+            turn.additionalProviderGrantIds!.isEmpty)) {
+      _fail(ConversationErrorCode.permissionDenied);
+    }
+    if (existingGrantId == grantId) return turn;
+    final additionalGrantIds = <int>{
+      ...?turn.additionalProviderGrantIds,
+      grantId,
+    };
+    return ConversationTurn.db.updateRow(
+      session,
+      turn.copyWith(
+        additionalProviderGrantIds: additionalGrantIds.toList(),
+        additionalSharingConsentRequired: true,
+      ),
+      transaction: transaction,
+    );
+  }
+
+  Future<void> _requireProviderGrant(
+    Session session,
+    int grantId,
+    Conversation conversation,
+    String userId,
+    Transaction transaction,
+  ) async {
+    final grant = await CloudProviderGrant.db.findById(
+      session,
+      grantId,
+      transaction: transaction,
+    );
+    final selectionId = conversation.modelId;
+    final selection = selectionId == null
+        ? null
+        : await const VirtualWorkspaceModelSelectionResolver().resolve(
+            session,
+            workspaceId: conversation.workspaceId,
+            selectionId: selectionId,
+            transaction: transaction,
+          );
+    final route = selection == null
+        ? null
+        : cloudProviderRoute(selection.connection, selection.model.modelId);
+    if (grant == null ||
+        grant.workspaceId != conversation.workspaceId ||
+        grant.userId != userId ||
+        grant.revokedAt != null ||
+        grant.scopeRevision != cloudProviderScopeRevision ||
+        route == null ||
+        grant.routeRevision != route.revision ||
+        grant.recipient != route.recipient) {
+      _fail(ConversationErrorCode.permissionDenied);
+    }
+  }
+
   Future<ConversationJob> _insertJob(
     Session session, {
     required int workspaceId,
@@ -4779,6 +5056,8 @@ class ConversationUseCases {
     required DateTime now,
     required Transaction transaction,
     int? turnId,
+    int? providerGrantId,
+    bool sharingConsentRequired = false,
     String? payloadJson,
   }) => ConversationJob.db.insertRow(
     session,
@@ -4786,6 +5065,8 @@ class ConversationUseCases {
       workspaceId: workspaceId,
       conversationId: conversationId,
       turnId: turnId,
+      providerGrantId: providerGrantId,
+      sharingConsentRequired: sharingConsentRequired || providerGrantId != null,
       requestId: requestId,
       kind: kind,
       payloadJson: payloadJson,

@@ -1,10 +1,14 @@
 import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/data/repositories/workspace_repository.dart';
+import 'package:auravibes_app/features/chats/services/chat_sharing_grant_store.dart';
+import 'package:auravibes_app/features/chats/usecases/chat_sharing_consent_usecase.dart';
+import 'package:auravibes_app/features/chats/usecases/revoke_cloud_chat_sharing_usecase.dart';
 import 'package:auravibes_app/features/cloud_accounts/data/serverpod_auth_store.dart';
 import 'package:auravibes_app/features/cloud_accounts/usecases/cloud_account_usecases.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockAuthStore extends Mock implements ServerpodAuthStore;
 
@@ -45,6 +49,191 @@ void main() {
   }
 
   if (!AppEnvConfig.cloudEnabled) return;
+  for (final deletionSucceeds in [true, false]) {
+    test(
+      'confirmed deletion clears only its sharing ledger ($deletionSucceeds)',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        const deleted = (
+          serverUrl: 'https://server.example',
+          accountId: 'deleted',
+        );
+        const other = (serverUrl: 'https://server.example', accountId: 'other');
+        var accounts = [deleted, other];
+        final revoked = <String>[];
+        final consent = ChatSharingConsent(
+          prompt: (_) async => true,
+          grantStore: ChatSharingGrantStore(
+            preferences: Future.syncValue(prefs),
+            storageKey: 'deleted_account',
+          ),
+          remoteRevocation: RevokeCloudChatSharingUsecase(
+            loadAccounts: () async => accounts,
+            revokeAccount: (account) async {
+              revoked.add(account.accountId);
+            },
+          ),
+        );
+        ChatSharingDestination destination(String id) =>
+            ChatSharingDestination.forCloudDisclosure(
+              workspaceId: '7',
+              accountId: id,
+              url: 'https://server.example',
+              recipient: 'OpenAI',
+              routeRevision: 'route',
+              scopeRevision: 'scope',
+              dataCategories: const [
+                'conversation',
+                'attachments',
+                'tool_results',
+              ],
+              consentVersion: 1,
+            )!;
+        expect(
+          await consent.authorize(destination('deleted'), interactive: true),
+          isTrue,
+        );
+        expect(
+          await consent.authorize(destination('other'), interactive: true),
+          isTrue,
+        );
+        final store = _MockAuthStore();
+        final repository = _MockWorkspaceRepository();
+        when(
+          () => repository.deleteCloudWorkspaceMirrorsForAccount(
+            'deleted',
+            serverUrl: 'https://server.example',
+          ),
+        ).thenAnswer((_) async => 0);
+        when(
+          () => store.removeAccount(
+            serverUrl: 'https://server.example',
+            userId: 'deleted',
+          ),
+        ).thenAnswer((_) async {
+          accounts = [other];
+        });
+        var cleanupCalled = false;
+        final usecases = CloudAccountUseCases(
+          store: store,
+          workspaceRepository: repository,
+          deleteRemoteAccount: ({required serverUrl, required userId}) async {
+            if (!deletionSucceeds) throw StateError('offline');
+          },
+          onRemoteAccountDeleted:
+              ({required serverUrl, required userId}) async {
+                cleanupCalled = true;
+                await consent.forgetDeletedCloudAccount((
+                  serverUrl: serverUrl,
+                  accountId: userId,
+                ));
+              },
+          invalidateAccount: (_, _) {},
+        );
+        if (deletionSucceeds) {
+          await usecases.deleteAccount(
+            serverUrl: 'https://server.example',
+            userId: 'deleted',
+          );
+          await consent.revokeAll();
+          expect(revoked, ['other']);
+          expect(
+            await consent.authorize(destination('other'), interactive: true),
+            isTrue,
+          );
+        } else {
+          await expectLater(
+            usecases.deleteAccount(
+              serverUrl: 'https://server.example',
+              userId: 'deleted',
+            ),
+            throwsStateError,
+          );
+          expect(cleanupCalled, isFalse);
+          accounts = [other];
+          await expectLater(consent.revokeAll(), throwsStateError);
+          expect(
+            await consent.authorize(destination('other'), interactive: true),
+            isFalse,
+          );
+        }
+      },
+    );
+  }
+
+  test(
+    'removing an approved account cannot hide it from later withdrawal',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      const account = (
+        serverUrl: 'https://server.example',
+        accountId: 'account',
+      );
+      var accounts = [account];
+      var remoteCalls = 0;
+      ChatSharingConsent consent() => ChatSharingConsent(
+        prompt: (_) async => true,
+        grantStore: ChatSharingGrantStore(
+          preferences: Future.syncValue(prefs),
+          storageKey: 'account_removal',
+        ),
+        remoteRevocation: RevokeCloudChatSharingUsecase(
+          loadAccounts: () async => accounts,
+          revokeAccount: (_) async {
+            remoteCalls++;
+          },
+        ),
+      );
+      final destination = ChatSharingDestination.forCloudDisclosure(
+        workspaceId: '7',
+        accountId: 'account',
+        url: 'https://server.example',
+        recipient: 'OpenAI',
+        routeRevision: 'route',
+        scopeRevision: 'scope',
+        dataCategories: const ['conversation', 'attachments', 'tool_results'],
+        consentVersion: 1,
+      )!;
+      expect(await consent().authorize(destination, interactive: true), isTrue);
+      final store = _MockAuthStore();
+      final repository = _MockWorkspaceRepository();
+      when(
+        () => repository.deleteCloudWorkspaceMirrorsForAccount(
+          'account',
+          serverUrl: 'https://server.example',
+        ),
+      ).thenAnswer((_) async => 1);
+      when(
+        () => store.removeAccount(
+          serverUrl: 'https://server.example',
+          userId: 'account',
+        ),
+      ).thenAnswer((_) async {
+        accounts = [];
+      });
+      final usecases = CloudAccountUseCases(
+        store: store,
+        workspaceRepository: repository,
+        deleteRemoteAccount: ({required serverUrl, required userId}) async {},
+        invalidateAccount: (_, _) {},
+      );
+      await usecases.remove(
+        serverUrl: 'https://server.example',
+        userId: 'account',
+      );
+      await expectLater(consent().revokeAll(), throwsStateError);
+      expect(
+        await consent().authorize(destination, interactive: true),
+        isFalse,
+      );
+      accounts = [account];
+      await consent().revokeAll();
+      expect(remoteCalls, 1);
+    },
+  );
+
   test('account removal disposes canonical account dependencies', () async {
     final store = _MockAuthStore();
     final repository = _MockWorkspaceRepository();

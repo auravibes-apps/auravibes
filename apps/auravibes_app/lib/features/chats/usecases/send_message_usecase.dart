@@ -4,23 +4,27 @@
 
 import 'dart:async';
 
+import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/data/repositories/message_repository.dart';
 import 'package:auravibes_app/domain/entities/message_tool_call_entity.dart';
 import 'package:auravibes_app/domain/entities/provider_recovery_metadata.dart';
 import 'package:auravibes_app/features/chats/models/chat_draft.dart';
 import 'package:auravibes_app/features/chats/providers/aura_agent_service_provider.dart';
 import 'package:auravibes_app/features/chats/providers/chat_sharing_consent_provider.dart';
+import 'package:auravibes_app/features/chats/providers/chatbot_service_provider.dart';
 import 'package:auravibes_app/features/chats/providers/cloud_chat_attachment_provider.dart';
 import 'package:auravibes_app/features/chats/providers/conversation_activity_gate.dart';
 import 'package:auravibes_app/features/chats/providers/conversation_agent_language_runtime.dart';
 import 'package:auravibes_app/features/chats/providers/conversation_repository_provider.dart';
 import 'package:auravibes_app/features/chats/providers/conversation_send_queue_runtime.dart';
 import 'package:auravibes_app/features/chats/providers/message_id_list.dart';
-import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
 import 'package:auravibes_app/features/chats/services/cloud_chat_gateway.dart';
-import 'package:auravibes_app/features/chats/services/cloud_chat_message_sender.dart';
+import 'package:auravibes_app/features/chats/usecases/chat_sharing_consent_usecase.dart';
+import 'package:auravibes_app/features/chats/usecases/chat_sharing_policy.dart';
+import 'package:auravibes_app/features/chats/usecases/cloud_chat_message_sender.dart';
 import 'package:auravibes_app/features/chats/usecases/conversation_busy_state.dart';
 import 'package:auravibes_app/features/chats/usecases/message_persisted_exception.dart';
+import 'package:auravibes_app/features/models/providers/model_store_providers.dart';
 import 'package:auravibes_app/features/workspaces/providers/workspace_session_provider.dart';
 import 'package:auravibes_engine/auravibes_engine.dart'
     show
@@ -28,6 +32,7 @@ import 'package:auravibes_engine/auravibes_engine.dart'
         AgentIterationDecision,
         AgentIterationDecisionX,
         AgentIterationOrigin;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:riverpod/src/providers/provider.dart';
 
 typedef ContinueAgentTurn = Future<AgentIterationDecision> Function({
@@ -43,6 +48,7 @@ class SendMessageUsecase {
     required this.getConversationBusyStateUsecase,
     required this.sendQueueRuntime,
     required this.conversationActivityGate,
+    this.authorizeLocalSharing,
   }) : cloudSend = null;
 
   const new cloud(
@@ -52,13 +58,15 @@ class SendMessageUsecase {
       messageRepository = null,
       getConversationBusyStateUsecase = null,
       sendQueueRuntime = null,
-      conversationActivityGate = null;
+      conversationActivityGate = null,
+      authorizeLocalSharing = null;
 
   final ContinueAgentTurn? continueAgentTurn;
   final MessageRepository? messageRepository;
   final GetConversationBusyStateUsecase? getConversationBusyStateUsecase;
   final ConversationSendQueueRuntime? sendQueueRuntime;
   final ConversationActivityGate? conversationActivityGate;
+  final Future<void> Function(String conversationId)? authorizeLocalSharing;
   final Future<void> Function(String conversationId, ChatDraft draft)?
   cloudSend;
 
@@ -170,6 +178,8 @@ class SendMessageUsecase {
       throw StateError('Local send dependencies unavailable');
     }
 
+    await authorizeLocalSharing?.call(conversationId);
+
     final busyState = await getBusyState.call(conversationId: conversationId);
     if (busyState.isBusy) {
       final _ = queue.enqueue(conversationId: conversationId, draft: draft);
@@ -232,6 +242,8 @@ Future<AgentIterationDecision> _retryUserMessage(
   if (!_isRetryableUserMessage(message, conversationId)) {
     throw StateError('Message cannot be retried');
   }
+
+  await usecase.authorizeLocalSharing?.call(conversationId);
 
   return await usecase._continueFromUserMessage(
     conversationId: conversationId,
@@ -376,6 +388,37 @@ sendMessageUsecaseProvider = Provider.family<SendMessageUsecase, String>(
             await ref
                 .read(chatSharingConsentProvider)
                 .authorize(destination, interactive: true),
+        isSharingAuthorized: () async =>
+            destination != null &&
+            await ref
+                .read(chatSharingConsentProvider)
+                .authorize(destination, interactive: false),
+        requiresProviderDisclosure: chatSharingRequiresConsent(
+          storeMode: AppEnvConfig.storeMode,
+          isWeb: kIsWeb,
+          platform: defaultTargetPlatform,
+        ),
+        authorizeCloudDisclosure:
+            (accountId, disclosure, {required interactive}) async {
+              if (accountId != cloud.accountId) return false;
+              final recipient = ChatSharingDestination.forCloudDisclosure(
+                workspaceId: '${cloud.cloudWorkspaceId}',
+                accountId: accountId,
+                url: cloud.serverUrl,
+                recipient: disclosure.recipient,
+                recipientRoute: disclosure.recipientRoute,
+                downstreamRecipientUnknown:
+                    disclosure.downstreamRecipientUnknown,
+                routeRevision: disclosure.routeRevision,
+                scopeRevision: disclosure.scopeRevision,
+                dataCategories: disclosure.dataCategories,
+                consentVersion: disclosure.consentVersion,
+              );
+              return recipient != null &&
+                  await ref
+                      .read(chatSharingConsentProvider)
+                      .authorize(recipient, interactive: interactive);
+            },
         invalidateMessages: (conversationId) => ref.invalidate(
           chatMessagesByConversationProvider(workspaceId, conversationId),
         ),
@@ -403,6 +446,22 @@ sendMessageUsecaseProvider = Provider.family<SendMessageUsecase, String>(
       ),
       sendQueueRuntime: ref.watch(conversationSendQueueRuntimeProvider),
       conversationActivityGate: ref.watch(conversationActivityGateProvider),
+      authorizeLocalSharing: (conversationId) async {
+        final repository = ref.read(conversationRepositoryProvider);
+        final storeFuture = ref.read(
+          modelSelectionStoreProvider(workspaceId).future,
+        );
+        final chatbot = ref.read(chatbotServiceProvider);
+        final conversation = await repository.getConversationById(
+          conversationId,
+        );
+        final modelId = conversation?.modelId;
+        if (modelId == null) throw StateError('Conversation model unavailable');
+        final store = await storeFuture;
+        final model = await store.getById(modelId);
+        if (model == null) throw StateError('Conversation model unavailable');
+        await chatbot.authorizeSharing(model, interactive: true);
+      },
     );
   },
   dependencies: [auraAgentServiceProvider],

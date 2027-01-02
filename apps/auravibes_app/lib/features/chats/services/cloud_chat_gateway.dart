@@ -73,6 +73,33 @@ class CloudChatGateway extends _CloudChatGatewayBase
   new(CloudWorkspaceStateGateway stateGateway)
     : super(stateGateway, null, null);
 
+  Future<({String accountId, CloudProviderDisclosure disclosure})?>
+  discloseProvider(String selectionId) async {
+    final account = await _client.account.currentUser();
+    if (account.userId != _stateGateway.workspace.accountId) return null;
+    final disclosure = await _client.cloudSharing.disclose(
+      _workspaceId,
+      selectionId,
+      account.userId,
+    );
+    return disclosure == null
+        ? null
+        : (accountId: account.userId, disclosure: disclosure);
+  }
+
+  Future<CloudProviderGrant> approveProvider(
+    String selectionId,
+    CloudProviderDisclosure disclosure,
+    String accountId,
+  ) => _client.cloudSharing.approve(
+    _workspaceId,
+    selectionId,
+    disclosure.routeRevision,
+    disclosure.scopeRevision,
+    disclosure.consentVersion,
+    accountId,
+  );
+
   factory forConversationTesting({
     required CloudWorkspaceStateGateway stateGateway,
     required Stream<ConversationStreamEvent> Function(
@@ -116,6 +143,7 @@ mixin _CloudChatGatewayConversationApi on _CloudChatGatewayBase {
     required String conversationId,
     required int expectedProjectionRevision,
     String? languageCode,
+    int? providerGrantId,
   }) => CloudAppErrors.guardCall(
     .conversation,
     () => _client.conversation.continueConversation(
@@ -126,23 +154,34 @@ mixin _CloudChatGatewayConversationApi on _CloudChatGatewayBase {
         expectedProjectionRevision: expectedProjectionRevision,
         a2uiSupportedComponents: supportedA2uiChatComponents.toList(),
         languageCode: languageCode,
+        providerGrantId: providerGrantId,
       ),
     ),
   );
 
   Future<ConversationSnapshot> queueConversationMessage(
-    _QueueConversationMessageRequest request,
-  ) => _guardConversation(
+    _QueueConversationMessageRequest request, {
+    int? providerGrantId,
+  }) => _guardConversation(
     () => _client.conversation.queueConversationMessage(
-      _queueConversationMessageRequest(_workspaceId, request),
+      _queueConversationMessageRequest(
+        _workspaceId,
+        request,
+        providerGrantId: providerGrantId,
+      ),
     ),
   );
 
   Future<ConversationMutationResult> submitToolDecision(
-    _SubmitToolDecisionRequest request,
-  ) => _guardConversation(
+    _SubmitToolDecisionRequest request, {
+    int? providerGrantId,
+  }) => _guardConversation(
     () => _client.conversation.submitToolDecision(
-      _submitToolDecisionRequest(_workspaceId, request),
+      _submitToolDecisionRequest(
+        _workspaceId,
+        request,
+        providerGrantId: providerGrantId,
+      ),
     ),
   );
 
@@ -150,12 +189,14 @@ mixin _CloudChatGatewayConversationApi on _CloudChatGatewayBase {
     required String requestId,
     required String decision,
     required List<CloudToolDecisionItem> calls,
+    Map<String, int> providerGrantIds = const {},
   }) => _guardConversation(
     () => _client.conversation.submitToolDecisionBatch(
       _submitToolDecisionBatchRequest(
         requestId: requestId,
         decision: decision,
         calls: calls,
+        providerGrantIds: providerGrantIds,
       ),
     ),
   );
@@ -164,20 +205,23 @@ mixin _CloudChatGatewayConversationApi on _CloudChatGatewayBase {
     required String requestId,
     required String decision,
     required List<CloudToolDecisionItem> calls,
+    required Map<String, int> providerGrantIds,
   }) => .new(
     workspaceId: _workspaceId,
     requestId: requestId,
     decision: decision,
-    calls: _submitToolDecisionBatchCalls(calls),
+    calls: _submitToolDecisionBatchCalls(calls, providerGrantIds),
     a2uiSupportedComponents: supportedA2uiChatComponents.toList(),
   );
 
   List<SubmitToolDecisionBatchCall> _submitToolDecisionBatchCalls(
     List<CloudToolDecisionItem> calls,
+    Map<String, int> providerGrantIds,
   ) => [
     for (final call in calls)
       SubmitToolDecisionBatchCall(
         conversationId: call.conversationId,
+        providerGrantId: providerGrantIds[call.conversationId],
         turnId: call.turnId,
         toolCallId: call.toolCallId,
         argumentsDigest: call.argumentsDigest,
@@ -236,6 +280,7 @@ mixin _CloudChatGatewayTurnApi on _CloudChatGatewayBase {
     required String conversationId,
     required int expectedConversationRevision,
     String? languageCode,
+    int? providerGrantId,
   }) => CloudAppErrors.guardCall(
     .conversation,
     () => _client.conversation.continueTurn(
@@ -246,6 +291,7 @@ mixin _CloudChatGatewayTurnApi on _CloudChatGatewayBase {
         expectedConversationRevision: expectedConversationRevision,
         a2uiSupportedComponents: supportedA2uiChatComponents.toList(),
         languageCode: languageCode,
+        providerGrantId: providerGrantId,
       ),
     ),
   );
@@ -284,9 +330,11 @@ Future<T> _guardObject<T>(Future<T> Function() call) =>
 
 SubmitToolDecisionRequest _submitToolDecisionRequest(
   int workspaceId,
-  _SubmitToolDecisionRequest request,
-) => .new(
+  _SubmitToolDecisionRequest request, {
+  int? providerGrantId,
+}) => .new(
   workspaceId: workspaceId,
+  providerGrantId: providerGrantId,
   requestId: request.requestId,
   conversationId: request.conversationId,
   turnId: request.turnId,
@@ -301,9 +349,11 @@ SubmitToolDecisionRequest _submitToolDecisionRequest(
 
 QueueConversationMessageRequest _queueConversationMessageRequest(
   int workspaceId,
-  _QueueConversationMessageRequest request,
-) => .new(
+  _QueueConversationMessageRequest request, {
+  int? providerGrantId,
+}) => .new(
   workspaceId: workspaceId,
+  providerGrantId: providerGrantId,
   requestId: request.requestId,
   conversationId: request.conversationId,
   expectedProjectionRevision: request.expectedProjectionRevision,
@@ -389,6 +439,7 @@ extension CloudChatGatewayConversationBaseOps on CloudChatGateway {
     required String requestId,
     required String conversationId,
     required int expectedConversationRevision,
+    int? providerGrantId,
   }) => CloudAppErrors.guardCall(
     .conversation,
     () => _client.conversation.compact(
@@ -397,6 +448,7 @@ extension CloudChatGatewayConversationBaseOps on CloudChatGateway {
         requestId: requestId,
         conversationId: conversationId,
         expectedConversationRevision: expectedConversationRevision,
+        providerGrantId: providerGrantId,
       ),
     ),
   );

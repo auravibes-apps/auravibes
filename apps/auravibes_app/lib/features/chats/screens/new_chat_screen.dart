@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:auravibes_app/domain/entities/conversation_entity.dart';
 import 'package:auravibes_app/domain/entities/workspace_model_selection_entity.dart';
+import 'package:auravibes_app/domain/exceptions/chat_sharing_denied_exception.dart';
 import 'package:auravibes_app/features/agents/widgets/compact_agent_selector.dart';
 import 'package:auravibes_app/features/chats/models/chat_draft.dart';
 import 'package:auravibes_app/features/chats/notifiers/new_chat_state.dart';
@@ -330,6 +331,8 @@ class const _NewChatActions({
   Future<void> handleSendMessage(ChatDraft draft) async {
     try {
       await _openNewConversation(draft);
+    } on ChatSharingDeniedException {
+      rethrow;
     } on Exception catch (error, stackTrace) {
       _showNewChatSendError((
         context: context,

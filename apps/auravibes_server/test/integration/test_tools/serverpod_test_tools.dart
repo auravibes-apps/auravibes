@@ -29,6 +29,10 @@ import 'package:auravibes_server/src/generated/features/conversations/models/boo
     as _iqabnln6;
 import 'package:auravibes_server/src/generated/features/conversations/models/cancel_turn_request.dart'
     as _i4j5a2zc;
+import 'package:auravibes_server/src/generated/features/conversations/models/cloud_provider_disclosure.dart'
+    as _i7vyekrd;
+import 'package:auravibes_server/src/generated/features/conversations/models/cloud_provider_grant.dart'
+    as _ir4r11uy;
 import 'package:auravibes_server/src/generated/features/conversations/models/compact_conversation_request.dart'
     as _i955umfq;
 import 'package:auravibes_server/src/generated/features/conversations/models/continue_conversation_request.dart'
@@ -430,6 +434,8 @@ class TestEndpoints {
 
   late final _AgentCatalogEndpoint agentCatalog;
 
+  late final _CloudSharingEndpoint cloudSharing;
+
   late final _ConversationEndpoint conversation;
 
   late final _McpCatalogEndpoint mcpCatalog;
@@ -485,6 +491,10 @@ class _InternalTestEndpoints extends TestEndpoints
       serializationManager,
     );
     agentCatalog = _AgentCatalogEndpoint(
+      endpoints,
+      serializationManager,
+    );
+    cloudSharing = _CloudSharingEndpoint(
       endpoints,
       serializationManager,
     );
@@ -987,6 +997,150 @@ class _AgentCatalogEndpoint {
           _localUniqueSession,
           _localCallContext.arguments,
         ) as _ida.Future<List<_ixyz6pla.WorkspaceResource>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+}
+
+class _CloudSharingEndpoint {
+  _CloudSharingEndpoint(
+    this._endpointDispatch,
+    this._serializationManager,
+  );
+
+  final _is.EndpointDispatch _endpointDispatch;
+
+  final _is.SerializationManager _serializationManager;
+
+  _ida.Future<void> revokeAllForAccount(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'cloudSharing',
+            method: 'revokeAllForAccount',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'cloudSharing',
+          methodName: 'revokeAllForAccount',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<void>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_i7vyekrd.CloudProviderDisclosure?> disclose(
+    _ist.TestSessionBuilder sessionBuilder,
+    int workspaceId,
+    String selectionId,
+    String expectedUserId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'cloudSharing',
+            method: 'disclose',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'cloudSharing',
+          methodName: 'disclose',
+          parameters: _ist.testObjectToJson({
+            'workspaceId': workspaceId,
+            'selectionId': selectionId,
+            'expectedUserId': expectedUserId,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<_i7vyekrd.CloudProviderDisclosure?>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_ir4r11uy.CloudProviderGrant> approve(
+    _ist.TestSessionBuilder sessionBuilder,
+    int workspaceId,
+    String selectionId,
+    String routeRevision,
+    String scopeRevision,
+    int consentVersion,
+    String expectedUserId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'cloudSharing',
+            method: 'approve',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'cloudSharing',
+          methodName: 'approve',
+          parameters: _ist.testObjectToJson({
+            'workspaceId': workspaceId,
+            'selectionId': selectionId,
+            'routeRevision': routeRevision,
+            'scopeRevision': scopeRevision,
+            'consentVersion': consentVersion,
+            'expectedUserId': expectedUserId,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<_ir4r11uy.CloudProviderGrant>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<void> revokeAll(
+    _ist.TestSessionBuilder sessionBuilder,
+    int workspaceId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'cloudSharing',
+            method: 'revokeAll',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'cloudSharing',
+          methodName: 'revokeAll',
+          parameters: _ist.testObjectToJson({'workspaceId': workspaceId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue = await (_localCallContext.method.call(
+          _localUniqueSession,
+          _localCallContext.arguments,
+        ) as _ida.Future<void>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

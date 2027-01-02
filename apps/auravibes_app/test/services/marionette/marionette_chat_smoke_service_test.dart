@@ -2,6 +2,7 @@ import 'package:auravibes_app/data/repositories/service_connection_repository.da
 import 'package:auravibes_app/domain/entities/model_connection_entity.dart';
 import 'package:auravibes_app/domain/entities/workspace_model_selection_entity.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/chatbot_service.dart';
+import 'package:auravibes_app/features/chats/usecases/chat_sharing_consent_usecase.dart';
 import 'package:auravibes_app/services/marionette/marionette_chat_smoke_fixture.dart';
 import 'package:auravibes_app/services/marionette/marionette_chat_smoke_service.dart';
 import 'package:auravibes_app/services/marionette/marionette_development_state.dart';
@@ -42,7 +43,8 @@ void main() {
 MarionetteChatSmokeService _service(MarionetteChatSmokeFixture fixture) =>
     MarionetteChatSmokeService(
       serviceConnectionRepository: _ServiceConnectionRepository(),
-      sharingConsent: .new(prompt: (_) async => true),
+      authorizeModelSharing: ChatSharingConsent(prompt: (_) async => true)
+          .authorizeModel,
       fixture: fixture,
     );
 

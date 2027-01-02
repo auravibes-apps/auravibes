@@ -69,6 +69,11 @@ import 'features/conversations/models/background_work_view.dart' as _ikckz8j1;
 import 'features/conversations/models/bookmark_message_request.dart'
     as _ihrj16d1;
 import 'features/conversations/models/cancel_turn_request.dart' as _iarqshx6;
+import 'features/conversations/models/cloud_provider_consent_state.dart'
+    as _ico4fmpw;
+import 'features/conversations/models/cloud_provider_disclosure.dart'
+    as _icatmm0a;
+import 'features/conversations/models/cloud_provider_grant.dart' as _iusxzhw9;
 import 'features/conversations/models/compact_conversation_request.dart'
     as _isyd7s84;
 import 'features/conversations/models/connector_write.dart' as _ik5xiz1a;
@@ -399,6 +404,9 @@ export 'features/conversations/models/background_work_record.dart';
 export 'features/conversations/models/background_work_view.dart';
 export 'features/conversations/models/bookmark_message_request.dart';
 export 'features/conversations/models/cancel_turn_request.dart';
+export 'features/conversations/models/cloud_provider_consent_state.dart';
+export 'features/conversations/models/cloud_provider_disclosure.dart';
+export 'features/conversations/models/cloud_provider_grant.dart';
 export 'features/conversations/models/compact_conversation_request.dart';
 export 'features/conversations/models/connector_write.dart';
 export 'features/conversations/models/continue_conversation_request.dart';
@@ -618,6 +626,9 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ikckz8j1.BackgroundWorkView>,
           _is.getType<_ihrj16d1.BookmarkMessageRequest>,
           _is.getType<_iarqshx6.CancelTurnRequest>,
+          _is.getType<_ico4fmpw.CloudProviderConsentState>,
+          _is.getType<_icatmm0a.CloudProviderDisclosure>,
+          _is.getType<_iusxzhw9.CloudProviderGrant>,
           _is.getType<_isyd7s84.CompactConversationRequest>,
           _is.getType<_ik5xiz1a.ConnectorWrite>,
           _is.getType<_ialxa16r.ContinueConversationRequest>,
@@ -823,6 +834,9 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ikckz8j1.BackgroundWorkView?>,
           _is.getType<_ihrj16d1.BookmarkMessageRequest?>,
           _is.getType<_iarqshx6.CancelTurnRequest?>,
+          _is.getType<_ico4fmpw.CloudProviderConsentState?>,
+          _is.getType<_icatmm0a.CloudProviderDisclosure?>,
+          _is.getType<_iusxzhw9.CloudProviderGrant?>,
           _is.getType<_isyd7s84.CompactConversationRequest?>,
           _is.getType<_ik5xiz1a.ConnectorWrite?>,
           _is.getType<_ialxa16r.ContinueConversationRequest?>,
@@ -1024,6 +1038,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<List<_iutotoh6.ConversationMessageView>>,
           _is.getType<List<_ibysc3rh.ConversationLabelSummary>>,
           _is.getType<List<_ibysc3rh.ConversationLabelSummary>?>,
+          _is.getType<List<int>>,
+          _is.getType<List<int>?>,
           _is.getType<List<_ir42bm8f.SubmitToolDecisionBatchCall>>,
           _is.getType<List<_ih7e7tg6.McpCatalogCredentialField>>,
           _is.getType<List<_ifinrrle.McpCatalogConnectionOption>>,
@@ -1075,6 +1091,9 @@ class Protocol extends _is.DatabaseSerializationManager
           'BackgroundWorkView',
           'BookmarkMessageRequest',
           'CancelTurnRequest',
+          'CloudProviderConsentState',
+          'CloudProviderDisclosure',
+          'CloudProviderGrant',
           'CompactConversationRequest',
           'ConnectorWrite',
           'ContinueConversationRequest',
@@ -1687,6 +1706,164 @@ class Protocol extends _is.DatabaseSerializationManager
           ],
           type: 'btree',
           isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'cloud_provider_consent_state',
+      dartName: 'CloudProviderConsentState',
+      schema: 'public',
+      module: 'auravibes',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'workspaceId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'userId',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'version',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'cloud_provider_consent_state_fk_0',
+          columns: ['workspaceId'],
+          referenceTable: 'cloud_workspace',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'cloud_provider_consent_state_identity_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'workspaceId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'userId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'cloud_provider_grant',
+      dartName: 'CloudProviderGrant',
+      schema: 'public',
+      module: 'auravibes',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'workspaceId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'userId',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'routeRevision',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'scopeRevision',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'recipient',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _isp.ColumnDefinition(
+          name: 'revokedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'cloud_provider_grant_fk_0',
+          columns: ['workspaceId'],
+          referenceTable: 'cloud_workspace',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.cascade,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'cloud_provider_grant_user_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'workspaceId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'userId',
+            ),
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'revokedAt',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
           isPrimary: false,
         ),
       ],
@@ -2392,6 +2569,19 @@ class Protocol extends _is.DatabaseSerializationManager
           dartType: 'int',
         ),
         _isp.ColumnDefinition(
+          name: 'providerGrantId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'sharingConsentRequired',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+          columnDefault: 'false',
+        ),
+        _isp.ColumnDefinition(
           name: 'turnId',
           columnType: _isp.ColumnType.bigint,
           isNullable: true,
@@ -2817,6 +3007,19 @@ class Protocol extends _is.DatabaseSerializationManager
           columnType: _isp.ColumnType.bigint,
           isNullable: false,
           dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'providerGrantId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'sharingConsentRequired',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+          columnDefault: 'false',
         ),
         _isp.ColumnDefinition(
           name: 'stableId',
@@ -3248,6 +3451,32 @@ class Protocol extends _is.DatabaseSerializationManager
           columnType: _isp.ColumnType.bigint,
           isNullable: false,
           dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'providerGrantId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: true,
+          dartType: 'int?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'sharingConsentRequired',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+          columnDefault: 'false',
+        ),
+        _isp.ColumnDefinition(
+          name: 'additionalProviderGrantIds',
+          columnType: _isp.ColumnType.json,
+          isNullable: true,
+          dartType: 'List<int>?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'additionalSharingConsentRequired',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+          columnDefault: 'false',
         ),
         _isp.ColumnDefinition(
           name: 'requestId',
@@ -6734,6 +6963,15 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _iarqshx6.CancelTurnRequest) {
       return _iarqshx6.CancelTurnRequest.fromJson(data) as T;
     }
+    if (t == _ico4fmpw.CloudProviderConsentState) {
+      return _ico4fmpw.CloudProviderConsentState.fromJson(data) as T;
+    }
+    if (t == _icatmm0a.CloudProviderDisclosure) {
+      return _icatmm0a.CloudProviderDisclosure.fromJson(data) as T;
+    }
+    if (t == _iusxzhw9.CloudProviderGrant) {
+      return _iusxzhw9.CloudProviderGrant.fromJson(data) as T;
+    }
     if (t == _isyd7s84.CompactConversationRequest) {
       return _isyd7s84.CompactConversationRequest.fromJson(data) as T;
     }
@@ -7373,6 +7611,22 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_iarqshx6.CancelTurnRequest?>()) {
       return (data != null ? _iarqshx6.CancelTurnRequest.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_ico4fmpw.CloudProviderConsentState?>()) {
+      return (data != null
+              ? _ico4fmpw.CloudProviderConsentState.fromJson(data)
+              : null)
+          as T;
+    }
+    if (t == _is.getType<_icatmm0a.CloudProviderDisclosure?>()) {
+      return (data != null
+              ? _icatmm0a.CloudProviderDisclosure.fromJson(data)
+              : null)
+          as T;
+    }
+    if (t == _is.getType<_iusxzhw9.CloudProviderGrant?>()) {
+      return (data != null ? _iusxzhw9.CloudProviderGrant.fromJson(data) : null)
           as T;
     }
     if (t == _is.getType<_isyd7s84.CompactConversationRequest?>()) {
@@ -8501,6 +8755,15 @@ class Protocol extends _is.DatabaseSerializationManager
               : null)
           as T;
     }
+    if (t == List<int>) {
+      return (data as List).map((e) => deserialize<int>(e)).toList() as T;
+    }
+    if (t == _is.getType<List<int>?>()) {
+      return (data != null
+              ? (data as List).map((e) => deserialize<int>(e)).toList()
+              : null)
+          as T;
+    }
     if (t == List<_ir42bm8f.SubmitToolDecisionBatchCall>) {
       return (data as List)
               .map((e) => deserialize<_ir42bm8f.SubmitToolDecisionBatchCall>(e))
@@ -8725,6 +8988,9 @@ class Protocol extends _is.DatabaseSerializationManager
       _ikckz8j1.BackgroundWorkView => 'BackgroundWorkView',
       _ihrj16d1.BookmarkMessageRequest => 'BookmarkMessageRequest',
       _iarqshx6.CancelTurnRequest => 'CancelTurnRequest',
+      _ico4fmpw.CloudProviderConsentState => 'CloudProviderConsentState',
+      _icatmm0a.CloudProviderDisclosure => 'CloudProviderDisclosure',
+      _iusxzhw9.CloudProviderGrant => 'CloudProviderGrant',
       _isyd7s84.CompactConversationRequest => 'CompactConversationRequest',
       _ik5xiz1a.ConnectorWrite => 'ConnectorWrite',
       _ialxa16r.ContinueConversationRequest => 'ContinueConversationRequest',
@@ -8995,6 +9261,12 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'BookmarkMessageRequest';
       case _iarqshx6.CancelTurnRequest():
         return 'CancelTurnRequest';
+      case _ico4fmpw.CloudProviderConsentState():
+        return 'CloudProviderConsentState';
+      case _icatmm0a.CloudProviderDisclosure():
+        return 'CloudProviderDisclosure';
+      case _iusxzhw9.CloudProviderGrant():
+        return 'CloudProviderGrant';
       case _isyd7s84.CompactConversationRequest():
         return 'CompactConversationRequest';
       case _ik5xiz1a.ConnectorWrite():
@@ -9442,6 +9714,15 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'CancelTurnRequest') {
       return deserialize<_iarqshx6.CancelTurnRequest>(data['data']);
+    }
+    if (dataClassName == 'CloudProviderConsentState') {
+      return deserialize<_ico4fmpw.CloudProviderConsentState>(data['data']);
+    }
+    if (dataClassName == 'CloudProviderDisclosure') {
+      return deserialize<_icatmm0a.CloudProviderDisclosure>(data['data']);
+    }
+    if (dataClassName == 'CloudProviderGrant') {
+      return deserialize<_iusxzhw9.CloudProviderGrant>(data['data']);
     }
     if (dataClassName == 'CompactConversationRequest') {
       return deserialize<_isyd7s84.CompactConversationRequest>(data['data']);
@@ -10135,6 +10416,10 @@ class Protocol extends _is.DatabaseSerializationManager
     switch (t) {
       case _i76zqh14.BackgroundWorkRecord:
         return _i76zqh14.BackgroundWorkRecord.t;
+      case _ico4fmpw.CloudProviderConsentState:
+        return _ico4fmpw.CloudProviderConsentState.t;
+      case _iusxzhw9.CloudProviderGrant:
+        return _iusxzhw9.CloudProviderGrant.t;
       case _ik5xiz1a.ConnectorWrite:
         return _ik5xiz1a.ConnectorWrite.t;
       case _iivijtsr.Conversation:

@@ -2747,6 +2747,8 @@ class const ConversationWorker({
       ConversationTurn(
         workspaceId: job.workspaceId,
         conversationId: job.conversationId,
+        providerGrantId: job.providerGrantId,
+        sharingConsentRequired: job.sharingConsentRequired,
         requestId: job.requestId,
         requestHash: jsonEncode({'kind': ConversationJobKinds.compact}),
         initiatorUserId: payload['actorUserId'] as String,

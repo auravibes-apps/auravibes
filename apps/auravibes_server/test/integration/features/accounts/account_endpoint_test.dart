@@ -269,8 +269,43 @@ void main() {
           ),
         );
 
+        await CloudProviderConsentState.db.insertRow(
+          session,
+          CloudProviderConsentState(
+            workspaceId: workspace.id!,
+            userId: userId,
+            version: 1,
+          ),
+        );
+        await CloudProviderGrant.db.insertRow(
+          session,
+          CloudProviderGrant(
+            workspaceId: workspace.id!,
+            userId: userId,
+            routeRevision: 'route',
+            scopeRevision: 'scope',
+            recipient: 'OpenAI',
+            createdAt: now,
+          ),
+        );
+
         initializeTestAuthServices(session.serverpod);
         await endpoints.account.deleteCurrentUser(authenticatedSession);
+
+        expect(
+          await CloudProviderGrant.db.find(
+            session,
+            where: (row) => row.userId.equals(userId),
+          ),
+          isEmpty,
+        );
+        expect(
+          await CloudProviderConsentState.db.find(
+            session,
+            where: (row) => row.userId.equals(userId),
+          ),
+          isEmpty,
+        );
 
         expect(
           await WorkspaceResource.db.find(

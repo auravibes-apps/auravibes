@@ -1,4 +1,4 @@
-import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
+import 'package:auravibes_app/domain/exceptions/chat_sharing_denied_exception.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/widgets/app_error_widget.dart';
 import 'package:auravibes_ui/ui.dart';

@@ -1,7 +1,10 @@
-import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
+import 'package:auravibes_app/app_env_config.dart';
+import 'package:auravibes_app/features/chats/usecases/chat_sharing_consent_usecase.dart';
+import 'package:auravibes_app/features/chats/usecases/chat_sharing_policy.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/router/workspace_route.dart';
 import 'package:auravibes_app/widgets/text_locale.dart';
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 class const ChatSharingDialog() {
@@ -59,8 +62,27 @@ class const _ChatSharingPromptBody({
   @override
   Widget build(BuildContext context) => switch (destination) {
     LocalChatSharingDestination(:final modelId) => TextLocale(
-      LocaleKeys.chat_sharing_body,
+      chatSharingRequiresConsent(
+                storeMode: AppEnvConfig.storeMode,
+                isWeb: kIsWeb,
+                platform: defaultTargetPlatform,
+              ) &&
+              destination.persistentKey() != null
+          ? LocaleKeys.chat_sharing_persistent_body
+          : LocaleKeys.chat_sharing_body,
       args: [destination.origin(), modelId],
+    ),
+    CloudChatSharingDestination(
+      downstreamRecipientUnknown: true,
+      recipientRoute: final route?,
+    ) =>
+      TextLocale(
+        LocaleKeys.chat_sharing_cloud_unknown_body,
+        args: [destination.origin(), route],
+      ),
+    CloudChatSharingDestination(recipient: final recipient?) => TextLocale(
+      LocaleKeys.chat_sharing_cloud_disclosed_body,
+      args: [destination.origin(), recipient],
     ),
     CloudChatSharingDestination() => TextLocale(
       LocaleKeys.chat_sharing_cloud_body,

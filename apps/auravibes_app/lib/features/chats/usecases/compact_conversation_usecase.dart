@@ -164,6 +164,7 @@ class const CompactConversationUsecase({
     WorkspaceModelSelectionWithConnectionEntity model,
     List<ChatMessage> chatHistory,
     String conversationId,
+    CompactionTrigger trigger,
   ) async {
     final service = chatbotService;
     if (service == null) {
@@ -174,6 +175,7 @@ class const CompactConversationUsecase({
       model,
       chatHistory,
       conversationId,
+      trigger,
     );
 
     return requireCompactionSummary(await _collectSummaryText(summaryStream));
@@ -314,8 +316,15 @@ extension on CompactConversationUsecase {
     WorkspaceModelSelectionWithConnectionEntity model,
     List<ChatMessage> chatHistory,
     String conversationId,
+    CompactionTrigger trigger,
   ) {
-    final responseStream = service.sendMessage(model, chatHistory);
+    final responseStream = service.sendMessage(
+      model,
+      chatHistory,
+      options: ChatbotMessageOptions(
+        interactive: trigger != CompactionTrigger.auto,
+      ),
+    );
     final recorder = recordModelUsageUsecase;
     if (recorder == null) return responseStream;
 
@@ -493,7 +502,12 @@ extension on CompactConversationUsecase {
     required CompactionTrigger trigger,
   }) async {
     try {
-      return await _generateSummary(model, chatHistory, conversationId);
+      return await _generateSummary(
+        model,
+        chatHistory,
+        conversationId,
+        trigger,
+      );
     } on Exception catch (error, stackTrace) {
       if (trigger == CompactionTrigger.auto) {
         await _persistRequiredFailureMessage(conversationId: conversationId);

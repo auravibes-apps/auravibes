@@ -1,5 +1,6 @@
 import 'package:auravibes_app/app_env_config.dart';
 import 'package:auravibes_app/data/repositories/workspace_repository.dart';
+import 'package:auravibes_app/features/chats/providers/chat_sharing_consent_provider.dart';
 import 'package:auravibes_app/features/cloud_accounts/data/serverpod_auth_store.dart';
 import 'package:auravibes_app/features/cloud_accounts/models/cloud_account_key.dart';
 import 'package:auravibes_app/features/cloud_accounts/models/cloud_auth_failure.dart';
@@ -25,6 +26,11 @@ class const CloudAccountUseCases({
   deleteRemoteAccount,
   required final void Function(String serverUrl, String userId)
   invalidateAccount,
+  final Future<void> Function({
+    required String serverUrl,
+    required String userId,
+  })?
+  onRemoteAccountDeleted,
   final CloudAuthProtocol Function(String) createAuthProtocol =
       ServerpodCloudAuthProtocol.new,
   final CloudEmailDelivery emailDelivery = CloudEmailDelivery.unavailable,
@@ -140,12 +146,25 @@ extension CloudAccountUseCasesAccountManagement on CloudAccountUseCases {
     _requireCloudEnabled();
     final origin = CloudAccountIdentity.canonicalServerOrigin(serverUrl);
     await deleteRemoteAccount(serverUrl: origin, userId: userId);
+    final sharingCleared = await _tryClearDeletedAccountSharing(origin, userId);
     final mirrorsRemoved = await _tryDeleteWorkspaceMirrors(origin, userId);
     final accountRemoved = await _tryRemoveLocalAccount(origin, userId);
-    if (!mirrorsRemoved || !accountRemoved) {
+    if (!sharingCleared || !mirrorsRemoved || !accountRemoved) {
       throw const CloudAccountDeletionException(
         LocaleKeys.cloud_accounts_delete_local_cleanup_failed,
       );
+    }
+  }
+
+  Future<bool> _tryClearDeletedAccountSharing(
+    String origin,
+    String userId,
+  ) async {
+    try {
+      await onRemoteAccountDeleted?.call(serverUrl: origin, userId: userId);
+      return true;
+    } on Object {
+      return false;
     }
   }
 
@@ -249,6 +268,9 @@ final cloudAccountUseCasesProvider = Provider<CloudAccountUseCases>((ref) {
   return CloudAccountUseCases(
     store: ref.watch(serverpodAuthStoreProvider),
     workspaceRepository: ref.watch(workspaceRepositoryProvider),
+    onRemoteAccountDeleted: ({required serverUrl, required userId}) => ref
+        .read(chatSharingConsentProvider)
+        .forgetDeletedCloudAccount((serverUrl: serverUrl, accountId: userId)),
     deleteRemoteAccount: ({required serverUrl, required userId}) async {
       final client = await ref.read(
         serverpodClientForAccountProvider((
@@ -259,6 +281,11 @@ final cloudAccountUseCasesProvider = Provider<CloudAccountUseCases>((ref) {
       if (client == null) {
         throw const CloudAccountDeletionException(
           LocaleKeys.cloud_accounts_not_configured,
+        );
+      }
+      if ((await client.account.currentUser()).userId != userId) {
+        throw const CloudAccountDeletionException(
+          LocaleKeys.cloud_accounts_wrong_identity,
         );
       }
       await client.account.deleteCurrentUser();

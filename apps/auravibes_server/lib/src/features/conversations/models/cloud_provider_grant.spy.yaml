@@ -1,0 +1,13 @@
+class: CloudProviderGrant
+table: cloud_provider_grant
+fields:
+  workspaceId: int, relation(parent=cloud_workspace, onDelete=Cascade)
+  userId: String
+  routeRevision: String
+  scopeRevision: String
+  recipient: String
+  createdAt: DateTime
+  revokedAt: DateTime?
+indexes:
+  cloud_provider_grant_user_idx:
+    fields: workspaceId, userId, revokedAt

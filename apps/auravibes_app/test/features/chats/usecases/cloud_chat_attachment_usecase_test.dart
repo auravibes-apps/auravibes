@@ -1,12 +1,60 @@
 import 'dart:typed_data';
 
 import 'package:auravibes_app/domain/entities/message_tool_call_entity.dart';
+import 'package:auravibes_app/domain/exceptions/chat_sharing_denied_exception.dart';
 import 'package:auravibes_app/features/chats/usecases/cloud_chat_attachment_usecase.dart';
 import 'package:auravibes_app/features/workspaces/services/cloud_app_exception.dart';
 import 'package:auravibes_server_client/auravibes_server_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'withdrawal after begin prevents byte upload and deletes the object',
+    () async {
+      final calls = <String>[];
+      var allowed = true;
+      final usecase = CloudChatAttachmentUsecase(
+        beginUpload: (_) async {
+          allowed = false;
+          return BeginUploadResult(
+            objectId: 9,
+            revision: 1,
+            uploadUrl: 'https://upload.example/object',
+            headers: const {},
+            expiresAt: .utc(2026),
+          );
+        },
+        uploadBytes: (_, _) async => calls.add('upload'),
+        completeUpload: ({required objectId}) => throw UnimplementedError(),
+        getDownload: ({required objectId}) => throw UnimplementedError(),
+        deleteObject: ({
+          required objectId,
+          required requestId,
+          required expectedRevision,
+        }) async => calls.add('delete:$objectId'),
+        readBytes: (_) async => Uint8List.fromList([1]),
+      );
+      await expectLater(
+        usecase.uploadDraftResults(
+          attachments: const [
+            MessageAttachmentToCreate(
+              localPath: '/cache/a',
+              fileName: 'a',
+              displayName: 'a',
+              mimeType: 'text/plain',
+              modality: .file,
+              sizeBytes: 1,
+            ),
+          ],
+          beforeTransfer: () async {
+            if (!allowed) throw const ChatSharingDeniedException();
+          },
+        ),
+        throwsA(isA<ChatSharingDeniedException>()),
+      );
+      expect(calls, ['delete:9']);
+    },
+  );
   test(
     'uploads through begin, bytes, complete and returns active IDs',
     () async {

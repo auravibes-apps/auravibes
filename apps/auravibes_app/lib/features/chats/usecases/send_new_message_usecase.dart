@@ -5,6 +5,7 @@ import 'package:auravibes_app/data/repositories/conversation_repository.dart';
 import 'package:auravibes_app/domain/entities/conversation_entity.dart';
 import 'package:auravibes_app/domain/entities/workspace_model_selection_entity.dart';
 import 'package:auravibes_app/features/chats/models/chat_draft.dart';
+import 'package:auravibes_app/features/chats/providers/chatbot_service_provider.dart';
 import 'package:auravibes_app/features/chats/providers/cloud_conversation_provider.dart';
 import 'package:auravibes_app/features/chats/providers/conversation_repository_provider.dart';
 import 'package:auravibes_app/features/chats/providers/conversation_streaming_runtime.dart';
@@ -40,6 +41,8 @@ class const SendNewMessageUsecase({
   cloudCreate,
   final void Function(String conversationId, AgentIterationDecision decision)?
   onAgentStop,
+  final Future<void> Function(WorkspaceModelSelectionWithConnectionEntity)?
+  authorizeLocalSharing,
 }) {
   Future<ConversationEntity> call(_SendNewMessageRequest request) =>
       _send(request);
@@ -83,6 +86,7 @@ class const SendNewMessageUsecase({
   Future<ConversationEntity> _send(_SendNewMessageRequest request) async {
     final model = await _selectedModel(request);
     if (model == null) throw Exception('Selected model not found');
+    await authorizeLocalSharing?.call(model);
 
     final conversation = await _createConversation(
       _conversationToCreate(request),
@@ -169,6 +173,11 @@ SendNewMessageUsecase _buildSendNewMessageUsecase(
     monitoringService: dependencies.monitoringService,
     cloudCreate: _cloudCreate(ref, workspaceId, isCloud),
     onAgentStop: _reportAgentStop(ref),
+    authorizeLocalSharing: isCloud
+        ? null
+        : (model) => ref
+              .read(chatbotServiceProvider)
+              .authorizeSharing(model, interactive: true),
   );
 }
 

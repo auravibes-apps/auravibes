@@ -2,6 +2,7 @@ import 'package:auravibes_app/domain/entities/conversation_entity.dart';
 import 'package:auravibes_app/domain/entities/message_tool_call_entity.dart';
 import 'package:auravibes_app/domain/entities/model_providers_type.dart';
 import 'package:auravibes_app/domain/entities/workspace_model_selection_entity.dart';
+import 'package:auravibes_app/domain/exceptions/chat_sharing_denied_exception.dart';
 import 'package:auravibes_app/features/chats/models/chat_draft.dart';
 import 'package:auravibes_app/features/chats/notifiers/new_chat_state.dart';
 import 'package:auravibes_app/features/chats/providers/conversation_activity_gate.dart';
@@ -275,6 +276,28 @@ void main() {
         ),
         throwsA(isA<Exception>()),
       );
+    });
+
+    test('denial leaves the new conversation and draft unsent', () async {
+      final usecase = SendNewMessageUsecase(
+        conversationRepo: fixture.conversationRepo,
+        sendMessageUsecase: fixture.sendMessageUsecase,
+        modelSelectionStore: (_) async => fixture.workspaceModelSelectionRepo,
+        generateTitleUsecase: fixture.generateTitleUsecase,
+        monitoringService: fixture.monitoringService,
+        authorizeLocalSharing: (_) async =>
+            throw const ChatSharingDeniedException(),
+      );
+      await expectLater(
+        _send(
+          usecase,
+          workspaceId: 'ws-1',
+          draft: const ChatDraft(text: 'Hello'),
+          workspaceModelSelectionId: 'model-sel-1',
+        ),
+        throwsA(isA<ChatSharingDeniedException>()),
+      );
+      verifyNever(() => fixture.conversationRepo.createConversation(any()));
     });
 
     test('calls generateTitle with correct args', () async {

@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:async/async.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:auravibes_server/src/features/conversations/domain/conversation_values.dart';
+import 'package:auravibes_server/src/features/conversations/engine/cloud_provider_route.dart';
 import 'package:auravibes_server/src/features/conversations/engine/conversation_engine_host.dart';
 import 'package:auravibes_server/src/features/conversations/engine/conversation_host_effects.dart';
 import 'package:auravibes_server/src/features/conversations/engine/server_tool_executor.dart';
@@ -872,6 +873,279 @@ void main() {
       );
       expect(dispatches, 0);
     });
+
+    for (final revoke in [true, false]) {
+      test(
+        '${revoke ? 'revocation' : 'route change'} before dispatch blocks the provider',
+        () async {
+          final fixture = await prepare();
+          await _configureRegressionProvider(fixture);
+          final existing = (await WorkspaceModelConnection.db.findFirstRow(
+            fixture.database,
+            where: (table) => table.workspaceId.equals(fixture.workspaceId),
+          ))!;
+          final connection = await WorkspaceModelConnection.db.updateRow(
+            fixture.database,
+            existing.copyWith(url: 'https://api.openai.com/v1'),
+          );
+          final route = cloudProviderRoute(connection, 'model-1')!;
+          final grant = await CloudProviderGrant.db.insertRow(
+            fixture.database,
+            CloudProviderGrant(
+              workspaceId: fixture.workspaceId,
+              userId: fixture.userId,
+              routeRevision: route.revision,
+              scopeRevision: cloudProviderScopeRevision,
+              recipient: route.recipient,
+              createdAt: DateTime.now().toUtc(),
+            ),
+          );
+          final turn = await ConversationTurn.db.updateRow(
+            fixture.database,
+            fixture.turn.copyWith(providerGrantId: grant.id),
+          );
+          var dispatches = 0;
+          final host = ServerConversationEngineHost(
+            admissionGate: _BeforeProviderAdmissionGate((session, job) async {
+              if (revoke) {
+                await CloudProviderGrant.db.updateRow(
+                  session,
+                  grant.copyWith(revokedAt: DateTime.now().toUtc()),
+                );
+              } else {
+                await WorkspaceModelConnection.db.updateRow(
+                  session,
+                  connection.copyWith(
+                    url: 'https://other.example/v1',
+                    revision: connection.revision + 1,
+                  ),
+                );
+              }
+            }),
+            lookup: (_) async => [InternetAddress('8.8.8.8')],
+            providerTransport: (_) async {
+              dispatches++;
+              return ProviderTransportResponse(
+                statusCode: HttpStatus.ok,
+                body: Stream.value(utf8.encode('data: [DONE]\n\n')),
+              );
+            },
+          );
+          await expectLater(
+            host.executeTurn(
+              fixture.database,
+              job: fixture.job,
+              turn: turn,
+              messages: fixture.messages,
+              liveTurns: const _NoopProgressPublisher(),
+            ),
+            throwsA(isA<ConversationCancelledException>()),
+          );
+          expect(dispatches, 0);
+        },
+      );
+    }
+
+    test(
+      'shared execution cannot use the queued sender private credential',
+      () async {
+        final fixture = await prepare();
+        await _configureRegressionProvider(fixture);
+        final otherId = const Uuid().v4().toString();
+        await AuthUser.db.insertRow(
+          fixture.database,
+          AuthUser(id: UuidValue.fromString(otherId), scopeNames: const {}),
+        );
+        final now = DateTime.now().toUtc();
+        await WorkspaceMember.db.insertRow(
+          fixture.database,
+          WorkspaceMember(
+            workspaceId: fixture.workspaceId,
+            userId: otherId,
+            role: 'member',
+            revision: 1,
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+        final original = (await WorkspaceModelConnection.db.findFirstRow(
+          fixture.database,
+          where: (table) => table.workspaceId.equals(fixture.workspaceId),
+        ))!;
+        final connection = await WorkspaceModelConnection.db.updateRow(
+          fixture.database,
+          original.copyWith(url: 'https://api.openai.com/v1'),
+        );
+        final route = cloudProviderRoute(connection, 'model-1')!;
+        final grant = await CloudProviderGrant.db.insertRow(
+          fixture.database,
+          CloudProviderGrant(
+            workspaceId: fixture.workspaceId,
+            userId: fixture.userId,
+            routeRevision: route.revision,
+            scopeRevision: cloudProviderScopeRevision,
+            recipient: route.recipient,
+            createdAt: now,
+          ),
+        );
+        final turn = await ConversationTurn.db.updateRow(
+          fixture.database,
+          fixture.turn.copyWith(
+            initiatorUserId: otherId,
+            providerGrantId: grant.id,
+            sharingConsentRequired: true,
+          ),
+        );
+        final job = fixture.job.copyWith(
+          payloadJson: jsonEncode({'actorUserId': otherId}),
+        );
+        var calls = 0;
+        final host = ServerConversationEngineHost(
+          lookup: (_) async => [InternetAddress('8.8.8.8')],
+          providerTransport: (_) async {
+            calls++;
+            return ProviderTransportResponse(
+              statusCode: 200,
+              body: const Stream.empty(),
+            );
+          },
+        );
+        await expectLater(
+          host.executeTurn(
+            fixture.database,
+            job: job,
+            turn: turn,
+            messages: fixture.messages,
+            liveTurns: const _NoopProgressPublisher(),
+          ),
+          throwsA(
+            isA<ConversationEngineConfigurationException>().having(
+              (error) => error.code,
+              'code',
+              'provider_secret',
+            ),
+          ),
+        );
+        expect(calls, 0);
+      },
+    );
+
+    test('withdrawing a second actor grant blocks the provider', () async {
+      final fixture = await prepare();
+      await _configureRegressionProvider(fixture);
+      final original = (await WorkspaceModelConnection.db.findFirstRow(
+        fixture.database,
+        where: (table) => table.workspaceId.equals(fixture.workspaceId),
+      ))!;
+      final connection = await WorkspaceModelConnection.db.updateRow(
+        fixture.database,
+        original.copyWith(url: 'https://api.openai.com/v1'),
+      );
+      final route = cloudProviderRoute(connection, 'model-1')!;
+      final otherId = const Uuid().v4().toString();
+      await AuthUser.db.insertRow(
+        fixture.database,
+        AuthUser(id: UuidValue.fromString(otherId), scopeNames: const {}),
+      );
+      final now = DateTime.now().toUtc();
+      await WorkspaceMember.db.insertRow(
+        fixture.database,
+        WorkspaceMember(
+          workspaceId: fixture.workspaceId,
+          userId: otherId,
+          role: 'member',
+          revision: 1,
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
+      Future<CloudProviderGrant> grant(String userId) =>
+          CloudProviderGrant.db.insertRow(
+            fixture.database,
+            CloudProviderGrant(
+              workspaceId: fixture.workspaceId,
+              userId: userId,
+              routeRevision: route.revision,
+              scopeRevision: cloudProviderScopeRevision,
+              recipient: route.recipient,
+              createdAt: now,
+            ),
+          );
+      final first = await grant(fixture.userId);
+      final second = await grant(otherId);
+      final turn = await ConversationTurn.db.updateRow(
+        fixture.database,
+        fixture.turn.copyWith(
+          providerGrantId: first.id,
+          sharingConsentRequired: true,
+          additionalProviderGrantIds: [second.id!],
+          additionalSharingConsentRequired: true,
+        ),
+      );
+      var calls = 0;
+      final host = ServerConversationEngineHost(
+        admissionGate: _BeforeProviderAdmissionGate((session, job) async {
+          await CloudProviderGrant.db.updateRow(
+            session,
+            second.copyWith(revokedAt: DateTime.now().toUtc()),
+          );
+        }),
+        lookup: (_) async => [InternetAddress('8.8.8.8')],
+        providerTransport: (_) async {
+          calls++;
+          return ProviderTransportResponse(
+            statusCode: 200,
+            body: const Stream.empty(),
+          );
+        },
+      );
+      await expectLater(
+        host.executeTurn(
+          fixture.database,
+          job: fixture.job,
+          turn: turn,
+          messages: fixture.messages,
+          liveTurns: const _NoopProgressPublisher(),
+        ),
+        throwsA(isA<ConversationCancelledException>()),
+      );
+      expect(calls, 0);
+    });
+
+    test(
+      'consent-required turn with missing grant fails before transport',
+      () async {
+        final fixture = await prepare();
+        final turn = await ConversationTurn.db.updateRow(
+          fixture.database,
+          fixture.turn.copyWith(
+            sharingConsentRequired: true,
+            providerGrantId: null,
+          ),
+        );
+        var dispatches = 0;
+        final host = ServerConversationEngineHost(
+          providerTransport: (_) async {
+            dispatches++;
+            return ProviderTransportResponse(
+              statusCode: HttpStatus.ok,
+              body: Stream.value(utf8.encode('data: [DONE]\n\n')),
+            );
+          },
+        );
+        await expectLater(
+          host.executeTurn(
+            fixture.database,
+            job: fixture.job,
+            turn: turn,
+            messages: fixture.messages,
+            liveTurns: const _NoopProgressPublisher(),
+          ),
+          throwsA(isA<ConversationEngineConfigurationException>()),
+        );
+        expect(dispatches, 0);
+      },
+    );
 
     test(
       'claimed continuation clears the queued marker without losing the result',

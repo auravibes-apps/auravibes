@@ -1,6 +1,7 @@
 class: ContinueConversationRequest
 fields:
   workspaceId: int
+  providerGrantId: int?
   requestId: String
   conversationId: String
   expectedProjectionRevision: int

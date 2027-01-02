@@ -13,7 +13,7 @@ part 'chatbot_service_provider.g.dart';
 ChatbotService chatbotService(Ref ref) {
   return ChatbotService(
     serviceConnectionRepository: ref.watch(serviceConnectionRepositoryProvider),
-    sharingConsent: ref.watch(chatSharingConsentProvider),
+    authorizeModelSharing: ref.watch(chatSharingConsentProvider).authorizeModel,
     oauthCredentialService: ref.watch(oauthCredentialServiceProvider),
   );
 }

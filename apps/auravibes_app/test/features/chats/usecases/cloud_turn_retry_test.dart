@@ -1,3 +1,4 @@
+import 'package:auravibes_app/domain/exceptions/chat_sharing_denied_exception.dart';
 import 'package:auravibes_app/features/chats/services/cloud_chat_gateway.dart';
 import 'package:auravibes_app/features/chats/usecases/cloud_turn_usecase.dart';
 import 'package:auravibes_app/features/workspaces/services/cloud_app_exception.dart';
@@ -14,6 +15,8 @@ class _SharedSnapshot extends Mock implements ConversationSnapshot;
 class _Turn extends Mock implements ConversationTurnView;
 
 class _ToolCall extends Mock implements ConversationToolCallView;
+
+Future<bool> _allowSharing(String _, {required bool interactive}) async => true;
 
 typedef _SubmitToolDecisionRequest = ({
   String requestId,
@@ -42,16 +45,133 @@ void main() {
     ));
   });
 
+  test(
+    'withdrawn sharing blocks continuation and decisions but permits stop',
+    () async {
+      final gateway = _Gateway();
+      final result = MockConversationMutationResult();
+      when(() => gateway.submitToolDecision(any()))
+          .thenAnswer((_) async => result);
+      final usecase = CloudTurnUsecase(
+        gateway,
+        isSharingAuthorized: (_, {required interactive}) async => false,
+      );
+      await expectLater(
+        usecase.continueSharedConversation(
+          conversationId: 'conversation-1',
+          projectionRevision: 1,
+        ),
+        throwsA(isA<ChatSharingDeniedException>()),
+      );
+      await expectLater(
+        usecase.decide((
+          conversationId: 'conversation-1',
+          turnId: 'turn-1',
+          toolCallId: 'call-1',
+          argumentsDigest: 'digest',
+          revision: 1,
+          approved: false,
+          stopAll: false,
+          editedArgumentsJson: null,
+        )),
+        throwsA(isA<ChatSharingDeniedException>()),
+      );
+      await usecase.decide((
+        conversationId: 'conversation-1',
+        turnId: 'turn-1',
+        toolCallId: 'call-1',
+        argumentsDigest: 'digest',
+        revision: 1,
+        approved: false,
+        stopAll: true,
+        editedArgumentsJson: null,
+      ));
+      verify(() => gateway.submitToolDecision(any())).called(1);
+      verifyNever(
+        () => gateway.continueConversation(
+          requestId: any(named: 'requestId'),
+          conversationId: any(named: 'conversationId'),
+          expectedProjectionRevision: any(named: 'expectedProjectionRevision'),
+          languageCode: any(named: 'languageCode'),
+        ),
+      );
+    },
+  );
+
   test('get delegates to cloud gateway', () async {
     final gateway = _Gateway();
     final snapshot = _Snapshot();
     when(() => gateway.getTurn(turnId: 'turn-1'))
         .thenAnswer((_) async => snapshot);
 
-    final result = await CloudTurnUsecase(gateway).get('turn-1');
+    final result = await CloudTurnUsecase(
+      gateway,
+      isSharingAuthorized: _allowSharing,
+    ).get('turn-1');
 
     expect(result, same(snapshot));
     verify(() => gateway.getTurn(turnId: 'turn-1')).called(1);
+  });
+
+  test('binds the verified grant to continuation and tool decisions', () async {
+    final gateway = _Gateway();
+    final snapshot = _SharedSnapshot();
+    final decision = MockConversationMutationResult();
+    when(
+      () => gateway.continueConversation(
+        requestId: any(named: 'requestId'),
+        conversationId: 'conversation-1',
+        expectedProjectionRevision: 4,
+        languageCode: 'en',
+        providerGrantId: 7,
+      ),
+    ).thenAnswer((_) async => snapshot);
+    when(() => gateway.submitToolDecision(any(), providerGrantId: 7))
+        .thenAnswer((_) async => decision);
+    final usecase = CloudTurnUsecase(
+      gateway,
+      isSharingAuthorized: _allowSharing,
+      providerGrant: (_) async => 7,
+    );
+    expect(
+      await usecase.continueSharedConversation(
+        conversationId: 'conversation-1',
+        projectionRevision: 4,
+      ),
+      same(snapshot),
+    );
+    expect(
+      await usecase.decide((
+        conversationId: 'conversation-1',
+        turnId: 'turn',
+        toolCallId: 'tool',
+        argumentsDigest: 'digest',
+        revision: 1,
+        approved: true,
+        stopAll: false,
+        editedArgumentsJson: null,
+      )),
+      same(decision),
+    );
+    verify(() => gateway.submitToolDecision(any(), providerGrantId: 7))
+        .called(1);
+  });
+
+  test('automatic compaction checks consent without prompting', () async {
+    final interactions = <bool>[];
+    final usecase = CloudTurnUsecase(
+      _Gateway(),
+      isSharingAuthorized: (_, {required interactive}) async {
+        interactions.add(interactive);
+        return false;
+      },
+      providerGrant: (_) async => fail('no grant without consent'),
+    );
+    await expectLater(
+      usecase.providerGrantFor('conversation-1'),
+      throwsA(isA<ChatSharingDeniedException>()),
+    );
+    expect(interactions, [false]);
   });
 
   test('continues with the latest cloud conversation revision', () async {
@@ -77,8 +197,10 @@ void main() {
       ),
     ).thenAnswer((_) async => result);
 
-    final actual = await CloudTurnUsecase(gateway)
-        .continueConversation('conversation-1', languageCode: 'es');
+    final actual = await CloudTurnUsecase(
+      gateway,
+      isSharingAuthorized: _allowSharing,
+    ).continueConversation('conversation-1', languageCode: 'es');
 
     expect(actual, same(result));
     verify(
@@ -105,7 +227,10 @@ void main() {
         ),
       ).thenAnswer((_) async => snapshot);
 
-      final usecase = CloudTurnUsecase(gateway);
+      final usecase = CloudTurnUsecase(
+        gateway,
+        isSharingAuthorized: _allowSharing,
+      );
       final fallback = await usecase.continueSharedConversation(
         conversationId: 'conversation-1',
         projectionRevision: 4,
@@ -143,16 +268,20 @@ void main() {
     when(() => gateway.submitToolDecision(any()))
         .thenAnswer((_) async => result);
 
-    final actual = await CloudTurnUsecase(gateway).decide((
-      conversationId: 'conversation-1',
-      turnId: 'turn-1',
-      toolCallId: 'call-1',
-      argumentsDigest: 'observed-digest',
-      revision: 2,
-      approved: true,
-      stopAll: false,
-      editedArgumentsJson: '{"value":2}',
-    ));
+    final actual =
+        await CloudTurnUsecase(
+          gateway,
+          isSharingAuthorized: _allowSharing,
+        ).decide((
+          conversationId: 'conversation-1',
+          turnId: 'turn-1',
+          toolCallId: 'call-1',
+          argumentsDigest: 'observed-digest',
+          revision: 2,
+          approved: true,
+          stopAll: false,
+          editedArgumentsJson: '{"value":2}',
+        ));
 
     expect(actual, same(result));
     verify(() => gateway.submitToolDecision(any())).called(1);
@@ -190,7 +319,10 @@ void main() {
       when(() => gateway.getTurn(turnId: 'turn-1'))
           .thenAnswer((_) async => snapshot);
 
-      final usecase = CloudTurnUsecase(gateway);
+      final usecase = CloudTurnUsecase(
+        gateway,
+        isSharingAuthorized: _allowSharing,
+      );
       expect(
         await usecase.decide((
           conversationId: 'conversation-1',
@@ -257,7 +389,10 @@ void main() {
     });
 
     expect(
-      await CloudTurnUsecase(gateway).decide((
+      await CloudTurnUsecase(
+        gateway,
+        isSharingAuthorized: _allowSharing,
+      ).decide((
         conversationId: 'conversation-1',
         turnId: 'turn-1',
         toolCallId: 'call-1',
@@ -285,16 +420,20 @@ void main() {
     when(() => gateway.submitToolDecision(any()))
         .thenAnswer((_) async => result);
 
-    final actual = await CloudTurnUsecase(gateway).decide((
-      conversationId: 'conversation-1',
-      turnId: 'turn-1',
-      toolCallId: 'call-1',
-      argumentsDigest: 'observed-digest',
-      revision: 2,
-      approved: false,
-      stopAll: true,
-      editedArgumentsJson: null,
-    ));
+    final actual =
+        await CloudTurnUsecase(
+          gateway,
+          isSharingAuthorized: _allowSharing,
+        ).decide((
+          conversationId: 'conversation-1',
+          turnId: 'turn-1',
+          toolCallId: 'call-1',
+          argumentsDigest: 'observed-digest',
+          revision: 2,
+          approved: false,
+          stopAll: true,
+          editedArgumentsJson: null,
+        ));
 
     expect(actual, same(result));
     verify(() => gateway.submitToolDecision(any())).called(1);

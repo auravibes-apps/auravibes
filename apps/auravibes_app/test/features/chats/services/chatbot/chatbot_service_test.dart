@@ -7,11 +7,12 @@ import 'package:auravibes_app/domain/entities/model_connection_entity.dart';
 import 'package:auravibes_app/domain/entities/model_providers_type.dart';
 import 'package:auravibes_app/domain/entities/service_connection_auth_status.dart';
 import 'package:auravibes_app/domain/entities/workspace_model_selection_entity.dart';
+import 'package:auravibes_app/domain/exceptions/chat_sharing_denied_exception.dart';
 import 'package:auravibes_app/features/chats/notifiers/chat_a2ui_runtime.dart';
-import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/chat_result.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/chatbot_service.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/provider_factory.dart';
+import 'package:auravibes_app/features/chats/usecases/chat_sharing_consent_usecase.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/utils/string_extensions.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
@@ -33,7 +34,7 @@ void main() {
       final consent = ChatSharingConsent(prompt: (_) async => false);
       final service = ChatbotService(
         serviceConnectionRepository: const _FakeServiceConnectionRepository(),
-        sharingConsent: consent,
+        authorizeModelSharing: consent.authorizeModel,
         providerFactory: factory,
       );
       final config = _makeConfig();
@@ -52,12 +53,73 @@ void main() {
         const ChatMessage(role: .tool, content: 'private result'),
       ];
       await expectLater(
-        service.sendMessage(config, history).drain<void>(),
+        service
+            .sendMessage(
+              config,
+              history,
+              options: const ChatbotMessageOptions(interactive: true),
+            )
+            .drain<void>(),
         throwsA(isA<ChatSharingDeniedException>()),
       );
       expect(await service.generateTitle(config, 'private'), 'private');
       expect(factory.creations, 0);
     });
+
+    test('background requests do not prompt without a grant', () async {
+      var prompts = 0;
+      final factory = _FakeProviderFactory();
+      final service = ChatbotService(
+        serviceConnectionRepository: const _FakeServiceConnectionRepository(),
+        authorizeModelSharing: ChatSharingConsent(
+          prompt: (_) async {
+            prompts++;
+            return true;
+          },
+        ).authorizeModel,
+        providerFactory: factory,
+      );
+
+      await expectLater(
+        service.sendMessage(
+          _makeConfig(),
+          [ChatMessage.user('private')],
+          options: const ChatbotMessageOptions(interactive: false),
+        ).drain<void>(),
+        throwsA(isA<ChatSharingDeniedException>()),
+      );
+      expect(prompts, 0);
+      expect(factory.creations, 0);
+    });
+
+    test(
+      'direct mode still rejects invalid destinations before dispatch',
+      () async {
+        final factory = _FakeProviderFactory();
+        final service = ChatbotService(
+          serviceConnectionRepository: const _FakeServiceConnectionRepository(),
+          authorizeModelSharing: ChatSharingConsent(
+            prompt: (_) async => throw StateError('unexpected prompt'),
+            requiresConsent: false,
+          ).authorizeModel,
+          providerFactory: factory,
+        );
+        await service.sendMessage(_makeConfig(), [
+          ChatMessage.user('private'),
+        ]).drain<void>();
+        expect(factory.creations, 1);
+        final invalid = _makeConfig().copyWith.modelConnection(
+          url: 'ftp://example.org',
+        );
+        await expectLater(
+          service.sendMessage(invalid, [
+            ChatMessage.user('private'),
+          ]).drain<void>(),
+          throwsA(isA<ChatSharingDeniedException>()),
+        );
+        expect(factory.creations, 1);
+      },
+    );
 
     test(
       'only explicit approval permits reuse for the same destination',
@@ -72,13 +134,25 @@ void main() {
         final factory = _FakeProviderFactory();
         final service = ChatbotService(
           serviceConnectionRepository: const _FakeServiceConnectionRepository(),
-          sharingConsent: consent,
+          authorizeModelSharing: consent.authorizeModel,
           providerFactory: factory,
         );
         final config = _makeConfig();
         final history = [ChatMessage.user('private')];
-        await service.sendMessage(config, history).drain<void>();
-        await service.sendMessage(config, history).drain<void>();
+        await service
+            .sendMessage(
+              config,
+              history,
+              options: const ChatbotMessageOptions(interactive: true),
+            )
+            .drain<void>();
+        await service
+            .sendMessage(
+              config,
+              history,
+              options: const ChatbotMessageOptions(interactive: true),
+            )
+            .drain<void>();
         for (final changed in [
           _makeConfig(type: .anthropic),
           _makeConfig(modelId: 'another'),
@@ -88,7 +162,13 @@ void main() {
           config.copyWith.modelConnection(url: 'https://example.org/other'),
         ]) {
           await expectLater(
-            service.sendMessage(changed, history).drain<void>(),
+            service
+                .sendMessage(
+                  changed,
+                  history,
+                  options: const ChatbotMessageOptions(interactive: true),
+                )
+                .drain<void>(),
             throwsA(isA<ChatSharingDeniedException>()),
           );
         }
@@ -139,7 +219,7 @@ void main() {
       expect(
         () => ChatbotService(
           serviceConnectionRepository: const _FakeServiceConnectionRepository(),
-          sharingConsent: _allowAllConsent(),
+          authorizeModelSharing: _allowAllConsent().authorizeModel,
         ),
         returnsNormally,
       );
@@ -149,7 +229,7 @@ void main() {
       expect(
         () => ChatbotService(
           serviceConnectionRepository: const _FakeServiceConnectionRepository(),
-          sharingConsent: _allowAllConsent(),
+          authorizeModelSharing: _allowAllConsent().authorizeModel,
         ),
         returnsNormally,
       );
@@ -1041,7 +1121,7 @@ String _processTitle(String title) {
 ChatbotService _createService({ProviderFactory? providerFactory}) {
   return ChatbotService(
     serviceConnectionRepository: const _FakeServiceConnectionRepository(),
-    sharingConsent: _allowAllConsent(),
+    authorizeModelSharing: _allowAllConsent().authorizeModel,
     providerFactory: providerFactory,
   );
 }

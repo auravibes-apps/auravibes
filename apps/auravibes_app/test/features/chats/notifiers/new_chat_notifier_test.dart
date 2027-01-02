@@ -1,5 +1,6 @@
 import 'package:auravibes_app/data/repositories/conversation_repository.dart';
 import 'package:auravibes_app/domain/entities/conversation_entity.dart';
+import 'package:auravibes_app/domain/entities/workspace_model_selection_entity.dart';
 import 'package:auravibes_app/features/chats/models/chat_draft.dart';
 import 'package:auravibes_app/features/chats/notifiers/new_chat_state.dart';
 import 'package:auravibes_app/features/chats/usecases/generate_title_usecase.dart';
@@ -201,6 +202,10 @@ void main() {
 
 class _FakeSendNewMessageUsecase implements SendNewMessageUsecase {
   @override
+  Future<void> Function(WorkspaceModelSelectionWithConnectionEntity)?
+  get authorizeLocalSharing => null;
+
+  @override
   ConversationRepository get conversationRepo => throw UnimplementedError();
 
   @override
@@ -238,6 +243,10 @@ class _FakeSendNewMessageUsecase implements SendNewMessageUsecase {
 }
 
 class _ErrorSendNewMessageUsecase implements SendNewMessageUsecase {
+  @override
+  Future<void> Function(WorkspaceModelSelectionWithConnectionEntity)?
+  get authorizeLocalSharing => null;
+
   @override
   ConversationRepository get conversationRepo => throw UnimplementedError();
 

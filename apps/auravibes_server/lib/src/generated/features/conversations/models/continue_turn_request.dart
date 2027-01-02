@@ -17,6 +17,7 @@ abstract class ContinueTurnRequest
     implements _is.SerializableModel, _is.ProtocolSerialization {
   ContinueTurnRequest._({
     required this.workspaceId,
+    this.providerGrantId,
     required this.requestId,
     required this.conversationId,
     required this.expectedConversationRevision,
@@ -26,6 +27,7 @@ abstract class ContinueTurnRequest
 
   factory ContinueTurnRequest({
     required int workspaceId,
+    int? providerGrantId,
     required String requestId,
     required String conversationId,
     required int expectedConversationRevision,
@@ -36,6 +38,7 @@ abstract class ContinueTurnRequest
   factory ContinueTurnRequest.fromJson(Map<String, dynamic> jsonSerialization) {
     return ContinueTurnRequest(
       workspaceId: jsonSerialization['workspaceId'] as int,
+      providerGrantId: jsonSerialization['providerGrantId'] as int?,
       requestId: jsonSerialization['requestId'] as String,
       conversationId: jsonSerialization['conversationId'] as String,
       expectedConversationRevision:
@@ -52,6 +55,8 @@ abstract class ContinueTurnRequest
 
   int workspaceId;
 
+  int? providerGrantId;
+
   String requestId;
 
   String conversationId;
@@ -67,6 +72,7 @@ abstract class ContinueTurnRequest
   @_is.useResult
   ContinueTurnRequest copyWith({
     int? workspaceId,
+    int? providerGrantId,
     String? requestId,
     String? conversationId,
     int? expectedConversationRevision,
@@ -78,6 +84,7 @@ abstract class ContinueTurnRequest
     return {
       '__className__': 'ContinueTurnRequest',
       'workspaceId': workspaceId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
       'requestId': requestId,
       'conversationId': conversationId,
       'expectedConversationRevision': expectedConversationRevision,
@@ -92,6 +99,7 @@ abstract class ContinueTurnRequest
     return {
       '__className__': 'ContinueTurnRequest',
       'workspaceId': workspaceId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
       'requestId': requestId,
       'conversationId': conversationId,
       'expectedConversationRevision': expectedConversationRevision,
@@ -112,6 +120,7 @@ class _Undefined {}
 class _ContinueTurnRequestImpl extends ContinueTurnRequest {
   _ContinueTurnRequestImpl({
     required int workspaceId,
+    int? providerGrantId,
     required String requestId,
     required String conversationId,
     required int expectedConversationRevision,
@@ -119,6 +128,7 @@ class _ContinueTurnRequestImpl extends ContinueTurnRequest {
     String? languageCode,
   }) : super._(
          workspaceId: workspaceId,
+         providerGrantId: providerGrantId,
          requestId: requestId,
          conversationId: conversationId,
          expectedConversationRevision: expectedConversationRevision,
@@ -132,6 +142,7 @@ class _ContinueTurnRequestImpl extends ContinueTurnRequest {
   @override
   ContinueTurnRequest copyWith({
     int? workspaceId,
+    Object? providerGrantId = _Undefined,
     String? requestId,
     String? conversationId,
     int? expectedConversationRevision,
@@ -140,6 +151,9 @@ class _ContinueTurnRequestImpl extends ContinueTurnRequest {
   }) {
     return ContinueTurnRequest(
       workspaceId: workspaceId ?? this.workspaceId,
+      providerGrantId: providerGrantId is int?
+          ? providerGrantId
+          : this.providerGrantId,
       requestId: requestId ?? this.requestId,
       conversationId: conversationId ?? this.conversationId,
       expectedConversationRevision:

@@ -68,6 +68,11 @@ import 'features/conversations/models/background_work_view.dart' as _ikckz8j1;
 import 'features/conversations/models/bookmark_message_request.dart'
     as _ihrj16d1;
 import 'features/conversations/models/cancel_turn_request.dart' as _iarqshx6;
+import 'features/conversations/models/cloud_provider_consent_state.dart'
+    as _ico4fmpw;
+import 'features/conversations/models/cloud_provider_disclosure.dart'
+    as _icatmm0a;
+import 'features/conversations/models/cloud_provider_grant.dart' as _iusxzhw9;
 import 'features/conversations/models/compact_conversation_request.dart'
     as _isyd7s84;
 import 'features/conversations/models/connector_write.dart' as _ik5xiz1a;
@@ -398,6 +403,9 @@ export 'features/conversations/models/background_work_record.dart';
 export 'features/conversations/models/background_work_view.dart';
 export 'features/conversations/models/bookmark_message_request.dart';
 export 'features/conversations/models/cancel_turn_request.dart';
+export 'features/conversations/models/cloud_provider_consent_state.dart';
+export 'features/conversations/models/cloud_provider_disclosure.dart';
+export 'features/conversations/models/cloud_provider_grant.dart';
 export 'features/conversations/models/compact_conversation_request.dart';
 export 'features/conversations/models/connector_write.dart';
 export 'features/conversations/models/continue_conversation_request.dart';
@@ -618,6 +626,9 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_ikckz8j1.BackgroundWorkView>,
           _isc.getType<_ihrj16d1.BookmarkMessageRequest>,
           _isc.getType<_iarqshx6.CancelTurnRequest>,
+          _isc.getType<_ico4fmpw.CloudProviderConsentState>,
+          _isc.getType<_icatmm0a.CloudProviderDisclosure>,
+          _isc.getType<_iusxzhw9.CloudProviderGrant>,
           _isc.getType<_isyd7s84.CompactConversationRequest>,
           _isc.getType<_ik5xiz1a.ConnectorWrite>,
           _isc.getType<_ialxa16r.ContinueConversationRequest>,
@@ -823,6 +834,9 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_ikckz8j1.BackgroundWorkView?>,
           _isc.getType<_ihrj16d1.BookmarkMessageRequest?>,
           _isc.getType<_iarqshx6.CancelTurnRequest?>,
+          _isc.getType<_ico4fmpw.CloudProviderConsentState?>,
+          _isc.getType<_icatmm0a.CloudProviderDisclosure?>,
+          _isc.getType<_iusxzhw9.CloudProviderGrant?>,
           _isc.getType<_isyd7s84.CompactConversationRequest?>,
           _isc.getType<_ik5xiz1a.ConnectorWrite?>,
           _isc.getType<_ialxa16r.ContinueConversationRequest?>,
@@ -1024,6 +1038,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<List<_iutotoh6.ConversationMessageView>>,
           _isc.getType<List<_ibysc3rh.ConversationLabelSummary>>,
           _isc.getType<List<_ibysc3rh.ConversationLabelSummary>?>,
+          _isc.getType<List<int>>,
+          _isc.getType<List<int>?>,
           _isc.getType<List<_ir42bm8f.SubmitToolDecisionBatchCall>>,
           _isc.getType<List<_ih7e7tg6.McpCatalogCredentialField>>,
           _isc.getType<List<_ifinrrle.McpCatalogConnectionOption>>,
@@ -1074,6 +1090,9 @@ class Protocol extends _isc.SerializationManager
           'BackgroundWorkView',
           'BookmarkMessageRequest',
           'CancelTurnRequest',
+          'CloudProviderConsentState',
+          'CloudProviderDisclosure',
+          'CloudProviderGrant',
           'CompactConversationRequest',
           'ConnectorWrite',
           'ContinueConversationRequest',
@@ -1329,6 +1348,15 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _iarqshx6.CancelTurnRequest) {
       return _iarqshx6.CancelTurnRequest.fromJson(data) as T;
+    }
+    if (t == _ico4fmpw.CloudProviderConsentState) {
+      return _ico4fmpw.CloudProviderConsentState.fromJson(data) as T;
+    }
+    if (t == _icatmm0a.CloudProviderDisclosure) {
+      return _icatmm0a.CloudProviderDisclosure.fromJson(data) as T;
+    }
+    if (t == _iusxzhw9.CloudProviderGrant) {
+      return _iusxzhw9.CloudProviderGrant.fromJson(data) as T;
     }
     if (t == _isyd7s84.CompactConversationRequest) {
       return _isyd7s84.CompactConversationRequest.fromJson(data) as T;
@@ -1969,6 +1997,22 @@ class Protocol extends _isc.SerializationManager
     }
     if (t == _isc.getType<_iarqshx6.CancelTurnRequest?>()) {
       return (data != null ? _iarqshx6.CancelTurnRequest.fromJson(data) : null)
+          as T;
+    }
+    if (t == _isc.getType<_ico4fmpw.CloudProviderConsentState?>()) {
+      return (data != null
+              ? _ico4fmpw.CloudProviderConsentState.fromJson(data)
+              : null)
+          as T;
+    }
+    if (t == _isc.getType<_icatmm0a.CloudProviderDisclosure?>()) {
+      return (data != null
+              ? _icatmm0a.CloudProviderDisclosure.fromJson(data)
+              : null)
+          as T;
+    }
+    if (t == _isc.getType<_iusxzhw9.CloudProviderGrant?>()) {
+      return (data != null ? _iusxzhw9.CloudProviderGrant.fromJson(data) : null)
           as T;
     }
     if (t == _isc.getType<_isyd7s84.CompactConversationRequest?>()) {
@@ -3098,6 +3142,15 @@ class Protocol extends _isc.SerializationManager
               : null)
           as T;
     }
+    if (t == List<int>) {
+      return (data as List).map((e) => deserialize<int>(e)).toList() as T;
+    }
+    if (t == _isc.getType<List<int>?>()) {
+      return (data != null
+              ? (data as List).map((e) => deserialize<int>(e)).toList()
+              : null)
+          as T;
+    }
     if (t == List<_ir42bm8f.SubmitToolDecisionBatchCall>) {
       return (data as List)
               .map((e) => deserialize<_ir42bm8f.SubmitToolDecisionBatchCall>(e))
@@ -3322,6 +3375,9 @@ class Protocol extends _isc.SerializationManager
       _ikckz8j1.BackgroundWorkView => 'BackgroundWorkView',
       _ihrj16d1.BookmarkMessageRequest => 'BookmarkMessageRequest',
       _iarqshx6.CancelTurnRequest => 'CancelTurnRequest',
+      _ico4fmpw.CloudProviderConsentState => 'CloudProviderConsentState',
+      _icatmm0a.CloudProviderDisclosure => 'CloudProviderDisclosure',
+      _iusxzhw9.CloudProviderGrant => 'CloudProviderGrant',
       _isyd7s84.CompactConversationRequest => 'CompactConversationRequest',
       _ik5xiz1a.ConnectorWrite => 'ConnectorWrite',
       _ialxa16r.ContinueConversationRequest => 'ContinueConversationRequest',
@@ -3592,6 +3648,12 @@ class Protocol extends _isc.SerializationManager
         return 'BookmarkMessageRequest';
       case _iarqshx6.CancelTurnRequest():
         return 'CancelTurnRequest';
+      case _ico4fmpw.CloudProviderConsentState():
+        return 'CloudProviderConsentState';
+      case _icatmm0a.CloudProviderDisclosure():
+        return 'CloudProviderDisclosure';
+      case _iusxzhw9.CloudProviderGrant():
+        return 'CloudProviderGrant';
       case _isyd7s84.CompactConversationRequest():
         return 'CompactConversationRequest';
       case _ik5xiz1a.ConnectorWrite():
@@ -4035,6 +4097,15 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'CancelTurnRequest') {
       return deserialize<_iarqshx6.CancelTurnRequest>(data['data']);
+    }
+    if (dataClassName == 'CloudProviderConsentState') {
+      return deserialize<_ico4fmpw.CloudProviderConsentState>(data['data']);
+    }
+    if (dataClassName == 'CloudProviderDisclosure') {
+      return deserialize<_icatmm0a.CloudProviderDisclosure>(data['data']);
+    }
+    if (dataClassName == 'CloudProviderGrant') {
+      return deserialize<_iusxzhw9.CloudProviderGrant>(data['data']);
     }
     if (dataClassName == 'CompactConversationRequest') {
       return deserialize<_isyd7s84.CompactConversationRequest>(data['data']);
