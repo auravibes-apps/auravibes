@@ -52,7 +52,7 @@ class const CloudTurnUsecase(
       await _requireSharing(request.conversationId, interactive: true);
       grantId = await _providerGrant?.call(request.conversationId);
     }
-    return _retryStaleDecision(_decisionRetryRequest(request, grantId));
+    return await _retryStaleDecision(_decisionRetryRequest(request, grantId));
   }
 
   Future<SubmitToolDecisionBatchResult> decideBatch(
@@ -71,13 +71,13 @@ class const CloudTurnUsecase(
       await _requireSharing(conversationId, interactive: false);
     }
     if (grants.isEmpty) {
-      return _gateway.submitToolDecisionBatch(
+      return await _gateway.submitToolDecisionBatch(
         requestId: _newRequestId(),
         decision: approved ? 'approve' : 'deny',
         calls: calls,
       );
     }
-    return _gateway.submitToolDecisionBatch(
+    return await _gateway.submitToolDecisionBatch(
       requestId: _newRequestId(),
       decision: approved ? 'approve' : 'deny',
       calls: calls,
@@ -111,7 +111,7 @@ class const CloudTurnUsecase(
     await _requireSharing(conversationId, interactive: true);
     final grantId = await _providerGrant?.call(conversationId);
     await _requireSharing(conversationId, interactive: false);
-    return _gateway.continueConversation(
+    return await _gateway.continueConversation(
       requestId: _newRequestId(),
       conversationId: conversationId,
       expectedProjectionRevision: projectionRevision,
@@ -175,7 +175,7 @@ extension on CloudTurnUsecase {
   ) async {
     await _requireSharing(conversationId, interactive: false);
     final grantId = await _providerGrant?.call(conversationId);
-    return _gateway.continueTurn(
+    return await _gateway.continueTurn(
       requestId: _newRequestId(),
       conversationId: conversationId,
       expectedConversationRevision: revision,
@@ -230,9 +230,9 @@ extension on CloudTurnUsecase {
       stopAll: request.stopAll,
       editedArgumentsJson: request.editedArgumentsJson,
     );
-    return grantId == null
+    return await (grantId == null
         ? _gateway.submitToolDecision(decision)
-        : _gateway.submitToolDecision(decision, providerGrantId: grantId);
+        : _gateway.submitToolDecision(decision, providerGrantId: grantId));
   }
 
   Future<void> _requireSharing(

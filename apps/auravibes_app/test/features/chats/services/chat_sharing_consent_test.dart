@@ -573,65 +573,63 @@ void main() {
     );
 
     for (final requiresConsent in [false, true]) {
-      test(
-        'pending cloud withdrawal survives recreation with consent=$requiresConsent',
-        () async {
-          SharedPreferences.setMockInitialValues({});
-          final prefs = await SharedPreferences.getInstance();
-          var offline = true;
-          var prompts = 0;
-          final attempts = <String>[];
-          final remote = RevokeCloudChatSharingUsecase(
-            loadAccounts: () async => [
-              (serverUrl: 'https://one.example', accountId: 'one'),
-              (serverUrl: 'https://two.example', accountId: 'two'),
-            ],
-            revokeAccount: (account) async {
-              attempts.add(account.accountId);
-              if (account.accountId == 'one' && offline) {
-                throw StateError('offline');
-              }
-            },
-          );
-          ChatSharingConsent consent() => ChatSharingConsent(
-            requiresConsent: requiresConsent,
-            prompt: (_) async {
-              prompts++;
-              return true;
-            },
-            revokeRemote: remote.call,
-            grantStore: ChatSharingGrantStore(
-              preferences: Future.syncValue(prefs),
-              storageKey: 'pending_cloud',
-            ),
-          );
-          final destination = _require(
-            ChatSharingDestination.forCloud(
-              workspaceId: '7',
-              url: 'https://one.example',
-            ),
-          );
-          await expectLater(consent().revokeAll(), throwsStateError);
-          final restarted = consent();
-          expect(
-            await restarted.authorize(destination, interactive: true),
-            isFalse,
-          );
-          expect(prompts, 0);
-          expect(attempts, ['one', 'two']);
-          offline = false;
-          await restarted.revokeAll();
-          expect(attempts, ['one', 'two', 'one', 'two']);
-          expect(
-            await consent().authorize(destination, interactive: false),
-            isFalse,
-          );
-          expect(
-            await consent().authorize(destination, interactive: true),
-            isTrue,
-          );
-        },
-      );
+      test('pending cloud withdrawal survives recreation '
+          'with consent=$requiresConsent', () async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        var offline = true;
+        var prompts = 0;
+        final attempts = <String>[];
+        final remote = RevokeCloudChatSharingUsecase(
+          loadAccounts: () async => [
+            (serverUrl: 'https://one.example', accountId: 'one'),
+            (serverUrl: 'https://two.example', accountId: 'two'),
+          ],
+          revokeAccount: (account) async {
+            attempts.add(account.accountId);
+            if (account.accountId == 'one' && offline) {
+              throw StateError('offline');
+            }
+          },
+        );
+        ChatSharingConsent consent() => ChatSharingConsent(
+          requiresConsent: requiresConsent,
+          prompt: (_) async {
+            prompts++;
+            return true;
+          },
+          revokeRemote: remote.call,
+          grantStore: ChatSharingGrantStore(
+            preferences: Future.syncValue(prefs),
+            storageKey: 'pending_cloud',
+          ),
+        );
+        final destination = _require(
+          ChatSharingDestination.forCloud(
+            workspaceId: '7',
+            url: 'https://one.example',
+          ),
+        );
+        await expectLater(consent().revokeAll(), throwsStateError);
+        final restarted = consent();
+        expect(
+          await restarted.authorize(destination, interactive: true),
+          isFalse,
+        );
+        expect(prompts, 0);
+        expect(attempts, ['one', 'two']);
+        offline = false;
+        await restarted.revokeAll();
+        expect(attempts, ['one', 'two', 'one', 'two']);
+        expect(
+          await consent().authorize(destination, interactive: false),
+          isFalse,
+        );
+        expect(
+          await consent().authorize(destination, interactive: true),
+          isTrue,
+        );
+      });
     }
 
     test('a concurrent direct-mode read cannot bypass withdrawal', () async {

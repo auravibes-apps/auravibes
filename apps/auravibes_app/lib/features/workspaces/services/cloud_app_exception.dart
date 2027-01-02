@@ -44,7 +44,10 @@ abstract final class CloudAppErrors {
   };
 
   static Never translateException(Object error, CloudOperationContext context) {
-    if (error is CloudAppException || error is ChatSharingDeniedException) {
+    if (error is CloudAppException) {
+      throw error;
+    }
+    if (error is ChatSharingDeniedException) {
       throw error;
     }
     final translated = _translatedException(error);
