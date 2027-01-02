@@ -28,7 +28,12 @@ export 'design_tokens.dart'
         AuraBorderRadius,
         AuraSpacing,
         AuraTint,
+        DesignBorderWidth,
         DesignBreakpoints,
         DesignColors,
+        DesignDuration,
+        DesignElevation,
+        DesignLayout,
+        DesignOpacity,
         DesignShadows,
         DesignTokens;

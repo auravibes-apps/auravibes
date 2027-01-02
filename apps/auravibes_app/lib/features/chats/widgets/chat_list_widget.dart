@@ -1564,9 +1564,9 @@ class const _ChatListBulkActionBar({
   @override
   Widget build(BuildContext context) => Padding(
     padding: const AuraEdgeInsetsGeometry.only(
-      left: .base,
+      left: .md,
       top: .sm,
-      right: .base,
+      right: .md,
     ).toEdgeInsets(context),
     child: _ChatListBulkActionLayout(
       count: selected.length,

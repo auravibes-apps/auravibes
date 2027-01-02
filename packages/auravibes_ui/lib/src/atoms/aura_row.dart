@@ -8,7 +8,7 @@ class AuraRow extends StatelessWidget {
   /// Creates an Aura row.
   const new({
     required this.children,
-    this.spacing = AuraSpacing.base,
+    this.spacing = AuraSpacing.md,
     this.crossAxisAlignment = CrossAxisAlignment.center,
     this.mainAxisSize = MainAxisSize.max,
     this.mainAxisAlignment = MainAxisAlignment.start,

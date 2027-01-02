@@ -18,9 +18,9 @@ const _globalBorderRadiusLevelMidpoint = 0.5;
 
 typedef _SpacingCoreLerpValues = ({
   double none,
-  double base,
   double xs,
   double sm,
+  double smd,
   double md,
 });
 
@@ -176,9 +176,19 @@ typedef _SurfaceCoreLerpValues = ({
 
 typedef _SurfaceBackgroundLerpValues = ({Color background, Color onBackground});
 
-typedef _BorderRadiusCoreLerpValues = ({double none, double sm, double md});
+typedef _BorderRadiusCoreLerpValues = ({
+  double none,
+  double sm,
+  double smd,
+  double md,
+});
 
-typedef _BorderRadiusExtendedLerpValues = ({double lg, double xl, double full});
+typedef _BorderRadiusExtendedLerpValues = ({
+  double lg,
+  double xl,
+  double xl2,
+  double full,
+});
 
 typedef _BorderRadiusLerpValues = ({
   _BorderRadiusCoreLerpValues core,
@@ -188,9 +198,11 @@ typedef _BorderRadiusLerpValues = ({
 typedef _ResolvedBorderRadiusValues = ({
   double none,
   double sm,
+  double smd,
   double md,
   double lg,
   double xl,
+  double xl2,
   double full,
 });
 
@@ -506,9 +518,9 @@ class AuraInteractionSizeScale {
 @immutable
 class AuraSpacingScale {
   static const _noneValue = 0.0;
-  static const _baseValue = 16.0;
   static const _extraSmallValue = 4.0;
   static const _smallValue = 8.0;
+  static const _smallMediumValue = 12.0;
   static const _mediumValue = 16.0;
   static const _largeValue = 24.0;
   static const _extraLargeValue = 32.0;
@@ -518,9 +530,9 @@ class AuraSpacingScale {
   /// Creates a spacing scale.
   const new({
     this.none = _noneValue,
-    this.base = _baseValue,
     this.xs = _extraSmallValue,
     this.sm = _smallValue,
+    this.smd = _smallMediumValue,
     this.md = _mediumValue,
     this.lg = _largeValue,
     this.xl = _extraLargeValue,
@@ -530,9 +542,9 @@ class AuraSpacingScale {
 
   new _fromLerpValues(_SpacingLerpValues values)
     : none = values.core.none,
-      base = values.core.base,
       xs = values.core.xs,
       sm = values.core.sm,
+      smd = values.core.smd,
       md = values.core.md,
       lg = values.extended.lg,
       xl = values.extended.xl,
@@ -542,9 +554,9 @@ class AuraSpacingScale {
   /// Design-system standard spacing scale.
   const new _standard()
     : none = _noneValue,
-      base = _baseValue,
       xs = _extraSmallValue,
       sm = _smallValue,
+      smd = _smallMediumValue,
       md = _mediumValue,
       lg = _largeValue,
       xl = _extraLargeValue,
@@ -554,14 +566,14 @@ class AuraSpacingScale {
   /// Value for [AuraSpacing.none].
   final double none;
 
-  /// Value for [AuraSpacing.base].
-  final double base;
-
   /// Value for [AuraSpacing.xs].
   final double xs;
 
   /// Value for [AuraSpacing.sm].
   final double sm;
+
+  /// Value for [AuraSpacing.smd].
+  final double smd;
 
   /// Value for [AuraSpacing.md].
   final double md;
@@ -582,9 +594,9 @@ class AuraSpacingScale {
   double resolve(AuraSpacing spacing) {
     return switch (spacing) {
       .none => none,
-      .base => base,
       .xs => xs,
       .sm => sm,
+      .smd => smd,
       .md => md,
       .lg => lg,
       .xl => xl,
@@ -607,36 +619,44 @@ class AuraSpacingScale {
 class AuraBorderRadiusScale {
   static const _noneValue = 0.0;
   static const _smallValue = 2.0;
+  static const _smallMediumValue = 4.0;
   static const _mediumValue = 6.0;
   static const _largeValue = 8.0;
   static const _extraLargeValue = 10.0;
+  static const _extraLarge2Value = 12.0;
   static const _fullValue = 9999.0;
 
   /// Creates a border-radius scale.
   const new({
     this.none = _noneValue,
     this.sm = _smallValue,
+    this.smd = _smallMediumValue,
     this.md = _mediumValue,
     this.lg = _largeValue,
     this.xl = _extraLargeValue,
+    this.xl2 = _extraLarge2Value,
     this.full = _fullValue,
   });
 
   new _fromLerpValues(_BorderRadiusLerpValues values)
     : none = values.core.none,
       sm = values.core.sm,
+      smd = values.core.smd,
       md = values.core.md,
       lg = values.extended.lg,
       xl = values.extended.xl,
+      xl2 = values.extended.xl2,
       full = values.extended.full;
 
   /// Design-system standard border-radius scale.
   const new _standard()
     : none = _noneValue,
       sm = _smallValue,
+      smd = _smallMediumValue,
       md = _mediumValue,
       lg = _largeValue,
       xl = _extraLargeValue,
+      xl2 = _extraLarge2Value,
       full = _fullValue;
 
   /// Value for [AuraBorderRadius.none].
@@ -644,6 +664,9 @@ class AuraBorderRadiusScale {
 
   /// Value for [AuraBorderRadius.sm].
   final double sm;
+
+  /// Value for [AuraBorderRadius.smd].
+  final double smd;
 
   /// Value for [AuraBorderRadius.md].
   final double md;
@@ -654,6 +677,9 @@ class AuraBorderRadiusScale {
   /// Value for [AuraBorderRadius.xl].
   final double xl;
 
+  /// Value for [AuraBorderRadius.xl2].
+  final double xl2;
+
   /// Value for [AuraBorderRadius.full].
   final double full;
 
@@ -662,9 +688,11 @@ class AuraBorderRadiusScale {
     return switch (radius) {
       .none => none,
       .sm => sm,
+      .smd => smd,
       .md => md,
       .lg => lg,
       .xl => xl,
+      .xl2 => xl2,
       .full => full,
     };
   }
@@ -938,9 +966,9 @@ _SpacingCoreLerpValues _lerpSpacingCoreValues(
   double t,
 ) => (
   none: _lerpDouble(begin.none, end.none, t),
-  base: _lerpDouble(begin.base, end.base, t),
   xs: _lerpDouble(begin.xs, end.xs, t),
   sm: _lerpDouble(begin.sm, end.sm, t),
+  smd: _lerpDouble(begin.smd, end.smd, t),
   md: _lerpDouble(begin.md, end.md, t),
 );
 
@@ -1017,9 +1045,11 @@ _ResolvedBorderRadiusValues _lerpResolvedBorderRadiusValues(
   return (
     none: lerpRadius(.none),
     sm: lerpRadius(.sm),
+    smd: lerpRadius(.smd),
     md: lerpRadius(.md),
     lg: lerpRadius(.lg),
     xl: lerpRadius(.xl),
+    xl2: lerpRadius(.xl2),
     full: lerpRadius(.full),
   );
 }
@@ -1028,9 +1058,11 @@ extension on _ResolvedBorderRadiusValues {
   double resolve(AuraBorderRadius radius) => switch (radius) {
     .none => none,
     .sm => sm,
+    .smd => smd,
     .md => md,
     .lg => lg,
     .xl => xl,
+    .xl2 => xl2,
     .full => full,
   };
 }
@@ -1042,6 +1074,7 @@ _BorderRadiusCoreLerpValues _lerpBorderRadiusCoreValues(
 ) => (
   none: _lerpDouble(begin.none, end.none, t),
   sm: _lerpDouble(begin.sm, end.sm, t),
+  smd: _lerpDouble(begin.smd, end.smd, t),
   md: _lerpDouble(begin.md, end.md, t),
 );
 
@@ -1052,6 +1085,7 @@ _BorderRadiusExtendedLerpValues _lerpBorderRadiusExtendedValues(
 ) => (
   lg: _lerpDouble(begin.lg, end.lg, t),
   xl: _lerpDouble(begin.xl, end.xl, t),
+  xl2: _lerpDouble(begin.xl2, end.xl2, t),
   full: _lerpDouble(begin.full, end.full, t),
 );
 

@@ -61,9 +61,9 @@ void main() {
     test('fromSpacing returns correct values', () {
       final theme = AuraTheme.light;
       expect(theme.fromSpacing(.none), 0);
-      expect(theme.fromSpacing(.base), 16);
       expect(theme.fromSpacing(.xs), 4);
       expect(theme.fromSpacing(.sm), 8);
+      expect(theme.fromSpacing(.smd), 12);
       expect(theme.fromSpacing(.md), 16);
       expect(theme.fromSpacing(.lg), 24);
       expect(theme.fromSpacing(.xl), 32);
@@ -97,9 +97,9 @@ void main() {
     test('standard scale has expected values', () {
       final spacing = AuraTheme.light.spacing;
       expect(spacing.none, 0);
-      expect(spacing.base, 16);
       expect(spacing.xs, 4);
       expect(spacing.sm, 8);
+      expect(spacing.smd, 12);
       expect(spacing.md, 16);
       expect(spacing.lg, 24);
       expect(spacing.xl, 32);
@@ -110,7 +110,7 @@ void main() {
     test('resolve maps each AuraSpacing', () {
       final spacing = AuraTheme.light.spacing;
       expect(spacing.resolve(.none), spacing.none);
-      expect(spacing.resolve(.base), spacing.base);
+      expect(spacing.resolve(.smd), spacing.smd);
       expect(spacing.resolve(.xl3), spacing.xl3);
     });
 

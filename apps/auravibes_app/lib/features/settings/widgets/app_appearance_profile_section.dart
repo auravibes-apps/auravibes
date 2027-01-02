@@ -222,7 +222,6 @@ class const _AppearanceProfilePreview({
       _AppearanceProfileThemePreview(themeMode: profile.themeMode),
       _AppearanceProfileAccentPreview(accentHue: profile.accentHue),
     ],
-    spacing: .md,
     crossAxisAlignment: .start,
   );
 }

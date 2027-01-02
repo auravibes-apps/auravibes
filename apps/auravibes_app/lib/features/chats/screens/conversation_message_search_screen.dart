@@ -162,7 +162,6 @@ class const _ConversationSearchBody({
         Expanded(child: results),
       ],
     ),
-    padding: .medium,
   );
 }
 

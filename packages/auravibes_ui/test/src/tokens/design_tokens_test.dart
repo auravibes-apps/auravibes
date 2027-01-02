@@ -130,7 +130,7 @@ void main() {
     test('has all expected values', () {
       expect(AuraSpacing.values, hasLength(9));
       expect(AuraSpacing.values, contains(AuraSpacing.none));
-      expect(AuraSpacing.values, contains(AuraSpacing.base));
+      expect(AuraSpacing.values, contains(AuraSpacing.smd));
       expect(AuraSpacing.values, contains(AuraSpacing.xs));
       expect(AuraSpacing.values, contains(AuraSpacing.sm));
       expect(AuraSpacing.values, contains(AuraSpacing.md));

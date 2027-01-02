@@ -116,6 +116,5 @@ class _AuraBrokenImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const AuraPadding(
     child: AuraIcon(AuraImage._brokenImageIcon, tint: .error),
-    padding: .medium,
   );
 }

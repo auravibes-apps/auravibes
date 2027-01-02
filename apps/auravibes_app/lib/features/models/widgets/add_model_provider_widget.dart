@@ -1089,7 +1089,6 @@ class _AddModelProviderEmbeddedBody extends StatelessWidget {
               callbacks: data.callbacks,
             ),
           ],
-          spacing: .md,
           crossAxisAlignment: .stretch,
         ),
       );

@@ -142,9 +142,7 @@ class const _ToolSummaryRow({
             isWorkspaceEnabled: isWorkspaceEnabled,
           ),
         ],
-        spacing: .md,
       ),
-      padding: .medium,
     );
   }
 }
@@ -269,7 +267,6 @@ class const _ToolPermissionSection({
             spacing: .sm,
             crossAxisAlignment: .start,
           ),
-          padding: .medium,
         ),
       ],
       spacing: .none,

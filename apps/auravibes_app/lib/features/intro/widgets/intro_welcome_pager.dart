@@ -184,7 +184,6 @@ class const _FirstChatGuide({
           showError: showError,
         ),
       ],
-      spacing: .md,
       crossAxisAlignment: .stretch,
     ),
   );
@@ -210,7 +209,6 @@ class const _FirstChatGuideIntroduction() extends StatelessWidget {
         style: .border,
       ),
     ],
-    spacing: .md,
     crossAxisAlignment: .stretch,
   );
 }
@@ -243,7 +241,6 @@ class const _FirstChatGuideActions({
         pending: pending,
       ),
     ],
-    spacing: .md,
     crossAxisAlignment: .stretch,
   );
 }
@@ -259,7 +256,6 @@ class const _FirstChatGuideButtons({
       _QuickStartButton(onStart: onStart, pending: pending),
       _AdvancedSetupButton(onAdvancedSetup: onAdvancedSetup, pending: pending),
     ],
-    spacing: .md,
     crossAxisAlignment: .stretch,
   );
 }

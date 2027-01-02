@@ -55,7 +55,7 @@ class _AppErrorColumn extends AuraColumn {
         ],
         spacing: .sm,
         mainAxisSize: .min,
-        padding: .base,
+        padding: .medium,
       );
 }
 

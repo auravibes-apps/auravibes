@@ -500,7 +500,6 @@ class const _SkillResourceFormCard({
         _SkillResourceContentFields(state: state, isReadOnly: isReadOnly),
         if (!isReadOnly) _SkillResourceFormActions(state: state),
       ],
-      spacing: .md,
       crossAxisAlignment: .start,
     ),
   );
@@ -517,7 +516,6 @@ class const _SkillResourceIdentityFields({
       if (slug case final slug?) _SkillResourceSlugField(slug: slug),
       _SkillResourceTitleInput(state: state, isReadOnly: isReadOnly),
     ],
-    spacing: .md,
     crossAxisAlignment: .start,
   );
 }
@@ -548,7 +546,6 @@ class const _SkillResourceContentFields({
       _SkillResourceDescriptionField(state: state, isReadOnly: isReadOnly),
       _SkillResourceContentField(state: state, isReadOnly: isReadOnly),
     ],
-    spacing: .md,
     crossAxisAlignment: .start,
   );
 }

@@ -759,7 +759,6 @@ class const _ConnectorConnectionCard({
           _ConnectorConnectionValueField.fromCard(this),
           _CredentialSaveAction._fromConnectorCard(this),
         ],
-        spacing: .md,
         crossAxisAlignment: .start,
       ),
     );

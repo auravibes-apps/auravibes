@@ -377,7 +377,6 @@ class const _MarkdownEditorInputContent({
       children: [
         _MarkdownTextField(controller: controller, focusNode: focusNode),
       ],
-      spacing: .md,
       crossAxisAlignment: .start,
     ),
   );

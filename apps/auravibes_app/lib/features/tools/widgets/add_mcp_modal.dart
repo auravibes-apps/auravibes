@@ -253,7 +253,6 @@ class const _McpFormFieldsLayout({
       onSubmit: onSubmit,
       displayState: displayState,
     ).values,
-    spacing: .md,
     crossAxisAlignment: .stretch,
   );
 }

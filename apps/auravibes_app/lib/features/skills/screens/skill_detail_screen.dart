@@ -815,7 +815,6 @@ class const _SkillDetailFormFields({
       detail: detail,
       context: context,
     ).values,
-    spacing: .md,
     crossAxisAlignment: .start,
   );
 }
@@ -992,7 +991,6 @@ class const _SkillEnabledField({
         ),
       ),
     ],
-    spacing: .md,
   );
 }
 

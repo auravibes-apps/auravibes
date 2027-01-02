@@ -299,7 +299,7 @@ class const _ProgressLabelRow({
   @override
   Widget build(BuildContext context) => Wrap(
     alignment: .spaceBetween,
-    spacing: context.auraTheme.spacing.base,
+    spacing: context.auraTheme.spacing.md,
     runSpacing: context.auraTheme.spacing.xs,
     children: [
       if (label case final labelValue?) _ProgressLabelText(labelValue),

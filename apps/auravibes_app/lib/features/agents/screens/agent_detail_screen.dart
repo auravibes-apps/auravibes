@@ -1256,7 +1256,6 @@ class _PromptCardContent extends StatelessWidget {
              onVisibilityChanged: onVisibilityChanged,
            ),
          ],
-         spacing: .md,
          crossAxisAlignment: .start,
        );
 
@@ -1285,7 +1284,6 @@ class const _PromptCardSettings({
   @override
   Widget build(BuildContext context) => AuraColumn(
     children: _PromptCardSettings.childrenFor(state, onVisibilityChanged),
-    spacing: .md,
     crossAxisAlignment: .start,
   );
 }
@@ -1306,7 +1304,6 @@ class const _AgentPromptAvailability({
         isSaved: state.widget.agentId != null && !state._isDirty,
       ),
     ],
-    spacing: .md,
     crossAxisAlignment: .start,
   );
 }

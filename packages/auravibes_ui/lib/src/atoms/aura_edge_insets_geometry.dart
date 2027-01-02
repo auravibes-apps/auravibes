@@ -21,9 +21,6 @@ class AuraEdgeInsetsGeometry extends _AuraEdgeInsetsGeometryData {
   /// No padding on any side.
   static const none = AuraEdgeInsetsGeometry.all(.none);
 
-  /// Standard base padding on every side.
-  static const base = AuraEdgeInsetsGeometry.all(.base);
-
   /// Medium padding on every side.
   static const medium = AuraEdgeInsetsGeometry.all(.md);
 
@@ -108,7 +105,7 @@ class AuraEdgeInsetsGeometry extends _AuraEdgeInsetsGeometryData {
 /// Padding for const.
 class AuraPadding extends StatelessWidget {
   /// Default constructor.
-  const new({required this.child, this.padding = .base, super.key});
+  const new({required this.child, this.padding = .medium, super.key});
 
   /// The widget below this padding.
   final Widget child;
