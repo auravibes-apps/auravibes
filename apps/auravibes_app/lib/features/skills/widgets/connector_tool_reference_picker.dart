@@ -26,6 +26,8 @@ class const ConnectorToolReferencePicker({
   }
 }
 
+const _selectionGap = AuraSizedBox(height: .sm);
+
 class const _ConnectorToolReferencePickerContent({
   required final List<ConnectorToolCatalogItem> catalog,
   required final Set<String> selectedToolIds,
@@ -41,12 +43,12 @@ class const _ConnectorToolReferencePickerContent({
         const TextLocale(LocaleKeys.skills_screen_connector_tools_label),
         const AuraSizedBox(height: .xs),
         const TextLocale(LocaleKeys.skills_screen_connector_tools_hint),
-        const AuraSizedBox(height: .sm),
+        _selectionGap,
         _SelectedConnectorToolLabels(
           catalog: catalog,
           selectedToolIds: selected,
         ),
-        const AuraSizedBox(height: .sm),
+        _selectionGap,
         _SelectConnectorToolsButton(
           catalog: catalog,
           selectedToolIds: selectedToolIds,

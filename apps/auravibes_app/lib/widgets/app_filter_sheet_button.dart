@@ -112,8 +112,8 @@ class const _AppFilterSheetFields({required final WidgetBuilder builder})
   @override
   Widget build(BuildContext context) => SingleChildScrollView(
     child: AuraPadding(
-      padding: const .only(top: .smd),
       child: builder(context),
+      padding: const .only(top: .smd),
     ),
   );
 }

@@ -420,6 +420,11 @@ class const _ConnectionsLoadFailure({required final String workspaceId})
   );
 }
 
+const _syncStatusPadding = AuraEdgeInsetsGeometry.symmetric(
+  horizontal: .md,
+  vertical: .sm,
+);
+
 class const _ModelCatalogSyncStatus() extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -428,13 +433,13 @@ class const _ModelCatalogSyncStatus() extends ConsumerWidget {
     if (lastAttemptAt == null) return const SizedBox.shrink();
 
     return AuraPadding(
-      padding: const .symmetric(vertical: .sm, horizontal: .md),
       child: _ModelCatalogSyncStatusRows(
         isSyncing: state.isSyncing,
         hasFailure: state.failure != null,
         lastAttemptAt: lastAttemptAt,
         lastSuccessfulSyncAt: state.lastSuccessfulSyncAt,
       ),
+      padding: _syncStatusPadding,
     );
   }
 }
@@ -722,7 +727,6 @@ class const _ConnectionListFilters({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPadding(
-    padding: const .symmetric(horizontal: .md),
     child: AuraColumn(
       children: [
         if (view == .overview)
@@ -730,6 +734,7 @@ class const _ConnectionListFilters({
         _OAuthOnlyFilter(value: oauthOnly, onChanged: onOauthOnlyChanged),
       ],
     ),
+    padding: const .symmetric(horizontal: .md),
   );
 
   static List<AuraDropdownOption<ConnectionFilter>>
@@ -1074,13 +1079,13 @@ class const _ConnectionFilterSelector({
   @override
   Widget build(BuildContext context) {
     return AuraPadding(
-      padding: const .symmetric(horizontal: .md),
       child: AuraDropdownSelector<ConnectionFilter>(
         options: _healthFilterOptions,
         value: value,
         onChanged: (value) => _selectConnectionKind(value, onChanged),
         label: const TextLocale('connection_setup.health'),
       ),
+      padding: const .symmetric(horizontal: .md),
     );
   }
 }

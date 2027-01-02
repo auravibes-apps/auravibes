@@ -555,8 +555,8 @@ class const _CreateTypeSelectorPadding({
   @override
   Widget build(BuildContext context) {
     return AuraPadding(
-      padding: const .all(.smd),
       child: _TypeSelector(value: form.type, onChanged: form.onTypeChanged),
+      padding: const .all(.smd),
     );
   }
 }
@@ -579,7 +579,6 @@ class const _ModelProviderCreateContent({
   @override
   Widget build(BuildContext context) {
     return AuraPadding(
-      padding: const .all(.smd),
       child: AddModelProviderWidget(
         workspaceId: form.workspaceId,
         routeExitGuard: form.routeExitGuard,
@@ -587,6 +586,7 @@ class const _ModelProviderCreateContent({
         showHeader: false,
         initialModelProviderId: form.initialModelProviderId,
       ),
+      padding: const .all(.smd),
     );
   }
 }

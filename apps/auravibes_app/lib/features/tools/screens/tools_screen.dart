@@ -96,8 +96,8 @@ class const _ToolsScreenMainContent({required final String workspaceId})
   @override
   Widget build(BuildContext context) {
     return AuraPadding(
-      padding: .small,
       child: _ToolsScreenContent(workspaceId: workspaceId),
+      padding: .small,
     );
   }
 }

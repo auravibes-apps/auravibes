@@ -187,13 +187,15 @@ class const _CsvFlow(
   }
 }
 
+const double _csvDialogWidth = DesignLayout.dialogLarge;
+
 class const _CsvContent({
   required final WorkspaceCsvDialog owner,
   required final _CsvRuntime runtime,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: DesignLayout.dialogLarge,
+    width: _csvDialogWidth,
     child: SingleChildScrollView(
       child: Column(
         mainAxisSize: .min,
@@ -202,8 +204,7 @@ class const _CsvContent({
           Text(owner.table.name),
           const _CsvFormat(),
           _CsvMapping(owner: owner, runtime: runtime),
-          if (runtime.draft.preview.value case final preview?)
-            _CsvReview(preview: preview),
+          _CsvReview(runtime: runtime),
           _CsvOutcome(runtime: runtime),
         ],
       ),
@@ -235,18 +236,21 @@ class const _CsvMapping({
   }
 }
 
-class const _CsvReview({required final WorkspaceCsvPreview preview})
+class const _CsvReview({required final _CsvRuntime runtime})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: .min,
-    crossAxisAlignment: .stretch,
-    children: [
-      TextLocale('workspace_csv.rows', args: ['${preview.values.length}']),
-      WorkspaceCsvPreviewContent(preview: preview),
-      _CsvValidation(preview: preview),
-    ],
-  );
+  Widget build(BuildContext context) => switch (runtime.draft.preview.value) {
+    final preview? => Column(
+      mainAxisSize: .min,
+      crossAxisAlignment: .stretch,
+      children: [
+        TextLocale('workspace_csv.rows', args: ['${preview.values.length}']),
+        WorkspaceCsvPreviewContent(preview: preview),
+        _CsvValidation(preview: preview),
+      ],
+    ),
+    null => const SizedBox.shrink(),
+  };
 }
 
 class const _CsvValidation({required final WorkspaceCsvPreview preview})

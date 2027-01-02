@@ -644,12 +644,12 @@ class const _AgentLoadError({required final VoidCallback onRetry})
     extends StatelessWidget {
   @override
   Widget build(BuildContext _) => AuraPadding(
-    padding: .small,
     child: AuraButton(
       onPressed: onRetry,
       child: const TextLocale(LocaleKeys.common_reload),
       variant: .outlined,
     ),
+    padding: .small,
   );
 }
 
@@ -660,7 +660,6 @@ class const _LoadMore({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext _) => AuraPadding(
-    padding: .small,
     child: AuraColumn(
       children: [
         if (failed)
@@ -678,6 +677,7 @@ class const _LoadMore({
       spacing: .xs,
       mainAxisSize: .min,
     ),
+    padding: .small,
   );
 }
 

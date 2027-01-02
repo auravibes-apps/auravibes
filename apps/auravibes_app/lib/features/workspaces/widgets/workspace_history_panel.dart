@@ -401,7 +401,6 @@ class const _RevisionContent({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPadding(
-    padding: const .symmetric(vertical: .sm),
     child: _RevisionBody(
       revision: revision,
       action: action,
@@ -409,6 +408,7 @@ class const _RevisionContent({
       canRestore: canRestore,
       onPressed: onPressed,
     ),
+    padding: const .symmetric(vertical: .sm),
   );
 }
 

@@ -268,8 +268,8 @@ class const _IncompleteAgentContextImportContent({
       const AuraSizedBox(height: .xs),
       for (final conversation in affected)
         AuraPadding(
-          padding: const .only(bottom: .xs),
           child: Text(conversation.title),
+          padding: const .only(bottom: .xs),
         ),
     ],
   );

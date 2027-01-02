@@ -1031,16 +1031,23 @@ AuraBorderRadius? _lerpGlobalBorderRadiusLevel(
     ? begin.globalBorderRadiusLevel
     : end.globalBorderRadiusLevel;
 
+double Function(AuraBorderRadius) _borderRadiusLerper(
+  AuraTheme begin,
+  AuraTheme end,
+  double t,
+) =>
+    (radius) => _lerpDouble(
+      begin.fromBorderRadius(radius),
+      end.fromBorderRadius(radius),
+      t,
+    );
+
 _ResolvedBorderRadiusValues _lerpResolvedBorderRadiusValues(
   AuraTheme begin,
   AuraTheme end,
   double t,
 ) {
-  double lerpRadius(AuraBorderRadius radius) => _lerpDouble(
-    begin.fromBorderRadius(radius),
-    end.fromBorderRadius(radius),
-    t,
-  );
+  final lerpRadius = _borderRadiusLerper(begin, end, t);
 
   return (
     none: lerpRadius(.none),

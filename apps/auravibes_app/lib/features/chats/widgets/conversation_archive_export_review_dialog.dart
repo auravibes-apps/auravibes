@@ -122,6 +122,8 @@ class const _ConversationArchiveExportContinueAction({
   );
 }
 
+const double _exportReviewWidth = DesignLayout.dialogMedium;
+
 class const _ConversationArchiveExportReviewContent({
   required final String fileName,
   required final ConversationArchiveExportPreview preview,
@@ -131,7 +133,7 @@ class const _ConversationArchiveExportReviewContent({
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: DesignLayout.dialogMedium,
+      width: _exportReviewWidth,
       child: Column(
         mainAxisSize: .min,
         crossAxisAlignment: .start,

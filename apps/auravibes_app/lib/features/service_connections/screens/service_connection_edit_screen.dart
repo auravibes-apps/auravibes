@@ -954,8 +954,8 @@ class const _ConnectionEditIdentity({
     final typeLabel = _connectionEditTypeLabel(state).tr();
 
     return AuraPadding(
-      padding: const .all(.smd),
       child: Text('$typeLabel / $workspaceName'),
+      padding: const .all(.smd),
     );
   }
 }

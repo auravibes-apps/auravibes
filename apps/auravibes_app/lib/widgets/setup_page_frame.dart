@@ -8,13 +8,15 @@ class const SetupPageFrame({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPadding(
-    padding: .large,
     child: LayoutBuilder(
       builder: (context, constraints) =>
           _SetupPageLayout(page: page, maxHeight: constraints.maxHeight),
     ),
+    padding: .large,
   );
 }
+
+const _footerGap = AuraSizedBox(height: .md);
 
 class const _SetupPageLayout({
   required final SetupPagePresentation page,
@@ -33,7 +35,7 @@ class const _SetupPageLayout({
             : _SetupPageContent(page: page),
       ),
       if (page.onBack != null || page.actions != null) ...[
-        const AuraSizedBox(height: .md),
+        _footerGap,
         _SetupPageFooter(page: page, maxHeight: maxHeight),
       ],
     ],

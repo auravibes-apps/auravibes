@@ -665,8 +665,8 @@ class const _ChatListActiveEmptyState({required final String workspaceId})
   @override
   Widget build(BuildContext context) => Center(
     child: AuraPadding(
-      padding: const .all(.xl),
       child: _ChatListEmptyStateColumn(workspaceId: workspaceId),
+      padding: const .all(.xl),
     ),
   );
 }
@@ -696,8 +696,8 @@ class const _ChatListArchivedEmptyStateCenter() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const Center(
     child: AuraPadding(
-      padding: .all(.xl),
       child: _ChatListArchivedEmptyStateMessage(),
+      padding: .all(.xl),
     ),
   );
 }
@@ -720,6 +720,8 @@ class const _ChatListArchivedEmptyStateMessage() extends StatelessWidget {
   );
 }
 
+const _emptyStateSectionGap = AuraSizedBox(height: .md);
+
 class const _ChatListEmptyStateColumn({required final String workspaceId})
     extends StatelessWidget {
   @override
@@ -727,7 +729,7 @@ class const _ChatListEmptyStateColumn({required final String workspaceId})
     mainAxisAlignment: .center,
     children: [
       const AuraIcon(Icons.chat_outlined, size: .extraLarge),
-      const AuraSizedBox(height: .md),
+      _emptyStateSectionGap,
       const AuraText(
         child: TextLocale(
           LocaleKeys.home_screen_conversation_states_no_chats_yet,
@@ -741,7 +743,7 @@ class const _ChatListEmptyStateColumn({required final String workspaceId})
         ),
         textAlign: .center,
       ),
-      const AuraSizedBox(height: .md),
+      _emptyStateSectionGap,
       _ChatListStartButton(workspaceId: workspaceId),
     ],
   );
@@ -1753,8 +1755,8 @@ class _ChatListSearchInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext _) => AuraPadding(
-    padding: const .only(left: .md, top: .md, right: .md),
     child: _input,
+    padding: const .only(left: .md, top: .md, right: .md),
   );
 }
 
@@ -1820,13 +1822,13 @@ class const _ChatListNoLabelMatchesState() extends StatelessWidget {
   @override
   Widget build(BuildContext _) => const Center(
     child: AuraPadding(
-      padding: .all(.xl),
       child: AuraText(
         child: TextLocale(
           LocaleKeys.chats_screens_conversation_labels_no_matches,
         ),
         textAlign: .center,
       ),
+      padding: .all(.xl),
     ),
   );
 }
@@ -1900,13 +1902,13 @@ class const _ChatListLoadMore({required final _ChatListViewState state})
     extends StatelessWidget {
   @override
   Widget build(BuildContext _) => AuraPadding(
-    padding: const .only(bottom: .md),
     child: AuraButton(
       onPressed: state.onLoadMore,
       child: const TextLocale(LocaleKeys.common_show_more),
       size: .small,
       isLoading: state.isLoadingMore,
     ),
+    padding: const .only(bottom: .md),
   );
 }
 
@@ -1914,7 +1916,6 @@ class const _ChatListSearchEmptyState() extends StatelessWidget {
   @override
   Widget build(BuildContext _) => const Center(
     child: AuraPadding(
-      padding: .all(.xl),
       child: Column(
         mainAxisSize: .min,
         children: [
@@ -1928,6 +1929,7 @@ class const _ChatListSearchEmptyState() extends StatelessWidget {
           ),
         ],
       ),
+      padding: .all(.xl),
     ),
   );
 }

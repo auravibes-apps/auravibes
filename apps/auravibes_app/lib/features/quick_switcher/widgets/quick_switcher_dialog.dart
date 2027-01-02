@@ -257,8 +257,8 @@ class const _QuickSwitcherNoResults() extends StatelessWidget {
 class const _QuickSwitcherPartialResults() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const AuraPadding(
-    padding: .symmetric(vertical: .xs),
     child: TextLocale(LocaleKeys.quick_switcher_partial_results),
+    padding: .symmetric(vertical: .xs),
   );
 }
 

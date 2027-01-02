@@ -1051,8 +1051,8 @@ class const _WorkspaceSearchDecoration({required final Widget child})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPadding(
-    padding: const .only(bottom: .md),
     child: child,
+    padding: const .only(bottom: .md),
   );
 }
 
@@ -1095,8 +1095,8 @@ class const _WorkspaceManagementRow({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPadding(
-    padding: const .only(bottom: .md),
     child: _WorkspaceManagementControls(data: data, actions: actions),
+    padding: const .only(bottom: .md),
   );
 }
 
@@ -1175,8 +1175,8 @@ class const _WorkspaceSelectionActions({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPadding(
-    padding: const .only(bottom: .md),
     child: _WorkspaceSelectionActionRow(data: data, actions: actions),
+    padding: const .only(bottom: .md),
   );
 }
 
@@ -1594,8 +1594,8 @@ class const _WorkspaceArchiveEmptySelection() extends StatelessWidget {
 class const _WorkspaceArchiveDependencies() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const AuraPadding(
-    padding: .only(top: .sm),
     child: TextLocale(LocaleKeys.workspace_archive_export_dependencies),
+    padding: .only(top: .sm),
   );
 }
 
@@ -2306,12 +2306,12 @@ class const _CreateWorkspaceButton({required final VoidCallback onPressed})
   @override
   Widget build(BuildContext context) {
     return AuraPadding(
-      padding: const .symmetric(vertical: .md),
       child: AuraButton(
         onPressed: onPressed,
         child: const TextLocale(LocaleKeys.workspace_management_create_button),
         identifier: 'workspace_create',
       ),
+      padding: const .symmetric(vertical: .md),
     );
   }
 }
@@ -2537,7 +2537,6 @@ class _AvailableCloudAccountGroupLayout extends StatelessWidget {
     required AsyncValue<CloudWorkspaceViewState?> state,
     required _WorkspaceListActions actions,
   }) : _child = AuraPadding(
-         padding: const .only(bottom: .md),
          child: Column(
            crossAxisAlignment: .stretch,
            children: [
@@ -2565,6 +2564,7 @@ class _AvailableCloudAccountGroupLayout extends StatelessWidget {
              ),
            ],
          ),
+         padding: const .only(bottom: .md),
        );
 
   final Widget _child;
@@ -3421,8 +3421,8 @@ class const _SectionTitle(final String keyName) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AuraPadding(
-      padding: const .only(bottom: .sm),
       child: AuraText(child: TextLocale(keyName), style: .heading6),
+      padding: const .only(bottom: .sm),
     );
   }
 }

@@ -1579,8 +1579,8 @@ class const _OverlayForm(final _ComplexCellOverlay editor)
 class const _OverlayReferenceHint() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const AuraPadding(
-    padding: .symmetric(horizontal: .smd),
     child: TextLocale(LocaleKeys.workspace_items_reference_apply_row_hint),
+    padding: .symmetric(horizontal: .smd),
   );
 }
 

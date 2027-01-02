@@ -196,8 +196,8 @@ class const _MarkdownEditorView({
       crossAxisAlignment: .stretch,
       children: [
         AuraPadding(
-          padding: const .symmetric(vertical: .sm, horizontal: .md),
           child: TextLocale(draftHintKey),
+          padding: const .symmetric(vertical: .sm, horizontal: .md),
         ),
         Expanded(child: _MarkdownEditorBody(view: this)),
       ],
@@ -236,12 +236,12 @@ class const _MarkdownEditorPreview({
       padding: const EdgeInsets.symmetric(vertical: 12),
       children: [
         AuraPadding(
-          padding: const .symmetric(horizontal: .md),
           child: text.trim().isEmpty
               ? const EmptyMarkdownPreview(
                   label: LocaleKeys.markdown_editor_empty,
                 )
               : MarkdownPreview(text: text),
+          padding: const .symmetric(horizontal: .md),
         ),
       ],
     );
@@ -372,13 +372,13 @@ class const _MarkdownEditorInputContent({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPadding(
-    padding: const .symmetric(horizontal: .md),
     child: AuraColumn(
       children: [
         _MarkdownTextField(controller: controller, focusNode: focusNode),
       ],
       crossAxisAlignment: .start,
     ),
+    padding: const .symmetric(horizontal: .md),
   );
 }
 

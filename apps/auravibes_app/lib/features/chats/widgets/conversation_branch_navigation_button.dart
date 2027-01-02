@@ -392,11 +392,11 @@ class const _ChildConversationBranches({
 class const _NoRelatedBranchesMessage() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const AuraPadding(
-    padding: .symmetric(vertical: .md),
     child: TextLocale(
       'chats_screens.chat_conversation.no_other_branches',
       textAlign: .center,
     ),
+    padding: .symmetric(vertical: .md),
   );
 }
 
@@ -414,12 +414,12 @@ class const _BranchSectionTitle({required final String title})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPadding(
-    padding: const .only(left: .md, top: .sm, bottom: .xs),
     child: Text(
       title,
       style: Theme.of(context).textTheme.titleSmall
           ?.copyWith(color: context.auraColors.onSurfaceVariant),
     ),
+    padding: const .only(left: .md, top: .sm, bottom: .xs),
   );
 }
 
@@ -615,7 +615,6 @@ class const _BranchLoadError({required final VoidCallback onRetry})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPadding(
-    padding: const .symmetric(vertical: .sm, horizontal: .md),
     child: Column(
       crossAxisAlignment: .start,
       children: [
@@ -629,5 +628,6 @@ class const _BranchLoadError({required final VoidCallback onRetry})
         ),
       ],
     ),
+    padding: const .symmetric(vertical: .sm, horizontal: .md),
   );
 }

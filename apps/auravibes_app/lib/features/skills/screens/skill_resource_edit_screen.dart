@@ -241,18 +241,18 @@ class const _SkillResourceParentTitle({required final String title})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPadding(
-    padding: const .all(.smd),
     child: Text(
       LocaleKeys.skills_resource_parent.tr(args: [title], context: context),
     ),
+    padding: const .all(.smd),
   );
 }
 
 class const _SkillResourceReadOnlyMessage() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const AuraPadding(
-    padding: .all(.smd),
     child: TextLocale(LocaleKeys.skills_screen_app_read_only),
+    padding: .all(.smd),
   );
 }
 

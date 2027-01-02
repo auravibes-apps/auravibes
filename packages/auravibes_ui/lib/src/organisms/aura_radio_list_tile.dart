@@ -274,7 +274,6 @@ class const _AuraRadioListTileSubtitle({required final Widget child})
 class _AuraRadioListTileSubtitleData {
   new({required Widget child, required BuildContext context})
     : child = AuraPadding(
-        padding: const .only(top: .xs),
         child: DefaultTextStyle(
           style:
               Theme.of(context).textTheme.bodySmall
@@ -285,6 +284,7 @@ class _AuraRadioListTileSubtitleData {
               ),
           child: child,
         ),
+        padding: const .only(top: .xs),
       );
 
   final Widget child;

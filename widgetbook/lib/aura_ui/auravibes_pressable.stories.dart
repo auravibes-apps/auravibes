@@ -22,7 +22,7 @@ final _Defaults _pressableDefaults = _Defaults(
 abstract final class _StorybookDefinitions {
   static final $Pressable = _Story(
     name: 'Pressable',
-    setup: (context, child, args) => AuraPadding(padding: .large, child: child),
+    setup: (context, child, args) => AuraPadding(child: child, padding: .large),
     args: _Args(
       label: StringArg('Press me', name: 'Label'),
       enabled: BoolArg(true, name: 'Enabled'),

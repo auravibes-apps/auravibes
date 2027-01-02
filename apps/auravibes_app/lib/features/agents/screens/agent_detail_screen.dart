@@ -2760,7 +2760,6 @@ class const _UnavailableSkillTile({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPadding(
-    padding: const .only(top: .sm),
     child: AuraTile(
       child: _UnavailableSkillTileContent(ref: ref),
       onTap: () => onRemove(ref),
@@ -2768,6 +2767,7 @@ class const _UnavailableSkillTile({
       leading: const AuraIcon(Icons.warning_amber_outlined),
       trailing: const AuraIcon(Icons.close),
     ),
+    padding: const .only(top: .sm),
   );
 }
 
@@ -2823,7 +2823,6 @@ class const _CollapsibleToolSection({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPadding(
-    padding: const .only(bottom: .md),
     child: _CollapsibleToolColumn(
       title: title,
       titleKey: titleKey,
@@ -2834,6 +2833,7 @@ class const _CollapsibleToolSection({
       valueOf: valueOf,
       onChanged: onChanged,
     ),
+    padding: const .only(bottom: .md),
   );
 }
 
@@ -2928,7 +2928,6 @@ class _DialogSection({
   required final bool isEmpty,
 }) extends StatelessWidget {
   final Widget _child = AuraPadding(
-    padding: const .only(bottom: .md),
     child: AuraColumn(
       children: [
         AuraText(child: title, style: .heading6),
@@ -2937,6 +2936,7 @@ class _DialogSection({
       spacing: .sm,
       crossAxisAlignment: .start,
     ),
+    padding: const .only(bottom: .md),
   );
 
   @override
@@ -2972,8 +2972,8 @@ class const _AgentSkillTilePadding({required final _AgentSkillTileData data})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPadding(
-    padding: const .only(bottom: .sm),
     child: _AgentSkillTileSurface(data: data),
+    padding: const .only(bottom: .sm),
   );
 }
 
@@ -3049,12 +3049,12 @@ class const _AgentToolPermissionTile({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPadding(
-    padding: const .only(bottom: .sm),
     child: _AgentToolPermissionTileCard(
       tool: tool,
       value: value,
       onChanged: onChanged,
     ),
+    padding: const .only(bottom: .sm),
   );
 }
 

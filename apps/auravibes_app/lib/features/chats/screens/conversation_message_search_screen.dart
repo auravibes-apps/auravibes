@@ -343,7 +343,6 @@ class const _ConversationMessageSearchResultSubtitle({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPadding(
-    padding: const .only(top: .xs),
     child: Column(
       crossAxisAlignment: .start,
       children: [
@@ -351,6 +350,7 @@ class const _ConversationMessageSearchResultSubtitle({
         _ConversationMessageSearchResultMetadata(result: result, scope: scope),
       ],
     ),
+    padding: const .only(top: .xs),
   );
 }
 
@@ -452,17 +452,16 @@ class const _SearchResultsStatus({
 class const _SearchEmptyStatus() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const AuraPadding(
-    padding: .symmetric(vertical: .lg),
     child: Center(
       child: TextLocale(LocaleKeys.chats_screens_conversation_search_empty),
     ),
+    padding: .symmetric(vertical: .lg),
   );
 }
 
 class const _SearchLoadingStatus() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const AuraPadding(
-    padding: .symmetric(vertical: .lg),
     child: Center(
       child: AuraColumn(
         children: [
@@ -473,6 +472,7 @@ class const _SearchLoadingStatus() extends StatelessWidget {
         mainAxisSize: .min,
       ),
     ),
+    padding: .symmetric(vertical: .lg),
   );
 }
 
@@ -483,7 +483,6 @@ class const _SearchResultsErrorBanner({
   @override
   Widget build(BuildContext context) => visible
       ? AuraPadding(
-          padding: const .only(bottom: .sm),
           child: Row(
             children: [
               Expanded(
@@ -498,6 +497,7 @@ class const _SearchResultsErrorBanner({
               _SearchResultsRetryButton(onRetry: onRetry),
             ],
           ),
+          padding: const .only(bottom: .sm),
         )
       : const SizedBox.shrink();
 }
@@ -543,7 +543,6 @@ class const _SearchResultsFooter({
     if (!hasMore) return const SizedBox.shrink();
 
     return AuraPadding(
-      padding: const .only(top: .sm),
       child: AuraButton(
         onPressed: () => unawaited(loadNextPage()),
         child: const TextLocale(
@@ -554,6 +553,7 @@ class const _SearchResultsFooter({
         isLoading: isLoading,
         disabled: isLoading,
       ),
+      padding: const .only(top: .sm),
     );
   }
 }

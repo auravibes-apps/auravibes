@@ -340,7 +340,6 @@ class const _AuraDateTimeInputFieldContent({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPadding(
-    padding: const .symmetric(vertical: .sm, horizontal: .smd),
     child: Wrap(
       alignment: .spaceBetween,
       spacing: context.auraTheme.fromSpacing(.sm),
@@ -351,6 +350,7 @@ class const _AuraDateTimeInputFieldContent({
         _AuraDateTimeInputMode(input: input),
       ],
     ),
+    padding: const .symmetric(vertical: .sm, horizontal: .smd),
   );
 }
 

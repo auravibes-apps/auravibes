@@ -71,8 +71,8 @@ class const _UnsupportedConversationTools() extends StatelessWidget {
   Widget build(BuildContext context) {
     return const Dialog(
       child: AuraPadding(
-        padding: .large,
         child: TextLocale(LocaleKeys.workspace_capabilities_unsupported_error),
+        padding: .large,
       ),
     );
   }

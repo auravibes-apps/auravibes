@@ -23,7 +23,7 @@ const _meta = Meta(
 abstract final class _StorybookDefinitions {
   static final $Progress = _Story(
     name: 'Progress',
-    setup: (context, child, args) => AuraPadding(padding: .large, child: child),
+    setup: (context, child, args) => AuraPadding(child: child, padding: .large),
     modes: [ViewportMode(StoryHelpers.compactPhoneViewport)],
     args: _Args(
       value: DoubleArg(

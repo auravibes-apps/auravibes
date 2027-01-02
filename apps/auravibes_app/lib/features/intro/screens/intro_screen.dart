@@ -525,6 +525,8 @@ class const _IntroReadinessBody({
   );
 }
 
+const _readinessActionGap = AuraSizedBox(height: .sm);
+
 class const _IntroReadinessActions({
   required final bool canChat,
   required final String? selected,
@@ -543,7 +545,7 @@ class const _IntroReadinessActions({
         key: const Key('intro_start_chat_button'),
         disabled: !canChat,
       ),
-      const AuraSizedBox(height: .sm),
+      _readinessActionGap,
       AuraButton(
         onPressed: () => onContinue(null),
         child: const TextLocale('intro_flow.ai.explore'),

@@ -517,7 +517,6 @@ class const _McpElicitationFormFieldRow({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPadding(
-    padding: const .only(top: .smd),
     child: _McpElicitationField(
       data: (
         info: _mcpElicitationFieldInfo(
@@ -529,6 +528,7 @@ class const _McpElicitationFormFieldRow({
         onChanged: (value) => onChanged(entry.key, value),
       ),
     ),
+    padding: const .only(top: .smd),
   );
 }
 

@@ -1001,7 +1001,7 @@ class const _CompactingTile() extends StatelessWidget {
 class const _CompactingIndicator() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const AuraPadding(
-    padding: .all(.xs),
     child: SizedBox(width: 16, height: 16, child: AuraSpinner()),
+    padding: .all(.xs),
   );
 }

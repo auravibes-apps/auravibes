@@ -426,7 +426,6 @@ class const _BrowserAddressToolbar({
   @override
   Widget build(BuildContext context) {
     return AuraPadding(
-      padding: const .symmetric(vertical: .sm, horizontal: .smd),
       child: Row(
         children: [
           _BrowserHistoryButton(data: data, tabId: tabId, backwards: true),
@@ -436,6 +435,7 @@ class const _BrowserAddressToolbar({
           Expanded(child: _BrowserAddressInput(data: data)),
         ],
       ),
+      padding: const .symmetric(vertical: .sm, horizontal: .smd),
     );
   }
 }
@@ -556,8 +556,8 @@ class const _BrowserTabViews({
           const Align(
             alignment: .bottomCenter,
             child: AuraPadding(
-              padding: .all(.smd),
               child: TextLocale(LocaleKeys.browser_page_error),
+              padding: .all(.smd),
             ),
           ),
       ],
@@ -751,8 +751,8 @@ class const _SidebarTabChip({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => AuraPadding(
-    padding: const .only(left: .sm, top: .xs, bottom: .xs),
     child: _SidebarTabTile(data: data),
+    padding: const .only(left: .sm, top: .xs, bottom: .xs),
   );
 
   static _SidebarTabIdentifiers _browserTabIdentifiers(String tabId) => (
