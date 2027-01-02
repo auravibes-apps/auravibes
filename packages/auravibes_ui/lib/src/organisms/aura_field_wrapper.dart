@@ -228,6 +228,8 @@ class _AuraFieldWrapperInputData extends StatelessWidget {
     decoration: decoration,
     onPressed: onPressed,
     onFocusChange: onFocusChange,
+    // Clipping would cut the field's tap area down to the drawn shell.
+    clipBehavior: .none,
     identifier: identifier,
   );
 }

@@ -222,6 +222,7 @@ void main() {
     testWidgets('clears $scenario no-results state without changing skills', (
       tester,
     ) async {
+      await _useCompactList(tester);
       final fixture = await createFixture();
       final router = createRouter();
       addTearDown(router.dispose);
@@ -355,6 +356,7 @@ void main() {
   });
 
   testWidgets('renders and manages user skills from the list', (tester) async {
+    await _useCompactList(tester);
     final fixture = await createFixture(includeAppSkill: true);
     final router = createRouter();
     addTearDown(router.dispose);
@@ -498,6 +500,7 @@ void main() {
   testWidgets('sorts skills by localized name and enabled status', (
     tester,
   ) async {
+    await _useCompactList(tester);
     final fixture = await createFixture(includeAppSkill: true);
     final router = createRouter();
     addTearDown(router.dispose);
@@ -872,4 +875,10 @@ void main() {
     ]);
     expect(find.byType(AlertDialog), findsNothing);
   });
+}
+
+/// Keeps the list beside the side rail under the filter sheet breakpoint.
+Future<void> _useCompactList(WidgetTester tester) async {
+  await tester.binding.setSurfaceSize(const Size(760, 600));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
 }

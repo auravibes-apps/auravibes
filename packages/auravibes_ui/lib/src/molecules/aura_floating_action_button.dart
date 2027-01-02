@@ -143,8 +143,8 @@ class _AuraFabThemeData {
   }) : _widget = _AuraFabLayout(
          child: ConstrainedBox(
            constraints: .new(
-             minWidth: theme.interactionSizes.minimumTargetSize,
-             minHeight: theme.interactionSizes.minimumTargetSize,
+             minWidth: theme.interactionSizes.controlSize,
+             minHeight: theme.interactionSizes.controlSize,
            ),
            child: Semantics(
              child: button.size == AuraFABSize.extended && button.text != null

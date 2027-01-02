@@ -90,7 +90,9 @@ class AuraSelectableText extends StatelessWidget {
       .new(text: this, context: context, colors: auraColors),
     );
 
-    return onTap == null ? content : AuraInteractionTarget(child: content);
+    if (onTap == null) return content;
+
+    return MergeSemantics(child: AuraInteractionTarget(child: content));
   }
 
   Color _cursorColor(AuraColorScheme colors) {

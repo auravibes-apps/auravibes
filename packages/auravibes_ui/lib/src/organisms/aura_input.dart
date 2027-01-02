@@ -1,5 +1,6 @@
 // ignore_for_file: type=lint, type=warning
 import 'package:auravibes_ui/src/atoms/aura_interaction_scope.dart';
+import 'package:auravibes_ui/src/atoms/aura_semantic_target.dart';
 import 'package:auravibes_ui/src/atoms/aura_sized_box.dart';
 import 'package:auravibes_ui/src/organisms/aura_field_wrapper.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
@@ -200,16 +201,14 @@ class _AuraInputState extends State<AuraInput> {
     final padding = _getPadding();
     final typography = context.auraTheme.typography;
     final sizes = context.auraTheme.interactionSizes;
-    // A single line fits the theme density. Taller fields keep their padding.
-    // On touch the field alone is the tap target, so the border is extra.
+    // A single line fits the control size. Taller fields keep their padding.
     final vertical = (widget.minLines ?? 1) > 1
         ? padding.top
         : sizes.verticalPadding(
-            // Touch must reach the target size even past the usual padding.
-            sizes.isCompact ? padding.top : sizes.minimumTargetSize,
+            padding.top,
             _getTextStyle(auraColors, typography: typography).fontSize! *
                 typography.lineHeightBase,
-            border: sizes.isCompact ? 1 : 0,
+            border: 1,
           );
     final textField = TextFormField(
       controller: widget.controller,
@@ -282,7 +281,7 @@ class _AuraInputState extends State<AuraInput> {
                     canRequestFocus: isEnabled,
                     descendantsAreFocusable: isEnabled,
                     skipTraversal: true,
-                    child: identifiedTextField,
+                    child: AuraSemanticTarget(child: identifiedTextField),
                   ),
                 ),
                 if (suffixIcon != null) ...[

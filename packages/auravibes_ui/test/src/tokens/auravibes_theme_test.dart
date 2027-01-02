@@ -182,9 +182,8 @@ void main() {
   });
 
   group('AuraTypographyScale', () {
-    test('is smaller on desktop only', () {
-      expect(AuraTypographyScale.forPlatform(.macOS).fontSizeBase, 14);
-      expect(AuraTypographyScale.forPlatform(.iOS).fontSizeBase, 16);
+    test('has one body size on every platform', () {
+      expect(AuraTheme.light.typography.fontSizeBase, 14);
     });
 
     test('has expected font families', () {
@@ -196,15 +195,15 @@ void main() {
 
     test('has expected font sizes', () {
       final typography = AuraTheme.light.typography;
-      expect(typography.fontSizeXs, 12);
-      expect(typography.fontSizeSm, 14);
-      expect(typography.fontSizeBase, 16);
-      expect(typography.fontSizeLg, 18);
-      expect(typography.fontSizeXl, 20);
-      expect(typography.fontSize2Xl, 24);
-      expect(typography.fontSize3Xl, 30);
-      expect(typography.fontSize4Xl, 36);
-      expect(typography.fontSize5Xl, 48);
+      expect(typography.fontSizeXs, 11);
+      expect(typography.fontSizeSm, 12);
+      expect(typography.fontSizeBase, 14);
+      expect(typography.fontSizeLg, 16);
+      expect(typography.fontSizeXl, 18);
+      expect(typography.fontSize2Xl, 21);
+      expect(typography.fontSize3Xl, 26);
+      expect(typography.fontSize4Xl, 31);
+      expect(typography.fontSize5Xl, 42);
     });
 
     test('has expected font weights', () {
@@ -240,7 +239,7 @@ void main() {
       const a = AuraTypographyScale();
       const b = AuraTypographyScale(fontSizeLg: 28);
       final result = a.lerp(b, 0.5);
-      expect(result.fontSizeLg, 23);
+      expect(result.fontSizeLg, 22);
     });
   });
 

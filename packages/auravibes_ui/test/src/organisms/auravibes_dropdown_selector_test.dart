@@ -1,3 +1,4 @@
+import 'package:auravibes_ui/src/atoms/aura_interaction_target.dart';
 import 'package:auravibes_ui/src/molecules/aura_dropdown_option.dart';
 import 'package:auravibes_ui/src/organisms/aura_dropdown_selector.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
@@ -740,13 +741,17 @@ void main() {
       final _ = await tester.pumpAndSettle();
 
       const customTarget = ValueKey('custom-option-target');
-      expect(tester.getSize(find.byKey(customTarget)).height, 48);
+      final optionSlot = find.ancestor(
+        of: find.byKey(customTarget),
+        matching: find.byType(AuraInteractionTarget),
+      );
+      expect(tester.getSize(optionSlot).height, 48);
 
       minimumTargetSize = 64;
       await tester.pumpWidget(buildApp());
       final _ = await tester.pumpAndSettle();
 
-      expect(tester.getSize(find.byKey(customTarget)).height, 64);
+      expect(tester.getSize(optionSlot).height, 64);
       await tester.tap(find.byKey(customTarget));
       expect(optionWasTapped, isTrue);
     });

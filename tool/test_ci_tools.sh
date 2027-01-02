@@ -23,7 +23,8 @@ for name in \
   validation_evidence \
   ux_capture \
   test_server \
-  agent_worktree; do
+  agent_worktree \
+  check_hardcoded_sizes; do
   python3 "tool/${name}_test.py" || status=1
 done
 

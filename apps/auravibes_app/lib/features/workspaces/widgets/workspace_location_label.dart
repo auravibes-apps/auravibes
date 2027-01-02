@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 class const WorkspaceLocationLabel({required final String labelKey, super.key})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Expanded(
+  Widget build(BuildContext context) => Flexible(
     child: Semantics(
       child: TextLocale(labelKey),
       container: true,

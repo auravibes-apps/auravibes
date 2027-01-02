@@ -406,10 +406,7 @@ class const _AuraSidebarItemContent({
       ),
       tint: selected ? AuraTint.primary : null,
     ),
-    padding: .symmetric(
-      horizontal: .md,
-      vertical: context.auraTheme.interactionSizes.isCompact ? .xs : .sm,
-    ),
+    padding: const .symmetric(horizontal: .md, vertical: .xs),
   );
 }
 

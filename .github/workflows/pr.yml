@@ -115,6 +115,10 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: dart run tool/check_benchmark_imports.dart
 
+      - name: Check for new hard-coded sizes
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python3 tool/check_hardcoded_sizes.py
+
       - name: Validate dependencies
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: dart run dependency_validator

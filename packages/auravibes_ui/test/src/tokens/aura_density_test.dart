@@ -1,3 +1,4 @@
+import 'package:auravibes_ui/src/atoms/aura_interaction_target.dart';
 import 'package:auravibes_ui/ui.dart';
 import 'package:flutter/foundation.dart';
 // AuraInput is built on the SDK TextField, so it needs the SDK Material.
@@ -40,9 +41,9 @@ const _controls = Portal(
 
 void main() {
   testWidgets(
-    'single-line controls share the platform control height',
+    'controls draw one size and reserve the platform tap area',
     (tester) async {
-      final height = switch (defaultTargetPlatform) {
+      final tapSize = switch (defaultTargetPlatform) {
         .iOS => 44.0,
         .android => 48.0,
         _ => 32.0,
@@ -50,26 +51,40 @@ void main() {
 
       await tester.pumpWidget(_controls);
 
-      double surfaceHeight(Finder control) => tester
-          .getSize(
-            find.descendant(of: control, matching: find.byType(AuraPressable)),
-          )
-          .height;
+      for (final control in [
+        find.byType(AuraInput),
+        find.byType(AuraDropdownSelector<int>),
+        find.byType(AuraButton).first,
+        find.byType(AuraButton).last,
+      ]) {
+        final target = find.descendant(
+          of: control,
+          matching: find.byType(AuraInteractionTarget),
+        );
+        final surface = find.descendant(
+          of: target,
+          matching: find.byType(ConstrainedBox),
+        );
+        expect(tester.getSize(surface.first).height, 32);
+        expect(tester.getSize(target).height, tapSize);
+      }
 
-      // The field itself fills the control, so its padding is tappable.
-      // Touch adds the border outside the field; desktop keeps it inside.
-      final isTouch = height > 32;
+      // A tap above the drawn button still presses it.
+      final button = tester.getRect(find.byType(AuraButton).first);
+      final hits = tester.hitTestOnBinding(button.topCenter + const .new(0, 1));
       expect(
-        tester.getSize(find.byType(TextField)).height,
-        isTouch ? height : height - 2,
+        hits.path.map((entry) => entry.target),
+        contains(
+          tester.renderObject(
+            find
+                .descendant(
+                  of: find.byType(AuraButton).first,
+                  matching: find.byType(ConstrainedBox),
+                )
+                .first,
+          ),
+        ),
       );
-      expect(
-        surfaceHeight(find.byType(AuraInput)),
-        isTouch ? height + 2 : height,
-      );
-      expect(surfaceHeight(find.byType(AuraDropdownSelector<int>)), height);
-      expect(surfaceHeight(find.byType(AuraButton).first), height);
-      expect(surfaceHeight(find.byType(AuraButton).last), height);
     },
     variant: const TargetPlatformVariant({
       TargetPlatform.android,
