@@ -12,6 +12,11 @@ class CountTest(unittest.TestCase):
             "padding: .symmetric(horizontal: 12),",
             "Radius.circular(6)",
             "static const _avatarSize = 28.0;",
+            "color.withValues(alpha: 0.1)",
+            "Opacity(opacity: 0.5, child: child)",
+            "color.withOpacity(0.5)",
+            "duration: const Duration(milliseconds: 250),",
+            "reverseDuration: Duration(seconds: 1),",
         ):
             with self.subTest(source=source):
                 self.assertEqual(guard.count(source), 1)
@@ -23,6 +28,12 @@ class CountTest(unittest.TestCase):
             "SizedBox(height: 0)",
             "// width: 12",
             "const retryCount = 3;",
+            "color.withValues(alpha: DesignOpacity.tint)",
+            "Opacity(opacity: 1, child: child)",
+            "duration: DesignDuration.fast,",
+            # Timeouts and debounces are behaviour, not design values.
+            "timeout(const Duration(seconds: 30))",
+            "requestTimeout = const Duration(seconds: 30),",
         ):
             with self.subTest(source=source):
                 self.assertEqual(guard.count(source), 0)

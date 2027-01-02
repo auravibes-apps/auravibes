@@ -1,4 +1,4 @@
-"""Fail when a UI file gains a hard-coded size instead of a design token.
+"""Fail when a UI file gains a hard-coded size, opacity or animation length.
 
 A ratchet: existing literals are recorded per file in the baseline, and a file
 may only keep or lower its count. Run with --update after removing literals, or
@@ -31,6 +31,11 @@ PATTERNS = tuple(
         # Private size constants, which hide literals from lint rules.
         r"\bconst\s+(?:double\s+|int\s+)?_\w*(?:Size|Width|Height|Padding"
         rf"|Radius|Spacing|Gap|Extent)\w*\s*=\s*{_N}\b",
+        # Partial opacity. 0 and 1 are on/off, not a level.
+        r"(?:\b(?:alpha|opacity)\s*:\s*|\bwithOpacity\(\s*)0\.\d*[1-9]\d*",
+        # Animation lengths. Timeouts and debounces use other argument names.
+        r"\b(?:\w+D|d)uration\s*:\s*(?:const\s+)?(?:Duration|\.new)"
+        r"\(\s*(?:milliseconds|seconds)\s*:\s*[1-9]",
     )
 )
 
@@ -82,8 +87,9 @@ def main(args: list) -> int:
     if failed:
         print(
             "Use a design token (context.auraTheme.spacing, typography, "
-            "interactionSizes) or AuraSpacing/AuraIconSize enums. If the literal "
-            "is intentional, run: python3 tool/check_hardcoded_sizes.py --update"
+            "interactionSizes), AuraSpacing/AuraIconSize enums, DesignOpacity "
+            "or DesignDuration. If the literal is intentional, run: "
+            "python3 tool/check_hardcoded_sizes.py --update"
         )
     return 1 if failed else 0
 
