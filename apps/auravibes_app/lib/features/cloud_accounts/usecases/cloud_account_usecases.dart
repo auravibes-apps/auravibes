@@ -24,13 +24,13 @@ class const CloudAccountUseCases({
     required String userId,
   })
   deleteRemoteAccount,
+  required final void Function(String serverUrl, String userId)
+  invalidateAccount,
   final Future<void> Function({
     required String serverUrl,
     required String userId,
   })?
   onRemoteAccountDeleted,
-  required final void Function(String serverUrl, String userId)
-  invalidateAccount,
   final CloudAuthProtocol Function(String) createAuthProtocol =
       ServerpodCloudAuthProtocol.new,
   final CloudEmailDelivery emailDelivery = CloudEmailDelivery.unavailable,
@@ -283,7 +283,7 @@ final cloudAccountUseCasesProvider = Provider<CloudAccountUseCases>((ref) {
           LocaleKeys.cloud_accounts_not_configured,
         );
       }
-      if ((await client.account.currentUser())?.userId != userId) {
+      if ((await client.account.currentUser()).userId != userId) {
         throw const CloudAccountDeletionException(
           LocaleKeys.cloud_accounts_wrong_identity,
         );

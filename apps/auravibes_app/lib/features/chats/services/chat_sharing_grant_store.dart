@@ -3,16 +3,14 @@ import 'dart:async';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class ChatSharingGrantStore({
-  required this.preferences,
-  required this.storageKey,
+  required final Future<SharedPreferences> preferences,
+  required final String storageKey,
 }) {
   static const _withdrawn = '@withdrawn-v1';
   static const _cloudPending = '@cloud-withdrawal-pending-v1';
   static const _cloudAccount = '@cloud-account:';
   static const _cloudKnownAccount = '@cloud-known-account:';
   static const _cloudSnapshotUnknown = '@cloud-snapshot-unknown-v1';
-  final Future<SharedPreferences> preferences;
-  final String storageKey;
   Future<void> _writes = Future.value();
 
   Future<bool> contains(String key) async {
@@ -125,8 +123,9 @@ class ChatSharingGrantStore({
     final saved = values.isEmpty
         ? await store.remove(storageKey)
         : await store.setStringList(storageKey, values);
-    if (!saved)
+    if (!saved) {
       throw StateError('Unable to clear deleted account sharing permissions');
+    }
   });
 
   List<String> _read(SharedPreferences store) {

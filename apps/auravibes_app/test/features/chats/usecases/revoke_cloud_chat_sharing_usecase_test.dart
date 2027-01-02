@@ -3,11 +3,11 @@ import 'package:auravibes_server_client/auravibes_server_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-class _Client extends Mock implements Client {}
+class _Client extends Mock implements Client;
 
-class _AccountEndpoint extends Mock implements EndpointAccount {}
+class _AccountEndpoint extends Mock implements EndpointAccount;
 
-class _SharingEndpoint extends Mock implements EndpointCloudSharing {}
+class _SharingEndpoint extends Mock implements EndpointCloudSharing;
 
 void main() {
   test('only revokes a verified account', () async {
@@ -17,21 +17,21 @@ void main() {
     final sharing = _SharingEndpoint();
     when(() => client.account).thenReturn(accounts);
     when(() => client.cloudSharing).thenReturn(sharing);
-    when(() => accounts.currentUser()).thenAnswer(
+    when(accounts.currentUser).thenAnswer(
       (_) async => AccountSummary(userId: 'other', email: 'user@example.com'),
     );
-    when(() => sharing.revokeAllForAccount()).thenAnswer((_) async {});
+    when(sharing.revokeAllForAccount).thenAnswer((_) async {});
     final revoke = VerifiedCloudAccountRevocation(
       loadClient: (_) async => client,
     );
 
     await expectLater(revoke.call(account), throwsStateError);
-    verifyNever(() => sharing.revokeAllForAccount());
-    when(() => accounts.currentUser()).thenAnswer(
+    verifyNever(sharing.revokeAllForAccount);
+    when(accounts.currentUser).thenAnswer(
       (_) async => AccountSummary(userId: 'one', email: 'user@example.com'),
     );
     await revoke.call(account);
-    verify(() => sharing.revokeAllForAccount()).called(1);
+    verify(sharing.revokeAllForAccount).called(1);
   });
 
   test('unavailable client cannot revoke an account', () async {
@@ -70,8 +70,9 @@ void main() {
       ],
       revokeAccount: (_) async {
         attempts++;
-        if (!available)
+        if (!available) {
           throw StateError('Account is unavailable or signed out');
+        }
       },
     );
     await expectLater(usecase.call(), throwsStateError);

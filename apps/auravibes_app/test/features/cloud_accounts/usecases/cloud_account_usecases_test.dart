@@ -51,21 +51,21 @@ void main() {
   if (!AppEnvConfig.cloudEnabled) return;
   for (final deletionSucceeds in [true, false]) {
     test(
-      'confirmed remote deletion clears only its sharing ledger: $deletionSucceeds',
+      'confirmed deletion clears only its sharing ledger ($deletionSucceeds)',
       () async {
         SharedPreferences.setMockInitialValues({});
         final prefs = await SharedPreferences.getInstance();
-        final deleted = (
+        const deleted = (
           serverUrl: 'https://server.example',
           accountId: 'deleted',
         );
-        final other = (serverUrl: 'https://server.example', accountId: 'other');
+        const other = (serverUrl: 'https://server.example', accountId: 'other');
         var accounts = [deleted, other];
         final revoked = <String>[];
         final consent = ChatSharingConsent(
           prompt: (_) async => true,
           grantStore: ChatSharingGrantStore(
-            preferences: Future.value(prefs),
+            preferences: Future.syncValue(prefs),
             storageKey: 'deleted_account',
           ),
           remoteRevocation: RevokeCloudChatSharingUsecase(
@@ -167,7 +167,7 @@ void main() {
     () async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
-      final account = (
+      const account = (
         serverUrl: 'https://server.example',
         accountId: 'account',
       );
@@ -176,7 +176,7 @@ void main() {
       ChatSharingConsent consent() => ChatSharingConsent(
         prompt: (_) async => true,
         grantStore: ChatSharingGrantStore(
-          preferences: Future.value(prefs),
+          preferences: Future.syncValue(prefs),
           storageKey: 'account_removal',
         ),
         remoteRevocation: RevokeCloudChatSharingUsecase(

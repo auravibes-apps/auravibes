@@ -41,6 +41,8 @@ class const RevokeCloudChatSharingUsecase({
         failureStack ??= stackTrace;
       }
     }
-    if (failure != null) Error.throwWithStackTrace(failure, failureStack!);
+    if (failure != null && failureStack != null) {
+      Error.throwWithStackTrace(failure, failureStack);
+    }
   }
 }

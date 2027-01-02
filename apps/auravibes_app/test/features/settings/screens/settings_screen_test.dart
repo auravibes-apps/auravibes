@@ -158,13 +158,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'Could not clear all chat sharing permissions. Connect to your cloud accounts and try again.',
+        'Could not clear all chat sharing permissions. '
+        'Connect to your cloud accounts and try again.',
       ),
       findsOneWidget,
     );
     expect(
       find.text(
-        'Chat sharing permissions cleared. Cloud work already in progress may continue.',
+        'Chat sharing permissions cleared. '
+        'Cloud work already in progress may continue.',
       ),
       findsNothing,
     );
@@ -175,7 +177,8 @@ void main() {
     expect(attempts, 2);
     expect(
       find.text(
-        'Chat sharing permissions cleared. Cloud work already in progress may continue.',
+        'Chat sharing permissions cleared. '
+        'Cloud work already in progress may continue.',
       ),
       findsOneWidget,
     );

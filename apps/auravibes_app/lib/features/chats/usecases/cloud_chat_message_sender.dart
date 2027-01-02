@@ -58,9 +58,9 @@ class const CloudChatMessageSender({
   required final WorkspaceCapabilities _capabilities,
   required final Future<bool> Function() _authorizeSharing,
   required final Future<bool> Function() _isSharingAuthorized,
+  required final void Function(String conversationId) _invalidateMessages,
   final bool _requiresProviderDisclosure = false,
   final AuthorizeCloudDisclosure? _authorizeCloudDisclosure,
-  required final void Function(String conversationId) _invalidateMessages,
 }) {
   Future<void> call(String conversationId, ChatDraft draft) async {
     _capabilities.require(
@@ -261,12 +261,14 @@ extension on CloudChatMessageSender {
     CloudChatGateway chat,
     ConversationSnapshot projection,
   ) async {
-    if (!_requiresProviderDisclosure)
+    if (!_requiresProviderDisclosure) {
       return (grantId: null, check: _isSharingAuthorized);
+    }
     final selectionId = projection.conversation.modelId;
     final authorize = _authorizeCloudDisclosure;
-    if (selectionId == null || authorize == null)
+    if (selectionId == null || authorize == null) {
       throw const ChatSharingDeniedException();
+    }
     final resolved = await chat.discloseProvider(selectionId);
     if (resolved == null ||
         !await authorize(

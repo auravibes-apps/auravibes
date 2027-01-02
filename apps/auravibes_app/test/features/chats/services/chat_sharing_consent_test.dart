@@ -176,7 +176,7 @@ void main() {
         prompt: (_) async => true,
         grantStore: store,
       );
-      final account = (serverUrl: 'https://example.com', accountId: 'deleted');
+      const account = (serverUrl: 'https://example.com', accountId: 'deleted');
       final destination = _require(
         ChatSharingDestination.forCloud(
           workspaceId: '7',
@@ -230,7 +230,7 @@ void main() {
           return remoteDone.future;
         },
         grantStore: ChatSharingGrantStore(
-          preferences: Future.value(prefs),
+          preferences: Future.syncValue(prefs),
           storageKey: 'concurrent_delete',
         ),
       );
@@ -294,7 +294,7 @@ void main() {
       () async {
         SharedPreferences.setMockInitialValues({});
         final prefs = await SharedPreferences.getInstance();
-        final account = (
+        const account = (
           serverUrl: 'https://one.example',
           accountId: 'removed-user',
         );
@@ -303,7 +303,7 @@ void main() {
         ChatSharingConsent consent() => ChatSharingConsent(
           prompt: (_) async => true,
           grantStore: ChatSharingGrantStore(
-            preferences: Future.value(prefs),
+            preferences: Future.syncValue(prefs),
             storageKey: 'removed_account',
           ),
           remoteRevocation: RevokeCloudChatSharingUsecase(
@@ -372,7 +372,7 @@ void main() {
           prompt: (_) async => true,
           remoteRevocation: remote,
           grantStore: ChatSharingGrantStore(
-            preferences: Future.value(prefs),
+            preferences: Future.syncValue(prefs),
             storageKey: 'loading_snapshot',
           ),
         );
@@ -400,13 +400,13 @@ void main() {
         final prefs = await SharedPreferences.getInstance();
         final firstLoad = Completer<List<CloudSharingAccount>>();
         final started = Completer<void>();
-        final one = (serverUrl: 'https://one.example', accountId: 'one');
-        final two = (serverUrl: 'https://two.example', accountId: 'two');
+        const one = (serverUrl: 'https://one.example', accountId: 'one');
+        const two = (serverUrl: 'https://two.example', accountId: 'two');
         var loads = 0;
         final consent = ChatSharingConsent(
           prompt: (_) async => true,
           grantStore: ChatSharingGrantStore(
-            preferences: Future.value(prefs),
+            preferences: Future.syncValue(prefs),
             storageKey: 'concurrent_snapshot',
           ),
           remoteRevocation: RevokeCloudChatSharingUsecase(
@@ -416,7 +416,7 @@ void main() {
                 started.complete();
                 return firstLoad.future;
               }
-              return Future.value([two]);
+              return Future.syncValue([two]);
             },
             revokeAccount: (account) async {
               if (account == one) throw StateError('offline');
@@ -461,7 +461,7 @@ void main() {
           prompt: (_) async => true,
           remoteRevocation: remote,
           grantStore: ChatSharingGrantStore(
-            preferences: Future.value(prefs),
+            preferences: Future.syncValue(prefs),
             storageKey: 'unknown_snapshot',
           ),
         );
@@ -495,8 +495,8 @@ void main() {
       () async {
         SharedPreferences.setMockInitialValues({});
         final prefs = await SharedPreferences.getInstance();
-        final one = (serverUrl: 'https://one.example', accountId: 'one');
-        final two = (serverUrl: 'https://two.example', accountId: 'two');
+        const one = (serverUrl: 'https://one.example', accountId: 'one');
+        const two = (serverUrl: 'https://two.example', accountId: 'two');
         var accounts = [one, two];
         var offline = true;
         final remote = RevokeCloudChatSharingUsecase(
@@ -509,7 +509,7 @@ void main() {
           prompt: (_) async => true,
           remoteRevocation: remote,
           grantStore: ChatSharingGrantStore(
-            preferences: Future.value(prefs),
+            preferences: Future.syncValue(prefs),
             storageKey: 'snapshot',
           ),
         );
@@ -588,8 +588,9 @@ void main() {
             ],
             revokeAccount: (account) async {
               attempts.add(account.accountId);
-              if (account.accountId == 'one' && offline)
+              if (account.accountId == 'one' && offline) {
                 throw StateError('offline');
+              }
             },
           );
           ChatSharingConsent consent() => ChatSharingConsent(
@@ -600,7 +601,7 @@ void main() {
             },
             revokeRemote: remote.call,
             grantStore: ChatSharingGrantStore(
-              preferences: Future.value(prefs),
+              preferences: Future.syncValue(prefs),
               storageKey: 'pending_cloud',
             ),
           );
@@ -662,7 +663,7 @@ void main() {
             return true;
           },
           grantStore: ChatSharingGrantStore(
-            preferences: Future.value(prefs),
+            preferences: Future.syncValue(prefs),
             storageKey: 'direct_grants',
           ),
         );
@@ -726,7 +727,7 @@ void main() {
           requiresConsent: false,
           prompt: (_) async => true,
           grantStore: ChatSharingGrantStore(
-            preferences: Future.value(prefs),
+            preferences: Future.syncValue(prefs),
             storageKey: 'direct_grants',
           ),
         );
@@ -787,7 +788,7 @@ void main() {
         ChatSharingConsent consent() => ChatSharingConsent(
           prompt: (_) async => true,
           grantStore: ChatSharingGrantStore(
-            preferences: Future.value(prefs),
+            preferences: Future.syncValue(prefs),
             storageKey: 'cloud_grants',
           ),
         );
@@ -889,7 +890,7 @@ void main() {
         SharedPreferences.setMockInitialValues({});
         final prefs = await SharedPreferences.getInstance();
         ChatSharingGrantStore store() => ChatSharingGrantStore(
-          preferences: Future.value(prefs),
+          preferences: Future.syncValue(prefs),
           storageKey: 'test_grants',
         );
         var prompts = 0;
@@ -931,7 +932,7 @@ void main() {
       ChatSharingConsent consent() => ChatSharingConsent(
         prompt: (_) async => true,
         grantStore: ChatSharingGrantStore(
-          preferences: Future.value(prefs),
+          preferences: Future.syncValue(prefs),
           storageKey: 'test_grants',
         ),
       );
@@ -1146,8 +1147,11 @@ T _require<T>(T? value) =>
     value ?? (throw StateError('Expected a chat sharing destination'));
 
 class _PausedCleanupStore extends ChatSharingGrantStore {
-  _PausedCleanupStore(SharedPreferences preferences)
-    : super(preferences: Future.value(preferences), storageKey: 'test_grants');
+  new(SharedPreferences preferences)
+    : super(
+        preferences: Future.syncValue(preferences),
+        storageKey: 'test_grants',
+      );
 
   final started = Completer<void>();
   final finished = Completer<void>();
@@ -1160,8 +1164,11 @@ class _PausedCleanupStore extends ChatSharingGrantStore {
 }
 
 class _PausedOptOutStore extends ChatSharingGrantStore {
-  _PausedOptOutStore(SharedPreferences preferences)
-    : super(preferences: Future.value(preferences), storageKey: 'test_grants');
+  new(SharedPreferences preferences)
+    : super(
+        preferences: Future.syncValue(preferences),
+        storageKey: 'test_grants',
+      );
 
   final read = Completer<bool>();
 
@@ -1170,8 +1177,11 @@ class _PausedOptOutStore extends ChatSharingGrantStore {
 }
 
 class _FailingGrantStore extends ChatSharingGrantStore {
-  _FailingGrantStore(SharedPreferences preferences)
-    : super(preferences: Future.value(preferences), storageKey: 'test_grants');
+  new(SharedPreferences preferences)
+    : super(
+        preferences: Future.syncValue(preferences),
+        storageKey: 'test_grants',
+      );
 
   bool failAdd = false;
   bool failClear = false;

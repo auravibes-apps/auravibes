@@ -70,12 +70,13 @@ class const CloudTurnUsecase(
         in calls.map((call) => call.conversationId).toSet()) {
       await _requireSharing(conversationId, interactive: false);
     }
-    if (grants.isEmpty)
+    if (grants.isEmpty) {
       return _gateway.submitToolDecisionBatch(
         requestId: _newRequestId(),
         decision: approved ? 'approve' : 'deny',
         calls: calls,
       );
+    }
     return _gateway.submitToolDecisionBatch(
       requestId: _newRequestId(),
       decision: approved ? 'approve' : 'deny',
@@ -215,8 +216,9 @@ extension on CloudTurnUsecase {
     int expectedRevision,
     int? grantId,
   ) async {
-    if (!request.stopAll)
+    if (!request.stopAll) {
       await _requireSharing(request.conversationId, interactive: false);
+    }
     final decision = (
       requestId: requestId,
       conversationId: request.conversationId,

@@ -116,12 +116,13 @@ class ChatSharingConsent({
       }
     }
     try {
-      if (store != null)
+      if (store != null) {
         await store.clear(
           cloudPending: revokeRemote != null || remote != null,
           cloudAccounts: snapshot,
           cloudSnapshotUnknown: unknown,
         );
+      }
       if (revision == _withdrawalRevision) _localRevocationPending = false;
     } on Object catch (error, stackTrace) {
       failure = error;
@@ -148,7 +149,9 @@ class ChatSharingConsent({
       failure ??= error;
       failureStack ??= stackTrace;
     }
-    if (failure != null) Error.throwWithStackTrace(failure, failureStack!);
+    if (failure != null && failureStack != null) {
+      Error.throwWithStackTrace(failure, failureStack);
+    }
   }
 
   Future<bool> authorize(
