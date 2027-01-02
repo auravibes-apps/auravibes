@@ -6,13 +6,13 @@ Keep the [validation tiers](validation-speed-plan.md). Main removed the validati
 
 ## Current status
 
-The working tree contains Dart ports, tests, caller and workflow changes for the migration, and deletes the tracked Python scripts and tests. This does not establish every old-versus-new comparison or fresh-checkout acceptance criterion below. The final `fvm dart run melos run check:fast` passed; `bash tool/test_ci_tools.sh` failed because four `local_preflight` cases timed out and must be diagnosed and rerun.
+At PR #2021 head `3b1fdd21edeb63a017e69f5a6e12abaeaef479a3`, the Dart ports, tests, caller and workflow changes are committed, and `git ls-files '*.py'` returns no files. Implementation does not establish every old-versus-new comparison or fresh-checkout acceptance criterion below. An earlier `fvm dart run melos run check:fast` passed, but was not established for this head. The earlier `bash tool/test_ci_tools.sh` run failed because four `local_preflight` cases timed out; diagnose and rerun it on the final tree.
 
 The harness verifier departs from the SDK-only target in step 3: it uses the pinned `html` 0.15.7 parser in `tool/harness`. Its workflow resolves that package with `dart pub get -C tool/harness --enforce-lockfile`, without Flutter workspace bootstrap. An explicit decision or another implementation is needed to satisfy the SDK-only criterion.
 
 The Dart color research tool performs extraction and rendering and protects the historical artifacts from overwrites, but does not reproduce Pillow exactly. On nine checksum-matched original images, 19 of 67 modal colors changed, 27 patches changed mode or counts, the largest pairwise contrast difference was 0.49112, and 181,362 pixels differed between 1260 × 1390 swatches. The original artifacts remain the research basis; see [the research notes](../docs/research/ui-color-contrast.md). Exact reproduction remains an open acceptance issue.
 
-Static workflow tests cover scheduled and release calls to full CI, the release dependency and failure gate, and reject broken schedule, release and full-validation fixtures. They do not constitute a GitHub Actions run or publish a release. Remaining checks include the fresh-checkout paths, full per-tool comparisons, the shared tooling gate and final Python reference review. Deleted Python files remain in `git ls-files` until staged.
+Static workflow tests cover scheduled and release calls to full CI, the release dependency and failure gate, and reject broken schedule, release and full-validation fixtures. They do not constitute a GitHub Actions run or publish a release. Remaining checks include the fresh-checkout paths, full per-tool comparisons, the shared tooling gate and final Python reference review.
 
 ## Migration order
 

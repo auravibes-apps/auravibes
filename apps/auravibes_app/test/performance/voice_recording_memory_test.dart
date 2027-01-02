@@ -149,8 +149,9 @@ Future<void> _measureRecording() async {
     final size = decodedData.getUint32(chunk + 4, .little);
     chunk += 8 + size + (size & 1);
   }
-  if (chunk + 8 > decodedBytes.length)
+  if (chunk + 8 > decodedBytes.length) {
     throw StateError('Decoded WAV lacks data');
+  }
   expect(decodedData.getUint32(chunk + 4, .little), expectedBytes);
   expect(decodedBytes.length - chunk - 8, greaterThanOrEqualTo(expectedBytes));
   for (var decodedOffset = 0; decodedOffset < expectedBytes; decodedOffset++) {
