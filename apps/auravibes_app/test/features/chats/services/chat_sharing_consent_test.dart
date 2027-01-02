@@ -82,6 +82,68 @@ void main() {
   });
 
   group('ChatSharingConsent', () {
+    test(
+      'revocation clears grants and prevents an open prompt from granting',
+      () async {
+        final pending = Completer<bool>();
+        var prompts = 0;
+        final consent = ChatSharingConsent(
+          prompt: (_) {
+            prompts++;
+            return prompts == 1 ? Future.value(true) : pending.future;
+          },
+        );
+        final first = _require(
+          ChatSharingDestination.forCloud(
+            workspaceId: '7',
+            url: 'https://cloud.example.com',
+          ),
+        );
+        final second = _require(
+          ChatSharingDestination.forCloud(
+            workspaceId: '8',
+            url: 'https://cloud.example.com',
+          ),
+        );
+
+        expect(await consent.authorize(first, interactive: true), isTrue);
+        final inFlight = consent.authorize(second, interactive: true);
+        consent.revokeAll();
+        pending.complete(true);
+        expect(await inFlight, isFalse);
+        expect(await consent.authorize(first, interactive: false), isFalse);
+        expect(await consent.authorize(second, interactive: false), isFalse);
+      },
+    );
+
+    test('a revoked prompt cannot remove the replacement prompt', () async {
+      final oldPrompt = Completer<bool>();
+      final newPrompt = Completer<bool>();
+      var count = 0;
+      final consent = ChatSharingConsent(
+        prompt: (_) {
+          count++;
+          return count == 1 ? oldPrompt.future : newPrompt.future;
+        },
+      );
+      final destination = _require(
+        ChatSharingDestination.forCloud(
+          workspaceId: '7',
+          url: 'https://cloud.example.com',
+        ),
+      );
+
+      final oldRequest = consent.authorize(destination, interactive: true);
+      consent.revokeAll();
+      final newRequest = consent.authorize(destination, interactive: true);
+      oldPrompt.complete(true);
+      expect(await oldRequest, isFalse);
+      final concurrent = consent.authorize(destination, interactive: true);
+      expect(count, 2);
+      newPrompt.complete(true);
+      expect(await Future.wait([newRequest, concurrent]), [true, true]);
+    });
+
     test('concurrent requests for one key share the prompt', () async {
       final response = Completer<bool>();
       var prompts = 0;

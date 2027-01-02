@@ -10,6 +10,13 @@ typedef ChatSharingPrompt = Future<bool> Function(
 class ChatSharingConsent({required final ChatSharingPrompt prompt}) {
   final _approved = <String>{};
   final _inFlight = <String, Future<bool>>{};
+  var _revision = 0;
+
+  void revokeAll() {
+    _revision++;
+    _approved.clear();
+    _inFlight.clear();
+  }
 
   Future<bool> authorize(
     ChatSharingDestination destination, {
@@ -23,8 +30,11 @@ class ChatSharingConsent({required final ChatSharingPrompt prompt}) {
   }
 
   Future<bool> _startPrompt(String key, ChatSharingDestination destination) {
-    final future = _promptAndRemember(key, destination).whenComplete(() {
-      final _ = _inFlight.remove(key);
+    late final Future<bool> future;
+    future = _promptAndRemember(key, destination).whenComplete(() {
+      if (identical(_inFlight[key], future)) {
+        final _ = _inFlight.remove(key);
+      }
     });
     _inFlight[key] = future;
 
@@ -35,12 +45,15 @@ class ChatSharingConsent({required final ChatSharingPrompt prompt}) {
     String key,
     ChatSharingDestination destination,
   ) async {
+    final revision = _revision;
     final allowed = await Future<bool>.sync(() => prompt(destination));
-    if (allowed) {
+    if (allowed && revision == _revision) {
       final _ = _approved.add(key);
+
+      return true;
     }
 
-    return allowed;
+    return false;
   }
 }
 

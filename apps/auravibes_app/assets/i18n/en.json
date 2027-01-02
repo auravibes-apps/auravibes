@@ -1382,6 +1382,8 @@
     "cloud_title": "Share chats with cloud workspace {}?",
     "cloud_body": "Destination: {}\n\nTo generate replies and run tools, AuraVibes sends your messages, chat history, attachments and tool results to this cloud workspace. These may contain personal information. The cloud workspace may forward them to its configured AI model provider.\n\nAllow this for all chats in this cloud workspace until you restart the app?",
     "allow": "Allow sharing",
+    "revoke": "Revoke chat sharing permissions",
+    "revoked": "Chat sharing permissions cleared. Cloud work already in progress may continue.",
     "denied": "Sharing canceled. Nothing was sent to the AI service."
   },
   "common": {

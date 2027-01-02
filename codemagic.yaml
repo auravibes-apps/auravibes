@@ -144,9 +144,10 @@ workflows:
 
           cd apps/auravibes_app
 
-          flutter build ipa --release \
+          python3 ../../tool/store_mode_build.py build ipa --release \
             --flavor=$FLAVOR \
             --dart-define=AURAVIBES_SERVER_URL= \
+            --dart-define=STORE_MODE=true \
             --build-name=$BUILD_NAME \
             --build-number=$BUILD_NUMBER \
             --obfuscate \
@@ -225,10 +226,11 @@ workflows:
           cd apps/auravibes_app
 
 
-          flutter build appbundle \
+          python3 ../../tool/store_mode_build.py build appbundle \
             --release \
             --flavor=$FLAVOR \
             --dart-define=AURAVIBES_SERVER_URL= \
+            --dart-define=STORE_MODE=true \
             --build-name=$BUILD_NAME \
             --build-number=$BUILD_NUMBER \
             --obfuscate \

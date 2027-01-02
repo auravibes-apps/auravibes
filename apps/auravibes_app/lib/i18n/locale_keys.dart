@@ -1954,6 +1954,8 @@ abstract class LocaleKeys {
   static const chat_sharing_cloud_title = 'chat_sharing.cloud_title';
   static const chat_sharing_cloud_body = 'chat_sharing.cloud_body';
   static const chat_sharing_allow = 'chat_sharing.allow';
+  static const chat_sharing_revoke = 'chat_sharing.revoke';
+  static const chat_sharing_revoked = 'chat_sharing.revoked';
   static const chat_sharing_denied = 'chat_sharing.denied';
   static const common_enable_named = 'common.enable_named';
   static const common_enable_all_tools_named = 'common.enable_all_tools_named';

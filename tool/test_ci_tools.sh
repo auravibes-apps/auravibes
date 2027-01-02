@@ -18,6 +18,7 @@ for name in \
   ci_summary \
   ci_workflows \
   sync_object_gateway_schema \
+  store_mode_build \
   plan_test_shards \
   validation_evidence \
   ux_capture \
