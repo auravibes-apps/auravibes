@@ -44,6 +44,7 @@ void main() {
     });
   }
 
+  if (!AppEnvConfig.cloudEnabled) return;
   test('account removal disposes canonical account dependencies', () async {
     final store = _MockAuthStore();
     final repository = _MockWorkspaceRepository();
@@ -174,5 +175,59 @@ void main() {
       ),
     ).called(1);
     expect(accountInvalidated, isTrue);
+  });
+
+  test('remote deletion failure preserves local state for retry', () async {
+    final store = _MockAuthStore();
+    final repository = _MockWorkspaceRepository();
+    var attempts = 0;
+    var invalidations = 0;
+    when(
+      () => repository.deleteCloudWorkspaceMirrorsForAccount(
+        'account',
+        serverUrl: 'https://server.example',
+      ),
+    ).thenAnswer((_) async => 1);
+    when(
+      () => store.removeAccount(
+        serverUrl: 'https://server.example',
+        userId: 'account',
+      ),
+    ).thenAnswer((_) async {});
+    final usecases = CloudAccountUseCases(
+      store: store,
+      workspaceRepository: repository,
+      deleteRemoteAccount: ({required serverUrl, required userId}) async {
+        attempts++;
+        if (attempts == 1) throw StateError('Remote deletion failed');
+      },
+      invalidateAccount: (_, _) => invalidations++,
+    );
+
+    Future<void> delete() => usecases.deleteAccount(
+      serverUrl: 'https://server.example/api',
+      userId: 'account',
+    );
+
+    await expectLater(delete(), throwsStateError);
+    verifyZeroInteractions(store);
+    verifyZeroInteractions(repository);
+    expect(invalidations, 0);
+
+    await delete();
+    expect(attempts, 2);
+    expect(invalidations, 1);
+    verify(
+      () => repository.deleteCloudWorkspaceMirrorsForAccount(
+        'account',
+        serverUrl: 'https://server.example',
+      ),
+    ).called(1);
+    verify(
+      () => store.removeAccount(
+        serverUrl: 'https://server.example',
+        userId: 'account',
+      ),
+    ).called(1);
   });
 }

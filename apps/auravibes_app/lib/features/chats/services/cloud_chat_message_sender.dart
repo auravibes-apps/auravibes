@@ -1,4 +1,5 @@
 import 'package:auravibes_app/features/chats/models/chat_draft.dart';
+import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
 import 'package:auravibes_app/features/chats/services/cloud_chat_gateway.dart';
 import 'package:auravibes_app/features/chats/usecases/cloud_chat_attachment_usecase.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_capabilities.dart';
@@ -48,12 +49,16 @@ class const CloudChatMessageSender({
   required final LoadCloudChatGateway _gateway,
   required final LoadCloudChatAttachments _attachments,
   required final WorkspaceCapabilities _capabilities,
+  required final Future<bool> Function() _authorizeSharing,
   required final void Function(String conversationId) _invalidateMessages,
 }) {
   Future<void> call(String conversationId, ChatDraft draft) async {
     _capabilities.require(
       supported: draft.attachments.isEmpty || _capabilities.attachments,
     );
+    if (!await _authorizeSharing()) {
+      throw const ChatSharingDeniedException();
+    }
     final chat = await _loadGateway();
     await _sendDraft(chat, conversationId, draft);
     _invalidateMessages(conversationId);

@@ -1,8 +1,10 @@
+import 'package:auravibes_app/features/chats/providers/chat_sharing_consent_provider.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/utils/open_system_browser.dart';
 import 'package:auravibes_app/widgets/text_locale.dart';
 import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const LegalLinksSection({super.key}) extends StatelessWidget {
@@ -22,11 +24,30 @@ class const LegalLinksSection({super.key}) extends StatelessWidget {
           document: 'terms',
           titleKey: LocaleKeys.settings_screen_legal_terms,
         ),
+        _RevokeChatSharingTile(),
       ],
       spacing: .none,
       crossAxisAlignment: .start,
     ),
   );
+}
+
+class const _RevokeChatSharingTile() extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => AuraTile(
+    child: const TextLocale(LocaleKeys.chat_sharing_revoke),
+    onTap: () => _revoke(context, ref),
+    variant: .ghost,
+    identifier: 'settings_revoke_chat_sharing',
+  );
+
+  void _revoke(BuildContext context, WidgetRef ref) {
+    ref.read(chatSharingConsentProvider).revokeAll();
+    final _ = AuraSnackBars.show(
+      context: context,
+      content: const TextLocale(LocaleKeys.chat_sharing_revoked),
+    );
+  }
 }
 
 class const _LegalLinkTile({

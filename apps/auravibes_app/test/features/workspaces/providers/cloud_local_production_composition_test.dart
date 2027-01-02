@@ -9,8 +9,10 @@ import 'package:auravibes_app/domain/entities/conversation_entity.dart';
 import 'package:auravibes_app/features/agents/agent_adapters/cloud_agent_repository.dart';
 import 'package:auravibes_app/features/agents/agent_adapters/cloud_agent_tools_repository.dart';
 import 'package:auravibes_app/features/agents/providers/agent_repository_providers.dart';
+import 'package:auravibes_app/features/chats/models/chat_draft.dart';
 import 'package:auravibes_app/features/chats/models/cloud_conversation_state.dart';
 import 'package:auravibes_app/features/chats/providers/aura_agent_service_provider.dart';
+import 'package:auravibes_app/features/chats/providers/chat_sharing_consent_provider.dart';
 import 'package:auravibes_app/features/chats/providers/chatbot_service_provider.dart';
 import 'package:auravibes_app/features/chats/providers/cloud_chat_attachment_provider.dart';
 import 'package:auravibes_app/features/chats/providers/cloud_conversation_provider.dart';
@@ -19,6 +21,7 @@ import 'package:auravibes_app/features/chats/providers/cloud_turn_provider.dart'
 import 'package:auravibes_app/features/chats/providers/conversation_providers.dart';
 import 'package:auravibes_app/features/chats/providers/conversation_repository_provider.dart';
 import 'package:auravibes_app/features/chats/providers/message_id_list.dart';
+import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
 import 'package:auravibes_app/features/chats/usecases/send_message_usecase.dart';
 import 'package:auravibes_app/features/cloud_accounts/providers/serverpod_client_provider.dart';
 import 'package:auravibes_app/features/models/data/cloud_model_stores.dart';
@@ -207,6 +210,9 @@ void main() {
         chatbotServiceProvider.overrideWith(
           (_) => _local('provider transport'),
         ),
+        chatSharingConsentProvider.overrideWith(
+          (_) => ChatSharingConsent(prompt: (_) async => false),
+        ),
         auraAgentServiceProvider.overrideWith((_) => _local('agent runtime')),
       ],
     );
@@ -254,9 +260,14 @@ void main() {
       ),
       isNotNull,
     );
-    expect(
-      container.read(sendMessageUsecaseProvider('mirror-a')),
-      isA<SendMessageUsecase>(),
+    final sendUsecase = container.read(sendMessageUsecaseProvider('mirror-a'));
+    expect(sendUsecase, isA<SendMessageUsecase>());
+    await expectLater(
+      sendUsecase.call(
+        conversationId: 'conversation-a',
+        draft: const ChatDraft(text: 'hello'),
+      ),
+      throwsA(isA<ChatSharingDeniedException>()),
     );
     expect(
       await container.read(modelConnectionStoreProvider('mirror-a').future),

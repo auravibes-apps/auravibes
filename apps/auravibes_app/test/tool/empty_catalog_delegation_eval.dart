@@ -223,6 +223,7 @@ Future<EmptyCatalogDelegationEval> runProviderModelEmptyCatalogDelegationEval({
     final config = _modelConfig(evalCase, providerConfiguration.type);
     final service = ChatbotService(
       serviceConnectionRepository: _EvalServiceConnectionRepository(apiKey),
+      sharingConsent: .new(prompt: (_) async => true),
     );
 
     return await runEmptyCatalogDelegationEval(

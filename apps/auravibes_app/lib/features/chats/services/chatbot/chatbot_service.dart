@@ -8,6 +8,7 @@ import 'package:auravibes_app/domain/entities/workspace_model_selection_entity.d
 import 'package:auravibes_app/features/chats/agent_adapters/chat_a2ui_genui_adapter.dart';
 import 'package:auravibes_app/features/chats/models/chat_a2ui_message_state.dart';
 import 'package:auravibes_app/features/chats/notifiers/chat_a2ui_runtime.dart';
+import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/provider_factory.dart';
 import 'package:auravibes_app/services/oauth_credential_service.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
@@ -16,6 +17,7 @@ import 'package:schemantic/schemantic.dart';
 
 class ChatbotService({
   required ServiceConnectionRepository serviceConnectionRepository,
+  required final ChatSharingConsent sharingConsent,
   OAuthCredentialService? oauthCredentialService,
   ProviderFactory? providerFactory,
 }) {
@@ -31,16 +33,12 @@ class ChatbotService({
     List<ChatMessage> history, {
     ChatbotMessageOptions options = const ChatbotMessageOptions(),
     ChatA2uiRuntime? a2uiRuntime,
-  }) => _sendMessage((
-    service: this,
-    chatProvider: chatProvider,
-    history: history,
-    tools: options.tools,
-    transcriptContextEntries: options.transcriptContextEntries,
-    sessionId: options.sessionId,
-    reasoningConfiguration: options.reasoningConfiguration,
-    a2uiRuntime: a2uiRuntime,
-  ));
+  }) async* {
+    await _authorize(chatProvider, interactive: true);
+    yield* _sendMessage(
+      _messageRequest(chatProvider, history, options, a2uiRuntime),
+    );
+  }
 
   Future<String> generateTitle(
     WorkspaceModelSelectionWithConnectionEntity chatProvider,
@@ -60,6 +58,36 @@ class ChatbotService({
 
   static String generateFallbackTitle(String message) =>
       fallbackConversationTitle(message);
+
+  Future<void> _authorize(
+    WorkspaceModelSelectionWithConnectionEntity config, {
+    required bool interactive,
+  }) async {
+    final destination = ChatSharingDestination.forModel(
+      config,
+      _providerFactory.destinationUrl(config),
+    );
+    final allowed =
+        destination != null &&
+        await sharingConsent.authorize(destination, interactive: interactive);
+    if (!allowed) throw const ChatSharingDeniedException();
+  }
+
+  _SendMessageRequest _messageRequest(
+    WorkspaceModelSelectionWithConnectionEntity chatProvider,
+    List<ChatMessage> history,
+    ChatbotMessageOptions options,
+    ChatA2uiRuntime? a2uiRuntime,
+  ) => (
+    service: this,
+    chatProvider: chatProvider,
+    history: history,
+    tools: options.tools,
+    transcriptContextEntries: options.transcriptContextEntries,
+    sessionId: options.sessionId,
+    reasoningConfiguration: options.reasoningConfiguration,
+    a2uiRuntime: a2uiRuntime,
+  );
 
   Stream<ChatResult<ChatMessage>> _streamGenerationEvents(
     Stream<ChatA2uiGenerationEvent> events,
@@ -277,6 +305,7 @@ String? _requestThinking(GenerateResponseChunk<Object?> chunk) {
 
 Stream<String> _streamTitle(_TitleRequest request) async* {
   try {
+    await request.service._authorize(request.chatProvider, interactive: false);
     final responseStream = await _titleStream(request);
     yield* _streamTitleEvents(responseStream, request.firstMessage);
     yield* _titleFallbackIfError(responseStream.onResult, request.firstMessage);

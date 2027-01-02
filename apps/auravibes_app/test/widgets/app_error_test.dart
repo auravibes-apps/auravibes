@@ -1,3 +1,5 @@
+import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
+import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/widgets/app_error_widget.dart';
 import 'package:auravibes_ui/ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,6 +49,25 @@ void main() {
       find.byWidgetPredicate((widget) => widget is AppErrorWidget),
       findsOneWidget,
     );
+  });
+
+  testWidgets('renders localized consent denial key', (tester) async {
+    await tester.pumpWidget(
+      AuraThemeScope(
+        theme: .light,
+        child: MaterialApp(
+          home: const Scaffold(
+            body: AppErrorWidget(
+              error: ChatSharingDeniedException(),
+              stackTrace: .empty,
+            ),
+          ),
+          theme: .new(),
+        ),
+      ),
+    );
+
+    expect(find.text(LocaleKeys.chat_sharing_denied), findsOneWidget);
   });
 
   testWidgets('renders optional action', (tester) async {

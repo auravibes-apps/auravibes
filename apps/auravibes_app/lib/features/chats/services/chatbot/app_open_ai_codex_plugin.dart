@@ -6,6 +6,8 @@ import 'package:genkit/plugin.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
+const openAICodexResponsesUrl = 'https://api.openai.com/v1/responses';
+
 class AppOpenAICodexPlugin({
   required final String accessToken,
   final List<String> models = const [],
@@ -145,7 +147,7 @@ extension on AppOpenAICodexPlugin {
   ) =>
       http.AbortableRequest(
           'POST',
-          .parse('https://api.openai.com/v1/responses'),
+          .parse(openAICodexResponsesUrl),
           abortTrigger: context.cancel?.whenCancelled,
         )
         ..followRedirects = false

@@ -4,6 +4,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 void main() {
+  test('uses the requested distribution mode', () {
+    const mode = String.fromEnvironment('STORE_MODE', defaultValue: 'false');
+    expect(AppEnvConfig.storeMode, mode == 'true');
+  });
+
   test('uses an empty default for the database hash source', () {
     expect(AppEnvConfig.dbHashSource, isEmpty);
   });

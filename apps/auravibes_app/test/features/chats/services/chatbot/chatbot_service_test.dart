@@ -8,9 +8,11 @@ import 'package:auravibes_app/domain/entities/model_providers_type.dart';
 import 'package:auravibes_app/domain/entities/service_connection_auth_status.dart';
 import 'package:auravibes_app/domain/entities/workspace_model_selection_entity.dart';
 import 'package:auravibes_app/features/chats/notifiers/chat_a2ui_runtime.dart';
+import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/chat_result.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/chatbot_service.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/provider_factory.dart';
+import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/utils/string_extensions.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:collection/collection.dart';
@@ -19,10 +21,125 @@ import 'package:genkit/genkit.dart' as genkit;
 
 void main() {
   group('ChatbotService', () {
+    test('denied exception exposes a localized error key', () {
+      const error = ChatSharingDeniedException();
+
+      expect(error.localizationKey, LocaleKeys.chat_sharing_denied);
+      expect(error.toString(), LocaleKeys.chat_sharing_denied);
+    });
+
+    test('denial blocks history, attachments, tools and titles', () async {
+      final factory = _FakeProviderFactory();
+      final consent = ChatSharingConsent(prompt: (_) async => false);
+      final service = ChatbotService(
+        serviceConnectionRepository: const _FakeServiceConnectionRepository(),
+        sharingConsent: consent,
+        providerFactory: factory,
+      );
+      final config = _makeConfig();
+      final history = [
+        ChatMessage.user(
+          'private',
+          parts: [
+            genkit.MediaPart(
+              media: .new(
+                contentType: 'audio/wav',
+                url: 'data:audio/wav;base64,aGk=',
+              ),
+            ),
+          ],
+        ),
+        const ChatMessage(role: .tool, content: 'private result'),
+      ];
+      await expectLater(
+        service.sendMessage(config, history).drain<void>(),
+        throwsA(isA<ChatSharingDeniedException>()),
+      );
+      expect(await service.generateTitle(config, 'private'), 'private');
+      expect(factory.creations, 0);
+    });
+
+    test(
+      'only explicit approval permits reuse for the same destination',
+      () async {
+        final prompts = <String>[];
+        final consent = ChatSharingConsent(
+          prompt: (destination) async {
+            prompts.add(destination.origin());
+            return prompts.length == 1;
+          },
+        );
+        final factory = _FakeProviderFactory();
+        final service = ChatbotService(
+          serviceConnectionRepository: const _FakeServiceConnectionRepository(),
+          sharingConsent: consent,
+          providerFactory: factory,
+        );
+        final config = _makeConfig();
+        final history = [ChatMessage.user('private')];
+        await service.sendMessage(config, history).drain<void>();
+        await service.sendMessage(config, history).drain<void>();
+        for (final changed in [
+          _makeConfig(type: .anthropic),
+          _makeConfig(modelId: 'another'),
+          config.copyWith.modelConnection(
+            url: 'https://example.org/path?token=private',
+          ),
+          config.copyWith.modelConnection(url: 'https://example.org/other'),
+        ]) {
+          await expectLater(
+            service.sendMessage(changed, history).drain<void>(),
+            throwsA(isA<ChatSharingDeniedException>()),
+          );
+        }
+        expect(factory.creations, 2);
+        expect(prompts, [
+          'https://api.openai.com',
+          'https://api.anthropic.com',
+          'https://api.openai.com',
+          'https://example.org',
+          'https://example.org',
+        ]);
+      },
+    );
+
+    test('cloud consent is keyed by workspace and origin', () async {
+      final prompts = <(String, String)>[];
+      final consent = ChatSharingConsent(
+        prompt: (destination) async {
+          prompts.add((destination.workspaceId, destination.origin()));
+          return destination.origin() != 'https://other.example.com';
+        },
+      );
+      final workspace7 = ChatSharingDestination.forCloud(
+        workspaceId: '7',
+        url: 'https://cloud.example.com/workspaces/7',
+      )!;
+      final workspace8 = ChatSharingDestination.forCloud(
+        workspaceId: '8',
+        url: 'https://cloud.example.com/workspaces/8',
+      )!;
+      final other = ChatSharingDestination.forCloud(
+        workspaceId: '8',
+        url: 'https://other.example.com',
+      )!;
+      expect(await consent.authorize(workspace7, interactive: true), isTrue);
+      expect(await consent.authorize(workspace7, interactive: true), isTrue);
+      expect(await consent.authorize(workspace8, interactive: true), isTrue);
+      expect(await consent.authorize(other, interactive: true), isFalse);
+      expect(await consent.authorize(other, interactive: false), isFalse);
+      expect(prompts, [
+        ('7', 'https://cloud.example.com'),
+        ('8', 'https://cloud.example.com'),
+        ('8', 'https://other.example.com'),
+      ]);
+    });
+
     test('can be constructed with required dependencies', () {
       expect(
         () => ChatbotService(
           serviceConnectionRepository: const _FakeServiceConnectionRepository(),
+          sharingConsent: _allowAllConsent(),
         ),
         returnsNormally,
       );
@@ -32,6 +149,7 @@ void main() {
       expect(
         () => ChatbotService(
           serviceConnectionRepository: const _FakeServiceConnectionRepository(),
+          sharingConsent: _allowAllConsent(),
         ),
         returnsNormally,
       );
@@ -923,8 +1041,21 @@ String _processTitle(String title) {
 ChatbotService _createService({ProviderFactory? providerFactory}) {
   return ChatbotService(
     serviceConnectionRepository: const _FakeServiceConnectionRepository(),
+    sharingConsent: _allowAllConsent(),
     providerFactory: providerFactory,
   );
+}
+
+ChatSharingConsent _allowAllConsent() => _AllowAllConsent();
+
+class _AllowAllConsent extends ChatSharingConsent {
+  new() : super(prompt: (_) async => true);
+
+  @override
+  Future<bool> authorize(
+    ChatSharingDestination destination, {
+    required bool interactive,
+  }) => Future.syncValue(true);
 }
 
 WorkspaceModelSelectionWithConnectionEntity _makeConfig({
@@ -986,6 +1117,7 @@ class _FakeProviderFactory extends ProviderFactory {
   final bool throwsOnGenerate;
   final Object? generateError;
   final bool throwsOnCreateGenkit;
+  int creations = 0;
 
   @override
   Future<genkit.Genkit> createGenkit(
@@ -994,6 +1126,7 @@ class _FakeProviderFactory extends ProviderFactory {
     ReasoningConfiguration? reasoningConfiguration,
     List<AgentTranscriptContextEntry> transcriptContextEntries = const [],
   }) async {
+    creations++;
     if (throwsOnCreateGenkit) throw Exception('failed to create Genkit');
     return genkit.Genkit(isDevEnv: false)..defineModel(
       name: 'test/model',

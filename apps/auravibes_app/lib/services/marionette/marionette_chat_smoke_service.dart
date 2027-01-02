@@ -7,6 +7,7 @@ import 'package:auravibes_engine/auravibes_engine.dart';
 
 class MarionetteChatSmokeService({
   required super.serviceConnectionRepository,
+  required super.sharingConsent,
   required final MarionetteChatSmokeFixture fixture,
   super.oauthCredentialService,
 }) extends ChatbotService {

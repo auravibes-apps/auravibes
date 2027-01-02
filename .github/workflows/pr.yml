@@ -52,7 +52,7 @@ jobs:
           paths="$(git diff --name-only --no-renames "$base" "$head")"
           routes="$(python3 tool/classify_ci_changes.py --base "$base" --head "$head" <<< "$paths")"
           tools=false
-          if grep -qE '^(tool|\.github)/' <<< "$paths"; then tools=true; fi
+          if grep -qE '^((tool|\.github)/|codemagic\.yaml$)' <<< "$paths"; then tools=true; fi
           # Import selection cannot see images or fonts, so these run every golden.
           goldens=false
           if grep -qE '^(apps/auravibes_app|packages/auravibes_ui)/(assets|test)/.*\.(png|jpe?g|webp|svg|ttf|otf)$' <<< "$paths"; then

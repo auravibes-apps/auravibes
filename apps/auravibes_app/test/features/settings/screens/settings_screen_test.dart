@@ -1,4 +1,6 @@
 import 'package:auravibes_app/domain/entities/compaction_settings.dart';
+import 'package:auravibes_app/features/chats/providers/chat_sharing_consent_provider.dart';
+import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
 import 'package:auravibes_app/features/models/providers/workspace_model_selections_providers.dart';
 import 'package:auravibes_app/features/settings/models/app_language_preference.dart';
 import 'package:auravibes_app/features/settings/notifiers/accent_hue.dart';
@@ -27,6 +29,7 @@ class _MockThemeNotifier extends ThemeNotifier {
 Future<void> _pumpSettingsScreen(
   WidgetTester tester, {
   bool initializeLocalization = false,
+  ChatSharingConsent? consent,
 }) async {
   await tester.runAsync(() async {
     if (initializeLocalization) await EasyLocalization.ensureInitialized();
@@ -40,6 +43,8 @@ Future<void> _pumpSettingsScreen(
           ),
         ),
         overrides: [
+          if (consent != null)
+            chatSharingConsentProvider.overrideWithValue(consent),
           themeProvider.overrideWith(_MockThemeNotifier.new),
           compactionSettingsProvider('test-ws')
               .overrideWith((ref) => Stream.value(CompactionSettings.defaults)),
@@ -68,6 +73,24 @@ Future<void> _waitForLanguagePreference(
 }
 
 void main() {
+  testWidgets('revoking chat sharing in settings clears the grant', (
+    tester,
+  ) async {
+    final consent = ChatSharingConsent(prompt: (_) async => true);
+    await _pumpSettingsScreen(tester, consent: consent);
+    final destination = ChatSharingDestination.forCloud(
+      workspaceId: '7',
+      url: 'https://cloud.example.com',
+    )!;
+    expect(await consent.authorize(destination, interactive: true), isTrue);
+    final tile = find.bySemanticsIdentifier('settings_revoke_chat_sharing');
+    await tester.ensureVisible(tile);
+    await tester.tap(tile);
+    await tester.pump();
+    expect(await consent.authorize(destination, interactive: false), isFalse);
+    expect(tester.takeException(), isNull);
+  });
+
   test('constructor sets workspaceId', () {
     const screen = SettingsScreen(workspaceId: 'test-ws');
     expect(screen.workspaceId, 'test-ws');

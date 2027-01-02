@@ -1,3 +1,4 @@
+import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_capabilities.dart';
 import 'package:auravibes_app/features/workspaces/services/cloud_app_exception.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
@@ -46,6 +47,13 @@ void main() {
       expect(error.code, code.name);
       expect(error.localizationKey, isNotEmpty);
     }
+  });
+
+  test('maps consent denial to the sharing denied copy', () {
+    expect(
+      CloudAppErrors.localizationKey(const ChatSharingDeniedException()),
+      LocaleKeys.chat_sharing_denied,
+    );
   });
 
   test('translates every object error code', () {

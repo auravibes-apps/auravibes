@@ -156,6 +156,61 @@ void main() {
     expect(values, isNot(contains('serverpod_preferred_account_v1')));
   });
 
+  test('removing one server preserves another server legacy auth', () async {
+    const legacyKey =
+        'serverpod_auth_success_v1_user.serverpod_auth_success_key';
+    final values = <String, String>{legacyKey: 'legacy'};
+    final storage = _MockSecureStorage();
+    when(() => storage.read(key: any(named: 'key'))).thenAnswer(
+      (call) => Future.syncValue(values[call.namedArguments[#key] as String]),
+    );
+    when(
+      () => storage.write(
+        key: any(named: 'key'),
+        value: any(named: 'value'),
+      ),
+    ).thenAnswer((call) {
+      values[call.namedArguments[#key] as String] =
+          call.namedArguments[#value] as String;
+
+      return Future<void>.value();
+    });
+    when(() => storage.delete(key: any(named: 'key'))).thenAnswer((call) {
+      final _ = values.remove(call.namedArguments[#key] as String);
+
+      return Future<void>.value();
+    });
+    final store = ServerpodAuthStore(secureStorage: storage);
+    final removed = store.authSuccessStorage(
+      serverUrl: 'https://one.example',
+      userId: 'user',
+    );
+    final other = store.authSuccessStorage(
+      serverUrl: 'https://two.example',
+      userId: 'user',
+    );
+    await removed.keyValueStorage.set('serverpod_auth_success_key', 'v2');
+
+    await store.removeAccount(serverUrl: 'https://one.example', userId: 'user');
+
+    expect(values[legacyKey], 'legacy');
+    expect(await removed.get(), isNull);
+    expect(
+      await other.keyValueStorage.get('serverpod_auth_success_key'),
+      'legacy',
+    );
+    expect(values, isNot(contains(legacyKey)));
+    await removed.keyValueStorage.set('serverpod_auth_success_key', 'new');
+    expect(
+      await removed.keyValueStorage.get('serverpod_auth_success_key'),
+      'new',
+    );
+    expect(
+      await other.keyValueStorage.get('serverpod_auth_success_key'),
+      'legacy',
+    );
+  });
+
   test('stores account index under namespace', () async {
     final values = <String, String>{};
     final storage = _MockSecureStorage();

@@ -1,3 +1,4 @@
+import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_capabilities.dart';
 import 'package:auravibes_app/features/workspaces/services/cloud_operation_context.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
@@ -35,6 +36,7 @@ abstract final class CloudAppErrors {
     Object error, {
     String fallback = LocaleKeys.workspace_management_unexpected_error,
   }) => switch (error) {
+    ChatSharingDeniedException(:final localizationKey) => localizationKey,
     CloudAppException(:final localizationKey) => localizationKey,
     UnsupportedWorkspaceCapabilityException(:final localizationKey) =>
       localizationKey,

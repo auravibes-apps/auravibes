@@ -262,6 +262,7 @@ class const _SecureKeyValueStorage({
   Future<String?> get(String key) async {
     final storageKey = '$_keyPrefix.$key';
     final value = await _secureStorage.read(key: storageKey);
+    if (value == '') return null;
     if (value != null) return value;
 
     return await _readLegacy(key, storageKey);
@@ -271,7 +272,12 @@ class const _SecureKeyValueStorage({
   Future<void> set(String key, String? value) async {
     final storageKey = '$_keyPrefix.$key';
     if (value == null) {
-      await _secureStorage.delete(key: storageKey);
+      if (_legacyKeyPrefix != null) {
+        // ponytail: v1 has no origin; retain it until ownership can be proven.
+        await _secureStorage.write(key: storageKey, value: '');
+      } else {
+        await _secureStorage.delete(key: storageKey);
+      }
 
       return;
     }

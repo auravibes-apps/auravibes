@@ -1,5 +1,6 @@
 import 'package:auravibes_app/domain/entities/model_connection_entity.dart';
 import 'package:auravibes_app/domain/entities/workspace_model_selection_entity.dart';
+import 'package:auravibes_app/features/chats/providers/chat_sharing_consent_provider.dart';
 import 'package:auravibes_app/features/chats/providers/chatbot_service_provider.dart';
 import 'package:auravibes_app/features/models/providers/chat_model_connections_provider.dart';
 import 'package:auravibes_app/features/models/providers/workspace_model_selection_providers.dart';
@@ -74,6 +75,7 @@ abstract final class MarionetteChatSmokeProviderOverrides {
           serviceConnectionRepository: ref.watch(
             serviceConnectionRepositoryProvider,
           ),
+          sharingConsent: ref.watch(chatSharingConsentProvider),
           fixture: fixture,
           oauthCredentialService: ref.watch(oauthCredentialServiceProvider),
         ),

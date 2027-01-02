@@ -3386,7 +3386,7 @@ class const _ErrorMessageWidget({
   Widget build(BuildContext context) {
     final auraColors = context.auraColors;
     final visibleContent = isProviderError
-        ? LogRedaction.redact(content)
+        ? _providerErrorContent(context, content)
         : content.tr(context: context);
     final guidanceLabel = isProviderError
         ? _providerRecoveryGuidanceLabel(context, providerFailureCategory)
@@ -3425,6 +3425,14 @@ class const _ErrorMessageWidget({
       border: Border.fromBorderSide(BorderSide(color: auraColors.error)),
     );
   }
+}
+
+String _providerErrorContent(BuildContext context, String content) {
+  if (content == LocaleKeys.chat_sharing_denied) {
+    return LocaleKeys.chat_sharing_denied.tr(context: context);
+  }
+
+  return LogRedaction.redact(content);
 }
 
 String _providerRecoveryGuidanceLabel(

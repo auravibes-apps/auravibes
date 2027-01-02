@@ -1,6 +1,7 @@
 """Checks the boundaries between the pull request, full, and release workflows."""
 
 import re
+import subprocess
 import unittest
 from pathlib import Path
 
@@ -39,6 +40,24 @@ class CiWorkflowsTest(unittest.TestCase):
         self.assertIn('    name: ci success\n', workflow)
         self.assertNotIn('secrets.', workflow)
         self.assertNotIn('pull_request_target', workflow)
+
+    def test_pull_request_tool_routing_includes_codemagic(self):
+        workflow = read('pr.yml')
+        condition = next(line.strip() for line in workflow.splitlines()
+                         if line.strip().startswith('if grep') and 'tools=true' in line)
+        for path, expected in (
+            ('codemagic.yaml', 'true'),
+            ('tool/example.py', 'true'),
+            ('.github/workflows/example.yml', 'true'),
+            ('codemagic.yaml.bak', 'false'),
+            ('docs/example.md', 'false'),
+        ):
+            with self.subTest(path=path):
+                result = subprocess.run(
+                    ['bash', '-c', f'tools=false\npaths=$1\n{condition}\nprintf %s "$tools"', 'bash', path],
+                    capture_output=True, text=True, check=True,
+                )
+                self.assertEqual(result.stdout, expected)
 
     def test_full_validation_never_skips_by_event_or_path(self):
         self.assert_gate_covers_every_job('ci.yml', 'full-validation-success')

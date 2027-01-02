@@ -53,7 +53,7 @@ typedef _OpenAICompatPluginOptions = ({
 typedef _ProviderRequest = ({
   WorkspaceModelSelectionWithConnectionEntity config,
   String apiKey,
-  String? baseUrl,
+  String baseUrl,
   ProviderRuntimeSelection runtime,
   String modelId,
   String? sessionId,
@@ -115,6 +115,12 @@ class const ProviderFactory({
     return _generationConfigFor<T>(config, runtime, selectedConfiguration);
   }
 
+  String destinationUrl(WorkspaceModelSelectionWithConnectionEntity config) {
+    final runtime = _runtimeSelection(config, config.modelConnection.url);
+
+    return _endpointFor(config, runtime);
+  }
+
   @visibleForTesting
   String? resolvedBaseUrl(WorkspaceModelSelectionWithConnectionEntity config) {
     final connectionUrl = _blankToNull(config.modelConnection.url);
@@ -154,6 +160,33 @@ class const ProviderFactory({
     }
 
     return value;
+  }
+
+  String _endpointFor(
+    WorkspaceModelSelectionWithConnectionEntity config,
+    ProviderRuntimeSelection runtime,
+  ) {
+    if (runtime.runtime == ProviderRuntime.codexOAuth) {
+      return openAICodexResponsesUrl;
+    }
+    final baseUrl = resolvedBaseUrl(config);
+    if (baseUrl != null) return baseUrl;
+
+    return _defaultEndpoint(config, runtime);
+  }
+
+  String _defaultEndpoint(
+    WorkspaceModelSelectionWithConnectionEntity config,
+    ProviderRuntimeSelection runtime,
+  ) {
+    if (runtime.runtime == ProviderRuntime.anthropic) {
+      return 'https://api.anthropic.com';
+    }
+    if (config.modelsProvider.type == ModelProvidersType.openrouter) {
+      return providerProfile('openrouter').defaultUrl;
+    }
+
+    return providerProfile('openai').defaultUrl;
   }
 }
 
@@ -239,7 +272,7 @@ extension _ProviderFactoryRequest on ProviderFactory {
   ) => (
     config: config,
     apiKey: context.apiKey,
-    baseUrl: resolvedBaseUrl(config),
+    baseUrl: destinationUrl(config),
     runtime: _runtimeSelection(config, context.connectionUrl),
     modelId: config.workspaceModelSelection.modelId,
     sessionId: context.sessionId,
@@ -356,7 +389,7 @@ extension _ProviderFactoryPlugins on ProviderFactory {
       baseUrl: request.baseUrl,
       headers: sessionAffinityHeaders(
         providerType: request.config.modelsProvider.type,
-        baseUrl: request.baseUrl,
+        baseUrl: resolvedBaseUrl(request.config),
         sessionId: request.sessionId,
       ),
       httpClient: httpClient,
@@ -384,7 +417,7 @@ extension _ProviderFactoryPlugins on ProviderFactory {
   GenkitPlugin _openRouterPlugin(_ProviderRequest request) {
     return AppChatCompletionsPlugin(
       name: 'openrouter',
-      baseUrl: request.baseUrl ?? 'https://openrouter.ai/api/v1',
+      baseUrl: request.baseUrl,
       apiKey: request.apiKey,
       codec: _openRouterCodec(),
       models: [ChatCompletionsModelDefinition(name: request.modelId)],
@@ -394,7 +427,7 @@ extension _ProviderFactoryPlugins on ProviderFactory {
         'X-OpenRouter-Categories': 'personal-agent',
         ...sessionAffinityHeaders(
           providerType: request.config.modelsProvider.type,
-          baseUrl: request.baseUrl,
+          baseUrl: resolvedBaseUrl(request.config),
           sessionId: request.sessionId,
         ),
       },
@@ -455,7 +488,7 @@ extension _ProviderFactoryPlugins on ProviderFactory {
     _OpenAICompatPluginOptions options,
   ) => AppChatCompletionsPlugin(
     name: options.name,
-    baseUrl: request.baseUrl ?? providerProfile('openai').defaultUrl,
+    baseUrl: request.baseUrl,
     apiKey: request.apiKey,
     codec: options.codec,
     models: [ChatCompletionsModelDefinition(name: request.modelId)],
