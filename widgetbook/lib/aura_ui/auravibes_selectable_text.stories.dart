@@ -50,9 +50,8 @@ final _Defaults _selectableTextDefaults = _Defaults(
 abstract final class _StorybookDefinitions {
   static final $DefaultSelectableText = _Story(
     name: 'Default SelectableText',
-    setup: (context, child, args) => StoryHelpers.constrainStoryWidth(
-      Padding(padding: const EdgeInsets.all(16), child: child),
-    ),
+    setup: (context, child, args) =>
+        StoryHelpers.constrainStoryWidth(AuraPadding(child: child)),
     args: _Args(
       data: StringArg('This text can be selected and copied.', name: 'text'),
       style: EnumArg(

@@ -620,7 +620,7 @@ class const _ColumnHeading({
           WorkspaceColumnTypeLabel.iconFor(column.type),
           size: _columnIconSize,
         ),
-        const SizedBox(width: 8),
+        const AuraSizedBox(width: .sm),
         Expanded(child: Text(column.name, overflow: .ellipsis)),
         _ColumnResizeHandle(width, onResize, onResizeEnd),
       ],
@@ -1574,8 +1574,8 @@ class const _OverlayForm(final _ComplexCellOverlay editor)
 
 class const _OverlayReferenceHint() extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(horizontal: 12),
+  Widget build(BuildContext context) => const AuraPadding(
+    padding: .symmetric(horizontal: .smd),
     child: TextLocale(LocaleKeys.workspace_items_reference_apply_row_hint),
   );
 }

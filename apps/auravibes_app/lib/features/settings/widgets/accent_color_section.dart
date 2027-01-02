@@ -85,7 +85,7 @@ class const _AccentColorTileTrailing({required final double hue})
     mainAxisSize: .min,
     children: [
       _HueSwatch(hue: hue),
-      const SizedBox(width: 8),
+      const AuraSizedBox(width: .sm),
       Icon(
         Icons.arrow_forward_ios,
         size: 16,

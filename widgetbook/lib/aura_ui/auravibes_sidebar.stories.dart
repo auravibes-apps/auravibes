@@ -83,8 +83,7 @@ class _SidebarDemoState extends State<SidebarDemo> {
       semanticLabel: 'Settings navigation',
     ),
   ];
-  static const _header = Padding(
-    padding: EdgeInsets.all(16),
+  static const _header = AuraPadding(
     child: AuraText(child: Text('Navigation')),
   );
   int _selectedIndex = 0;

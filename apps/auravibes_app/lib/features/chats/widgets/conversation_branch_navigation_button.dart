@@ -246,7 +246,7 @@ class const _BranchNavigationSections({
         navigation: navigation,
         onOpenConversation: onOpenConversation,
       ),
-      const SizedBox(height: 8),
+      const AuraSizedBox(height: .sm),
     ],
   );
 }
@@ -320,7 +320,7 @@ class const _BranchNavigationTitle() extends StatelessWidget {
         'chats_screens.chat_conversation.branch_navigation'.tr(),
         style: Theme.of(context).textTheme.titleLarge,
       ),
-      const SizedBox(height: 16),
+      const AuraSizedBox(height: .md),
     ],
   );
 }
@@ -391,8 +391,8 @@ class const _ChildConversationBranches({
 
 class const _NoRelatedBranchesMessage() extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 16),
+  Widget build(BuildContext context) => const AuraPadding(
+    padding: .symmetric(vertical: .md),
     child: TextLocale(
       'chats_screens.chat_conversation.no_other_branches',
       textAlign: .center,
@@ -413,8 +413,8 @@ List<ConversationEntity> _branchChoices(
 class const _BranchSectionTitle({required final String title})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 16, top: 8, bottom: 4),
+  Widget build(BuildContext context) => AuraPadding(
+    padding: const .only(left: .md, top: .sm, bottom: .xs),
     child: Text(
       title,
       style: Theme.of(context).textTheme.titleSmall
@@ -592,10 +592,7 @@ class const _BranchLoadingSection({required final String label})
     crossAxisAlignment: .stretch,
     children: [
       _BranchSectionTitle(title: label),
-      const Padding(
-        padding: EdgeInsets.all(16),
-        child: Center(child: CircularProgressIndicator()),
-      ),
+      const AuraPadding(child: Center(child: CircularProgressIndicator())),
     ],
   );
 }
@@ -617,8 +614,8 @@ class const _BranchLoadErrorSection({
 class const _BranchLoadError({required final VoidCallback onRetry})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+  Widget build(BuildContext context) => AuraPadding(
+    padding: const .symmetric(vertical: .sm, horizontal: .md),
     child: Column(
       crossAxisAlignment: .start,
       children: [

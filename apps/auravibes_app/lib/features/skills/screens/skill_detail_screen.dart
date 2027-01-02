@@ -1062,7 +1062,7 @@ class const _SkillDetailRelatedContent({
     if (detail == null) return;
     if (!detail.isUserSkill && detail.appResources.isEmpty) return;
     children
-      ..add(const SizedBox(height: 12))
+      ..add(const AuraSizedBox(height: .smd))
       ..add(_SkillResourcesCard(workspaceId: workspaceId, detail: detail));
   }
 }

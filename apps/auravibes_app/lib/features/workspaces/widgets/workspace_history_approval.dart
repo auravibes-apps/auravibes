@@ -63,8 +63,7 @@ class const _ApprovalDialog({
     child: ConstrainedBox(
       constraints: const BoxConstraints(maxWidth: 440),
       child: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
+        child: AuraPadding(
           child: _ApprovalContent(notice: notice, action: action),
         ),
       ),

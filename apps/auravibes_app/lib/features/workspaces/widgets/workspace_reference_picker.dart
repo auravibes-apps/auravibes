@@ -33,8 +33,7 @@ class const WorkspaceReferencePicker({
       useMemoized(state.load, [references, ...state.dependencies]),
     );
 
-    return Padding(
-      padding: const EdgeInsets.all(16),
+    return AuraPadding(
       child: _PickerBody(state: state, page: page),
     );
   }

@@ -74,8 +74,7 @@ class const _TrashLayout({
   required final WidgetRef ref,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(16),
+  Widget build(BuildContext context) => AuraPadding(
     child: Column(
       children: [
         _TrashHeader(

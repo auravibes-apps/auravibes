@@ -46,8 +46,7 @@ class const WorkspaceHistoryPanel({
   Widget build(BuildContext context, WidgetRef ref) {
     final snapshot = _useHistory(ref, workspaceId, target);
 
-    return Padding(
-      padding: const EdgeInsets.all(16),
+    return AuraPadding(
       child: Column(
         crossAxisAlignment: .stretch,
         children: [
@@ -401,8 +400,8 @@ class const _RevisionContent({
   required final VoidCallback onPressed,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 8),
+  Widget build(BuildContext context) => AuraPadding(
+    padding: const .symmetric(vertical: .sm),
     child: _RevisionBody(
       revision: revision,
       action: action,

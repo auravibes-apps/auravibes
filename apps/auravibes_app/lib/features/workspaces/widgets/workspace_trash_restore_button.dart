@@ -94,10 +94,7 @@ class const _RestorationNotice({
   @override
   Widget build(BuildContext context) => Dialog(
     child: SingleChildScrollView(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: _RestorationContent(result: result),
-      ),
+      child: AuraPadding(child: _RestorationContent(result: result)),
     ),
   );
 }

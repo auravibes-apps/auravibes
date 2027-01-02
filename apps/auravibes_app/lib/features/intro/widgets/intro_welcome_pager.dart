@@ -343,7 +343,7 @@ class _IntroWelcomePageContent extends StatelessWidget {
                ),
                header: true,
              ),
-             const SizedBox(height: 24),
+             const AuraSizedBox(height: .lg),
              _WelcomeMotion(
                controller: controller,
                index: index,
@@ -351,7 +351,7 @@ class _IntroWelcomePageContent extends StatelessWidget {
                distance: 28,
                child: _WelcomePreview(index: index, compact: compact),
              ),
-             const SizedBox(height: 24),
+             const AuraSizedBox(height: .lg),
              _WelcomeMotion(
                controller: controller,
                index: index,
@@ -436,21 +436,21 @@ class const _IntroProductPreview({required final int index})
 
 const _chatPreview = <Widget>[
   _PreviewRow(icon: Icons.chat_bubble_outline, label: 'chat'),
-  SizedBox(height: 12),
+  AuraSizedBox(height: .smd),
   AuraCard(child: TextLocale('intro_flow.preview.request'), style: .border),
-  SizedBox(height: 12),
+  AuraSizedBox(height: .smd),
   _PreviewRow(icon: Icons.build_outlined, label: 'tools'),
 ];
 const _workspacePreview = <Widget>[
   _PreviewRow(icon: Icons.workspaces_outline, label: 'project_a'),
-  SizedBox(height: 12),
+  AuraSizedBox(height: .smd),
   Divider(),
-  SizedBox(height: 12),
+  AuraSizedBox(height: .smd),
   _PreviewRow(icon: Icons.workspaces_outline, label: 'project_b'),
 ];
 const _providerPreview = <Widget>[
   _PreviewRow(icon: Icons.memory_outlined, label: 'provider'),
-  SizedBox(height: 12),
+  AuraSizedBox(height: .smd),
   _PreviewRow(icon: Icons.check_circle_outline, label: 'model'),
 ];
 
@@ -462,7 +462,7 @@ class const _PreviewRow({
   Widget build(BuildContext context) => Row(
     children: [
       AuraIcon(icon, tint: .primary),
-      const SizedBox(width: 12),
+      const AuraSizedBox(width: .smd),
       Expanded(child: TextLocale('intro_flow.preview.$label')),
     ],
   );

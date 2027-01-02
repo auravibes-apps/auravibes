@@ -747,7 +747,7 @@ class const _ChatInputDropLabel({required final Color color})
     mainAxisSize: .min,
     children: [
       Icon(Icons.file_upload_outlined, size: 36, color: color),
-      const SizedBox(height: 8),
+      const AuraSizedBox(height: .sm),
       const TextLocale(LocaleKeys.chat_input_drop_files_to_attach),
     ],
   );
@@ -2239,7 +2239,7 @@ class const _SelectorSheetContent({
       crossAxisAlignment: .stretch,
       children: [
         AuraText(child: title, style: .heading5),
-        const SizedBox(height: 16),
+        const AuraSizedBox(height: .md),
         Flexible(child: child),
       ],
     );

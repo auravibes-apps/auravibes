@@ -26,9 +26,9 @@ final _Defaults _modalDefaults = _Defaults(
             'Modal content',
             style: Theme.of(modalContext).textTheme.titleLarge,
           ),
-          const SizedBox(height: 16),
+          const AuraSizedBox(height: .md),
           const Text('This content is supplied independently of the trigger.'),
-          const SizedBox(height: 16),
+          const AuraSizedBox(height: .md),
           AuraButton(
             onPressed: Navigator.of(modalContext).pop,
             child: const Text('Close'),

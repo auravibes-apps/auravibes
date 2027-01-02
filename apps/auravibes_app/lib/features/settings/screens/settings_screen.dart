@@ -328,7 +328,7 @@ class const _SettingsTileTrailing({
         labelKey,
         style: .new(color: color, fontSize: _fontSize),
       ),
-      const SizedBox(width: 8),
+      const AuraSizedBox(width: .sm),
       _ThemeTileArrow(color: color),
     ],
   );

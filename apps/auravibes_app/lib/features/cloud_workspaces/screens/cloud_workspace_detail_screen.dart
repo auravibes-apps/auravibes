@@ -195,7 +195,7 @@ class const _DetailBody({
       children: [
         Text(_roleLabel(workspace.role).tr()),
         _WorkspaceRoleDescription(role: workspace.role),
-        const SizedBox(height: 16),
+        const AuraSizedBox(height: .md),
         TextLocale(
           LocaleKeys.cloud_workspaces_account,
           namedArgs: {'email': accountEmail ?? account.accountId},
@@ -216,12 +216,12 @@ class const _DetailBody({
             serverUrl: account.serverUrl,
           ).location,
         ),
-        const SizedBox(height: 24),
+        const AuraSizedBox(height: .lg),
         const AuraText(
           style: .heading6,
           child: TextLocale(LocaleKeys.cloud_workspaces_device_connection),
         ),
-        const SizedBox(height: 8),
+        const AuraSizedBox(height: .sm),
         TextLocale(
           mirror == null && connectedElsewhere == null
               ? LocaleKeys.cloud_workspaces_not_connected
@@ -244,7 +244,7 @@ class const _DetailBody({
             ),
           ),
         const TextLocale(LocaleKeys.cloud_workspaces_cloud_context),
-        const SizedBox(height: 16),
+        const AuraSizedBox(height: .md),
         if (connectedElsewhere case final existing?)
           AuraButton(
             onPressed: () => ref
@@ -265,7 +265,7 @@ class const _DetailBody({
             ),
           ),
         if (capabilities.canRename) ...[
-          const SizedBox(height: 24),
+          const AuraSizedBox(height: .lg),
           AuraButton(
             onPressed: () => _rename(context, ref, workspace),
             child: const TextLocale(LocaleKeys.cloud_workspaces_rename),
@@ -273,7 +273,7 @@ class const _DetailBody({
           ),
         ],
         if (capabilities.canViewMembers) ...[
-          const SizedBox(height: 24),
+          const AuraSizedBox(height: .lg),
           const AuraText(
             style: AuraTextStyle.heading6,
             child: TextLocale(LocaleKeys.workspace_management_cloud_members),
@@ -288,7 +288,7 @@ class const _DetailBody({
             ),
         ],
         if (capabilities.canInviteMembers) ...[
-          const SizedBox(height: 24),
+          const AuraSizedBox(height: .lg),
           AuraButton(
             onPressed: () => _invite(context, ref, workspace, capabilities),
             child: const TextLocale(
@@ -296,7 +296,7 @@ class const _DetailBody({
             ),
           ),
           if (state.invites.isNotEmpty) ...[
-            const SizedBox(height: 16),
+            const AuraSizedBox(height: .md),
             const AuraText(
               style: .heading6,
               child: TextLocale(LocaleKeys.cloud_workspaces_pending_invites),
@@ -310,7 +310,7 @@ class const _DetailBody({
               onChanged: onChanged,
             ),
         ],
-        const SizedBox(height: 32),
+        const AuraSizedBox(height: .xl),
         if (capabilities.canLeave || capabilities.canDelete)
           const AuraText(
             style: .heading6,

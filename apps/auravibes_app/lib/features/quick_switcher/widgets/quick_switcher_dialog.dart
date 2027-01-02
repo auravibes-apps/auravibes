@@ -150,9 +150,9 @@ class const _QuickSwitcherDialogBody({
       mainAxisSize: .min,
       children: [
         _QuickSwitcherSearchField(state: state),
-        const SizedBox(height: 8),
+        const AuraSizedBox(height: .sm),
         _QuickSwitcherAsyncResults(state: state, results: results),
-        const SizedBox(height: 8),
+        const AuraSizedBox(height: .sm),
         const TextLocale(LocaleKeys.quick_switcher_keyboard_hint),
       ],
     ),
@@ -256,8 +256,8 @@ class const _QuickSwitcherNoResults() extends StatelessWidget {
 
 class const _QuickSwitcherPartialResults() extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 4),
+  Widget build(BuildContext context) => const AuraPadding(
+    padding: .symmetric(vertical: .xs),
     child: TextLocale(LocaleKeys.quick_switcher_partial_results),
   );
 }
@@ -385,7 +385,7 @@ class const _QuickSwitcherLoadError({required final VoidCallback onRetry})
       mainAxisAlignment: .center,
       children: [
         const TextLocale(LocaleKeys.quick_switcher_load_error),
-        const SizedBox(height: 8),
+        const AuraSizedBox(height: .sm),
         AuraButton(
           onPressed: onRetry,
           child: const TextLocale(LocaleKeys.quick_switcher_retry),

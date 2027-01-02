@@ -68,7 +68,7 @@ abstract final class _StorybookDefinitions {
           mainAxisSize: .min,
           children: [
             Icon(Icons.star, size: 16),
-            SizedBox(width: 4),
+            AuraSizedBox(width: .xs),
             Text('Premium', style: .new(fontSize: 12)),
           ],
         ),

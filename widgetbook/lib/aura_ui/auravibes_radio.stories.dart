@@ -103,7 +103,7 @@ class _RadioOptionsData({required final _RadioPreviewData data}) {
   final List<Widget> options = [
     for (var index = 0; index < data.itemCount; index++) ...[
       _RadioOption(data: _radioOptionData(data, index)),
-      if (index < data.itemCount - 1) const SizedBox(height: 8),
+      if (index < data.itemCount - 1) const AuraSizedBox(height: .sm),
     ],
   ];
 }

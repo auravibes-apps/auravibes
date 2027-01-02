@@ -427,8 +427,8 @@ class const _ModelCatalogSyncStatus() extends ConsumerWidget {
     final lastAttemptAt = state.lastAttemptAt;
     if (lastAttemptAt == null) return const SizedBox.shrink();
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
+    return AuraPadding(
+      padding: const .symmetric(vertical: .sm, horizontal: .md),
       child: _ModelCatalogSyncStatusRows(
         isSyncing: state.isSyncing,
         hasFailure: state.failure != null,
@@ -482,7 +482,7 @@ class const _ModelCatalogSyncStatusRow({
     return Row(
       children: [
         Expanded(child: TextLocale(labelKey)),
-        const SizedBox(width: 8),
+        const AuraSizedBox(width: .sm),
         Text(formattedTimestamp),
       ],
     );
@@ -721,8 +721,8 @@ class const _ConnectionListFilters({
   required final ValueChanged<bool> onOauthOnlyChanged,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16),
+  Widget build(BuildContext context) => AuraPadding(
+    padding: const .symmetric(horizontal: .md),
     child: AuraColumn(
       children: [
         if (view == .overview)
@@ -1073,8 +1073,8 @@ class const _ConnectionFilterSelector({
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+    return AuraPadding(
+      padding: const .symmetric(horizontal: .md),
       child: AuraDropdownSelector<ConnectionFilter>(
         options: _healthFilterOptions,
         value: value,
@@ -1284,7 +1284,7 @@ class const _ConnectionsListView({
     return ListView.separated(
       padding: _contentPaddingFor(context),
       itemBuilder: _itemBuilder,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
+      separatorBuilder: (_, _) => const AuraSizedBox(height: .sm),
       itemCount: connections.length,
       keyboardDismissBehavior: .onDrag,
     );

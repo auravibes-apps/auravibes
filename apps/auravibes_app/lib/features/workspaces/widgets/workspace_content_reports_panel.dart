@@ -37,10 +37,8 @@ class const WorkspaceContentReportsPanel({
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Padding(
-    padding: const EdgeInsets.all(16),
-    child: _ReportPanelContents(workspaceId: workspaceId),
-  );
+  Widget build(BuildContext context, WidgetRef ref) =>
+      AuraPadding(child: _ReportPanelContents(workspaceId: workspaceId));
 }
 
 class const _ReportPanelDialog({required final String workspaceId})

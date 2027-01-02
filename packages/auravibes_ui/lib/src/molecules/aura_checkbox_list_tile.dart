@@ -1,3 +1,4 @@
+import 'package:auravibes_ui/src/atoms/aura_sized_box.dart';
 import 'package:auravibes_ui/src/atoms/aura_text.dart';
 import 'package:auravibes_ui/src/molecules/aura_checkbox.dart';
 import 'package:auravibes_ui/src/tokens/design_tokens.dart' show AuraTint;
@@ -81,7 +82,7 @@ class _AuraCheckboxTileRow extends StatelessWidget {
             disabled: isDisabled,
             autofocus: tile.autofocus,
           ),
-          const SizedBox(width: 12),
+          const AuraSizedBox(width: .smd),
           Expanded(child: _AuraCheckboxTileText(tile: tile)),
         ],
       );
@@ -101,7 +102,7 @@ class const _AuraCheckboxTileText({required final AuraCheckboxListTile tile})
     children: [
       AuraText(child: tile.title),
       if (tile.subtitle case final subtitle?) ...[
-        const SizedBox(height: 4),
+        const AuraSizedBox(height: .xs),
         AuraText(child: subtitle, style: .bodySmall),
       ],
     ],

@@ -695,8 +695,8 @@ class const _CompactionBudgetTextInput({
 class const _CompactionValidationError({required final String message})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
+  Widget build(BuildContext context) => AuraPadding(
+    padding: const .symmetric(vertical: .xs),
     child: Text(
       message,
       style: .new(color: Theme.of(context).colorScheme.error, fontSize: 12),

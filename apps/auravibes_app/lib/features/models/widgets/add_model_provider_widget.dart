@@ -1212,7 +1212,7 @@ class const _ModelProviderCredentialFieldsView({
     crossAxisAlignment: .start,
     children: [
       _ModelProviderNameField(workspaceId: values.request.workspaceId),
-      if (values.request.pageBuilder != null) const SizedBox(height: 16),
+      if (values.request.pageBuilder != null) const AuraSizedBox(height: .md),
       _ModelProviderSecretFieldsVisibility(values: values, onSubmit: onSubmit),
     ],
   );

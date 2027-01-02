@@ -554,8 +554,8 @@ class const _CreateTypeSelectorPadding({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(12),
+    return AuraPadding(
+      padding: const .all(.smd),
       child: _TypeSelector(value: form.type, onChanged: form.onTypeChanged),
     );
   }
@@ -578,8 +578,8 @@ class const _ModelProviderCreateContent({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(12),
+    return AuraPadding(
+      padding: const .all(.smd),
       child: AddModelProviderWidget(
         workspaceId: form.workspaceId,
         routeExitGuard: form.routeExitGuard,

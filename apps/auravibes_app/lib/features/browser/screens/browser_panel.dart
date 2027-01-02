@@ -390,7 +390,7 @@ class const _BrowserSuspendedSession({
             LocaleKeys.browser_suspended_message,
             textAlign: .center,
           ),
-          const SizedBox(height: 12),
+          const AuraSizedBox(height: .smd),
           AuraButton(
             onPressed: () => unawaited(notifier.resume()),
             child: const TextLocale(LocaleKeys.browser_resume),
@@ -425,14 +425,14 @@ class const _BrowserAddressToolbar({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+    return AuraPadding(
+      padding: const .symmetric(vertical: .sm, horizontal: .smd),
       child: Row(
         children: [
           _BrowserHistoryButton(data: data, tabId: tabId, backwards: true),
           _BrowserHistoryButton(data: data, tabId: tabId, backwards: false),
           _BrowserReloadButton(data: data, tabId: tabId),
-          const SizedBox(width: 8),
+          const AuraSizedBox(width: .sm),
           Expanded(child: _BrowserAddressInput(data: data)),
         ],
       ),
@@ -555,8 +555,8 @@ class const _BrowserTabViews({
         if (data.request.session.hasError)
           const Align(
             alignment: .bottomCenter,
-            child: Padding(
-              padding: EdgeInsets.all(12),
+            child: AuraPadding(
+              padding: .all(.smd),
               child: TextLocale(LocaleKeys.browser_page_error),
             ),
           ),
@@ -750,8 +750,8 @@ class const _SidebarTabChip({
   super.key,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(left: 8, top: 4, bottom: 4),
+  Widget build(BuildContext context) => AuraPadding(
+    padding: const .only(left: .sm, top: .xs, bottom: .xs),
     child: _SidebarTabTile(data: data),
   );
 
@@ -1068,7 +1068,7 @@ class const _BrowserAgentActivity({required final String activity})
     child: Row(
       children: [
         const Icon(Icons.smart_toy_outlined, size: 16),
-        const SizedBox(width: 8),
+        const AuraSizedBox(width: .sm),
         Expanded(
           child: Text(
             '${LocaleKeys.browser_agent_activity.tr()}: '

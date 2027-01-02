@@ -14,7 +14,7 @@ abstract final class _StorybookDefinitions {
   static final $RadioGroup = _Story(
     name: 'Radio Group',
     setup: (context, child, args) => StoryHelpers.constrainStoryWidth(
-      Padding(padding: const EdgeInsets.all(16), child: child),
+      AuraPadding(child: child),
       maxWidth: 420,
     ),
     args: _Args(

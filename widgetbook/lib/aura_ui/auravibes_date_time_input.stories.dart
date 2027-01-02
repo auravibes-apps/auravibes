@@ -89,8 +89,7 @@ class _DateTimeInputDemoState extends State<DateTimeInputDemo> {
   }
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(16),
+  Widget build(BuildContext context) => AuraPadding(
     child: AuraDateTimeInput(
       value: _value,
       enableDate: widget.enableDate,

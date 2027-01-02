@@ -158,7 +158,7 @@ class const _ConversationSearchBody({
       crossAxisAlignment: .stretch,
       children: [
         controls,
-        const SizedBox(height: 8),
+        const AuraSizedBox(height: .sm),
         Expanded(child: results),
       ],
     ),
@@ -342,8 +342,8 @@ class const _ConversationMessageSearchResultSubtitle({
   required final _ConversationSearchScope scope,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 4),
+  Widget build(BuildContext context) => AuraPadding(
+    padding: const .only(top: .xs),
     child: Column(
       crossAxisAlignment: .start,
       children: [
@@ -451,8 +451,8 @@ class const _SearchResultsStatus({
 
 class const _SearchEmptyStatus() extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 24),
+  Widget build(BuildContext context) => const AuraPadding(
+    padding: .symmetric(vertical: .lg),
     child: Center(
       child: TextLocale(LocaleKeys.chats_screens_conversation_search_empty),
     ),
@@ -461,8 +461,8 @@ class const _SearchEmptyStatus() extends StatelessWidget {
 
 class const _SearchLoadingStatus() extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.symmetric(vertical: 24),
+  Widget build(BuildContext context) => const AuraPadding(
+    padding: .symmetric(vertical: .lg),
     child: Center(
       child: AuraColumn(
         children: [
@@ -482,8 +482,8 @@ class const _SearchResultsErrorBanner({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => visible
-      ? Padding(
-          padding: const EdgeInsets.only(bottom: 8),
+      ? AuraPadding(
+          padding: const .only(bottom: .sm),
           child: Row(
             children: [
               Expanded(
@@ -494,7 +494,7 @@ class const _SearchResultsErrorBanner({
                   tint: .error,
                 ),
               ),
-              const SizedBox(width: 8),
+              const AuraSizedBox(width: .sm),
               _SearchResultsRetryButton(onRetry: onRetry),
             ],
           ),
@@ -542,8 +542,8 @@ class const _SearchResultsFooter({
   Widget build(BuildContext context) {
     if (!hasMore) return const SizedBox.shrink();
 
-    return Padding(
-      padding: const EdgeInsets.only(top: 8),
+    return AuraPadding(
+      padding: const .only(top: .sm),
       child: AuraButton(
         onPressed: () => unawaited(loadNextPage()),
         child: const TextLocale(

@@ -142,10 +142,7 @@ class const _BulkFrameContent(final _BulkForm form) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(
     children: [
-      Padding(
-        padding: const EdgeInsets.all(16),
-        child: _ScopeText(form.owner.records.length),
-      ),
+      AuraPadding(child: _ScopeText(form.owner.records.length)),
       Expanded(child: _BulkRecords(form)),
       if (form.action.error case final error?)
         WorkspaceItemFailure(error: error),
@@ -189,8 +186,7 @@ class const _BulkIndexedRecord(final _BulkForm form, final int index)
 
 class const _BulkButtons(final _BulkForm form) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(16),
+  Widget build(BuildContext context) => AuraPadding(
     child: Wrap(
       spacing: 12,
       children: [
@@ -272,8 +268,7 @@ abstract final class _BulkDrafts {
 
 class const _BulkRecordFields(final _BulkRecord row) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(16),
+  Widget build(BuildContext context) => AuraPadding(
     child: WorkspaceRecordFields(
       table: row.table,
       workspaceId: row.workspaceId,

@@ -664,8 +664,8 @@ class const _ChatListActiveEmptyState({required final String workspaceId})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
+    child: AuraPadding(
+      padding: const .all(.xl),
       child: _ChatListEmptyStateColumn(workspaceId: workspaceId),
     ),
   );
@@ -695,8 +695,8 @@ class const _ChatListArchivedEmptyStateScrollView({
 class const _ChatListArchivedEmptyStateCenter() extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const Center(
-    child: Padding(
-      padding: EdgeInsets.all(32),
+    child: AuraPadding(
+      padding: .all(.xl),
       child: _ChatListArchivedEmptyStateMessage(),
     ),
   );
@@ -708,7 +708,7 @@ class const _ChatListArchivedEmptyStateMessage() extends StatelessWidget {
     mainAxisSize: .min,
     children: [
       AuraIcon(Icons.archive_outlined, size: .extraLarge),
-      SizedBox(height: 16),
+      AuraSizedBox(height: .md),
       AuraText(
         child: TextLocale(
           LocaleKeys.chats_screens_archived_conversations_empty,
@@ -727,21 +727,21 @@ class const _ChatListEmptyStateColumn({required final String workspaceId})
     mainAxisAlignment: .center,
     children: [
       const AuraIcon(Icons.chat_outlined, size: .extraLarge),
-      const SizedBox(height: 16),
+      const AuraSizedBox(height: .md),
       const AuraText(
         child: TextLocale(
           LocaleKeys.home_screen_conversation_states_no_chats_yet,
         ),
         style: .heading3,
       ),
-      const SizedBox(height: 8),
+      const AuraSizedBox(height: .sm),
       const AuraText(
         child: TextLocale(
           LocaleKeys.home_screen_conversation_states_start_first_conversation,
         ),
         textAlign: .center,
       ),
-      const SizedBox(height: 16),
+      const AuraSizedBox(height: .md),
       _ChatListStartButton(workspaceId: workspaceId),
     ],
   );
@@ -1752,8 +1752,8 @@ class _ChatListSearchInput extends StatelessWidget {
   final AuraInput _input;
 
   @override
-  Widget build(BuildContext _) => Padding(
-    padding: const EdgeInsets.only(left: 16, top: 16, right: 16),
+  Widget build(BuildContext _) => AuraPadding(
+    padding: const .only(left: .md, top: .md, right: .md),
     child: _input,
   );
 }
@@ -1819,8 +1819,8 @@ class const _ChatListEmptyResults({required final _ChatListViewState state})
 class const _ChatListNoLabelMatchesState() extends StatelessWidget {
   @override
   Widget build(BuildContext _) => const Center(
-    child: Padding(
-      padding: EdgeInsets.all(32),
+    child: AuraPadding(
+      padding: .all(.xl),
       child: AuraText(
         child: TextLocale(
           LocaleKeys.chats_screens_conversation_labels_no_matches,
@@ -1899,8 +1899,8 @@ class const _ChatListConversationListTile({
 class const _ChatListLoadMore({required final _ChatListViewState state})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext _) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
+  Widget build(BuildContext _) => AuraPadding(
+    padding: const .only(bottom: .md),
     child: AuraButton(
       onPressed: state.onLoadMore,
       child: const TextLocale(LocaleKeys.common_show_more),
@@ -1913,13 +1913,13 @@ class const _ChatListLoadMore({required final _ChatListViewState state})
 class const _ChatListSearchEmptyState() extends StatelessWidget {
   @override
   Widget build(BuildContext _) => const Center(
-    child: Padding(
-      padding: EdgeInsets.all(32),
+    child: AuraPadding(
+      padding: .all(.xl),
       child: Column(
         mainAxisSize: .min,
         children: [
           AuraIcon(Icons.search_off, size: .extraLarge),
-          SizedBox(height: 8),
+          AuraSizedBox(height: .sm),
           AuraText(
             child: TextLocale(
               LocaleKeys.chats_screens_chats_list_search_no_results,
@@ -2011,7 +2011,7 @@ class const _ChatTileMainSection({
             title: title,
             onChanged: onSelectionChanged,
           ),
-          const SizedBox(width: 8),
+          const AuraSizedBox(width: .sm),
         ],
         Expanded(
           child: _ChatTileInfo(chat: chat, title: title),
@@ -2045,14 +2045,14 @@ class const _ChatTileModelBadge({required final String? displayName})
   @override
   Widget build(BuildContext context) {
     final displayName = this.displayName;
-    if (displayName == null) return const SizedBox(width: 8);
+    if (displayName == null) return const AuraSizedBox(width: .sm);
 
     return Row(
       mainAxisSize: .min,
       children: [
-        const SizedBox(width: 8),
+        const AuraSizedBox(width: .sm),
         AuraBadge.text(child: Text(displayName), variant: .info),
-        const SizedBox(width: 8),
+        const AuraSizedBox(width: .sm),
       ],
     );
   }
@@ -2066,7 +2066,7 @@ class const _ChatTileInfo({
   Widget build(BuildContext context) => AuraColumn(
     children: [
       _ChatTileTitleRow(chat: chat, title: title),
-      const SizedBox(height: 4),
+      const AuraSizedBox(height: .xs),
       _ChatTileMetadata(chat: chat, title: title),
       if (chat.labels.isNotEmpty) ...[
         const SizedBox(height: 6),
@@ -2119,7 +2119,7 @@ class const _ChatTileTitleRow({
     children: [
       if (chat.isPinned) ...[
         const AuraIcon(Icons.push_pin_outlined, size: .small, tint: .warning),
-        const SizedBox(width: 8),
+        const AuraSizedBox(width: .sm),
       ],
       Expanded(
         child: AuraText(
@@ -2143,7 +2143,7 @@ class const _ChatTileDraftMarker({required final ConversationEntity chat})
 
     return AuraRow(
       children: [
-        const SizedBox(width: 8),
+        const AuraSizedBox(width: .sm),
         ConversationDraftBadge(conversationId: chat.id),
       ],
     );

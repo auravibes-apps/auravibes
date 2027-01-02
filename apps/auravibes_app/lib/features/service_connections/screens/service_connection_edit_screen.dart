@@ -953,8 +953,8 @@ class const _ConnectionEditIdentity({
     final workspaceName = _connectionEditWorkspaceName(ref, workspaceId);
     final typeLabel = _connectionEditTypeLabel(state).tr();
 
-    return Padding(
-      padding: const EdgeInsets.all(12),
+    return AuraPadding(
+      padding: const .all(.smd),
       child: Text('$typeLabel / $workspaceName'),
     );
   }

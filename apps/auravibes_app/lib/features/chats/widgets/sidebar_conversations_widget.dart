@@ -613,11 +613,11 @@ class const _SidebarConversationTileLabel({
     children: [
       if (content.chat.isPinned) ...[
         const AuraIcon(Icons.push_pin_outlined, size: .small, tint: .warning),
-        const SizedBox(width: 8),
+        const AuraSizedBox(width: .sm),
       ],
       Expanded(child: _SidebarConversationTileLabelText(content: content)),
       if (hasDraft) ...[
-        const SizedBox(width: 8),
+        const AuraSizedBox(width: .sm),
         ConversationDraftBadge(conversationId: content.chat.id),
       ],
     ],
@@ -1000,8 +1000,8 @@ class const _CompactingTile() extends StatelessWidget {
 
 class const _CompactingIndicator() extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.all(4),
+  Widget build(BuildContext context) => const AuraPadding(
+    padding: .all(.xs),
     child: SizedBox(width: 16, height: 16, child: AuraSpinner()),
   );
 }

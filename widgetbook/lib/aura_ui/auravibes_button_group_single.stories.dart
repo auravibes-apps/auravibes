@@ -13,8 +13,7 @@ const _meta = Meta(SingleSelectionDemo.new);
 abstract final class _StorybookDefinitions {
   static final $SingleSelectionRadio = _Story(
     name: 'Single Selection (Radio)',
-    setup: (context, child, args) =>
-        Padding(padding: const EdgeInsets.all(16), child: child),
+    setup: (context, child, args) => AuraPadding(child: child),
     args: _Args(
       size: EnumArg(
         AuraButtonGroupSize.base,
@@ -91,7 +90,7 @@ class const _SingleSelectionPreview({
         selectedValue: selectedValue,
         onChanged: onChanged,
       ),
-      const SizedBox(height: 16),
+      const AuraSizedBox(height: .md),
       _SelectedValueLabel(value: selectedValue),
     ],
   );

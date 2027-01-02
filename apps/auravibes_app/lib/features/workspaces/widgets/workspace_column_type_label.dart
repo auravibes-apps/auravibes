@@ -1,6 +1,7 @@
 import 'package:auravibes_app/features/workspaces/models/workspace_table.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/widgets/text_locale.dart';
+import 'package:auravibes_ui/ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 class const WorkspaceColumnTypeLabel({
@@ -44,7 +45,7 @@ class const WorkspaceColumnTypeLabel({
     mainAxisSize: .min,
     children: [
       Icon(iconFor(type), size: 18),
-      const SizedBox(width: 8),
+      const AuraSizedBox(width: .sm),
       Flexible(
         child: TextLocale(
           _labelKey,

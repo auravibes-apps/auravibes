@@ -147,7 +147,7 @@ class const _CardContent({required final _CardPreviewData data})
     crossAxisAlignment: .start,
     children: [
       AuraText(child: Text(data.title), style: .heading6),
-      const SizedBox(height: 8),
+      const AuraSizedBox(height: .sm),
       AuraText(child: Text(data.description)),
     ],
   );

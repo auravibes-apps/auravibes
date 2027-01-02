@@ -138,7 +138,7 @@ class const _AttachmentDraftChipLabelRow({
           onPlaybackErrorChanged: onPlaybackErrorChanged,
           key: ObjectKey(attachment),
         ),
-        const SizedBox(width: 4),
+        const AuraSizedBox(width: .xs),
       ],
       Flexible(child: _AttachmentDraftLabel(attachment: attachment)),
     ],

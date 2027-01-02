@@ -19,9 +19,8 @@ const _meta = Meta(RadioListTileDemo.new);
 abstract final class _StorybookDefinitions {
   static final $RadioListTile = _Story(
     name: 'Radio List Tile',
-    setup: (context, child, args) => StoryHelpers.constrainStoryWidth(
-      Padding(padding: const EdgeInsets.all(16), child: child),
-    ),
+    setup: (context, child, args) =>
+        StoryHelpers.constrainStoryWidth(AuraPadding(child: child)),
     args: _Args(
       tint: NullableEnumArg(null, name: 'tint', values: AuraTint.values),
       disabled: BoolArg(false, name: 'disabled'),

@@ -1807,8 +1807,8 @@ class const _ForkBoundaryDivider({
     final row = Row(
       children: [
         const Expanded(child: Divider()),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
+        AuraPadding(
+          padding: const .symmetric(horizontal: .sm),
           child: label,
         ),
         const Expanded(child: Divider()),
@@ -2947,8 +2947,8 @@ class const _ActivityToolCallRow({
           ],
         ),
         if (onBackground != null)
-          Padding(
-            padding: const EdgeInsets.only(left: 8),
+          AuraPadding(
+            padding: const .only(left: .sm),
             child: AuraButton(
               key: ValueKey('activity_run_in_background_${toolCall.id}'),
               onPressed: onBackground,
@@ -3398,8 +3398,8 @@ class const _ErrorMessageWidget({
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (guidanceLabel case final label?)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+            AuraPadding(
+              padding: const .only(bottom: .sm),
               child: Text(label),
             ),
           Row(
@@ -3459,8 +3459,8 @@ class const _CompactingIndicator() extends StatelessWidget {
     return AuraContainer(
       child: Row(
         children: [
-          const Padding(
-            padding: EdgeInsets.all(4),
+          const AuraPadding(
+            padding: .all(.xs),
             child: SizedBox(width: 16, height: 16, child: AuraSpinner()),
           ),
           const AuraSizedBox(width: .sm),

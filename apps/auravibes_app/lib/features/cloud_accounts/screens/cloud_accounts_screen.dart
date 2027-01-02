@@ -36,11 +36,11 @@ class const CloudAccountsScreen({required final String workspaceId, super.key})
             .copyWith(bottom: BottomPadding.of(context)),
         children: [
           const _AccountsScopeNotice(),
-          const SizedBox(height: 12),
+          const AuraSizedBox(height: .smd),
           if (AppEnvConfig.auravibesServerUrl.isEmpty &&
               accountsAsync.value?.isEmpty == true) ...[
             const _AccountsUnconfiguredNotice(),
-            const SizedBox(height: 12),
+            const AuraSizedBox(height: .smd),
           ],
           switch (accountsAsync) {
             AsyncData(:final value) => _AccountList(
@@ -170,15 +170,15 @@ class const _AccountList({
         children: [
           Text(messageKey.tr(namedArgs: {'email': account.email})),
           if (deleteCloudAccount) ...[
-            const SizedBox(height: 8),
+            const AuraSizedBox(height: .sm),
             const TextLocale(LocaleKeys.cloud_accounts_delete_data_notice),
-            const SizedBox(height: 8),
+            const AuraSizedBox(height: .sm),
             const TextLocale(
               LocaleKeys.cloud_accounts_delete_retained_actor_ids_notice,
             ),
           ],
           if (!deleteCloudAccount) ...[
-            const SizedBox(height: 8),
+            const AuraSizedBox(height: .sm),
             const TextLocale(
               LocaleKeys.cloud_accounts_remove_local_mirrors_warning,
             ),
@@ -307,8 +307,8 @@ class const _AccountTile({
   @override
   Widget build(BuildContext context) => AuraTile(
     variant: .surface,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+    child: AuraPadding(
+      padding: const .symmetric(vertical: .xs),
       child: AuraColumn(
         children: [
           AuraRow(

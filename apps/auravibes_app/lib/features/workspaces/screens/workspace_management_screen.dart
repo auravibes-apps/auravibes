@@ -1050,8 +1050,10 @@ class _WorkspaceSearchInputState extends State<_WorkspaceSearchInput> {
 class const _WorkspaceSearchDecoration({required final Widget child})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) =>
-      Padding(padding: const EdgeInsets.only(bottom: 16), child: child);
+  Widget build(BuildContext context) => AuraPadding(
+    padding: const .only(bottom: .md),
+    child: child,
+  );
 }
 
 class const _WorkspaceSearchField({
@@ -1092,8 +1094,8 @@ class const _WorkspaceManagementRow({
   required final _WorkspaceListActions actions,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
+  Widget build(BuildContext context) => AuraPadding(
+    padding: const .only(bottom: .md),
     child: _WorkspaceManagementControls(data: data, actions: actions),
   );
 }
@@ -1109,7 +1111,7 @@ class const _WorkspaceManagementControls({
       Expanded(
         child: _WorkspaceSortSelector(data: data, actions: actions),
       ),
-      const SizedBox(width: 8),
+      const AuraSizedBox(width: .sm),
       _WorkspaceSelectAllButton(data: data, onPressed: actions.onSelectAll),
     ],
   );
@@ -1172,8 +1174,8 @@ class const _WorkspaceSelectionActions({
   required final _WorkspaceListActions actions,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 16),
+  Widget build(BuildContext context) => AuraPadding(
+    padding: const .only(bottom: .md),
     child: _WorkspaceSelectionActionRow(data: data, actions: actions),
   );
 }
@@ -1192,7 +1194,7 @@ class const _WorkspaceSelectionActionRow({
         ),
       ),
       _WorkspaceDeleteSelectedButton(data: data, actions: actions),
-      const SizedBox(width: 8),
+      const AuraSizedBox(width: .sm),
       _WorkspaceClearSelectionButton(data: data, actions: actions),
     ],
   );
@@ -1561,7 +1563,7 @@ class const _WorkspaceArchiveKindSelectionContent({
       crossAxisAlignment: .start,
       children: [
         const TextLocale(LocaleKeys.workspace_archive_export_selection_message),
-        const SizedBox(height: 12),
+        const AuraSizedBox(height: .smd),
         if (selectedKinds.isEmpty) const _WorkspaceArchiveEmptySelection(),
         Flexible(
           child: SingleChildScrollView(
@@ -1584,15 +1586,15 @@ class const _WorkspaceArchiveEmptySelection() extends StatelessWidget {
     crossAxisAlignment: .start,
     children: [
       TextLocale(LocaleKeys.workspace_archive_export_selection_empty),
-      SizedBox(height: 8),
+      AuraSizedBox(height: .sm),
     ],
   );
 }
 
 class const _WorkspaceArchiveDependencies() extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => const Padding(
-    padding: EdgeInsets.only(top: 8),
+  Widget build(BuildContext context) => const AuraPadding(
+    padding: .only(top: .sm),
     child: TextLocale(LocaleKeys.workspace_archive_export_dependencies),
   );
 }
@@ -1649,9 +1651,9 @@ class const _WorkspaceArchivePreviewMessage({
     crossAxisAlignment: .start,
     children: [
       _WorkspaceArchivePreviewSource(workspaceName: preview.workspaceName),
-      const SizedBox(height: 8),
+      const AuraSizedBox(height: .sm),
       _WorkspaceArchivePreviewDestination(workspace: workspace),
-      const SizedBox(height: 12),
+      const AuraSizedBox(height: .smd),
       const TextLocale(LocaleKeys.workspace_archive_preview_configuration),
       _WorkspaceArchivePreviewCounts(preview: preview),
     ],
@@ -2303,8 +2305,8 @@ class const _CreateWorkspaceButton({required final VoidCallback onPressed})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 16),
+    return AuraPadding(
+      padding: const .symmetric(vertical: .md),
       child: AuraButton(
         onPressed: onPressed,
         child: const TextLocale(LocaleKeys.workspace_management_create_button),
@@ -2382,7 +2384,7 @@ class const _AvailableCloudWorkspaceSection({
     return Column(
       crossAxisAlignment: .stretch,
       children: [
-        const SizedBox(height: 16),
+        const AuraSizedBox(height: .md),
         const _SectionTitle('workspace_management.cloud_available_section'),
         _AvailableCloudAccounts(data: data, actions: actions),
       ],
@@ -2534,8 +2536,8 @@ class _AvailableCloudAccountGroupLayout extends StatelessWidget {
     required WorkspaceSearchIndex<CloudWorkspaceSummary>? searchIndex,
     required AsyncValue<CloudWorkspaceViewState?> state,
     required _WorkspaceListActions actions,
-  }) : _child = Padding(
-         padding: const EdgeInsets.only(bottom: 16),
+  }) : _child = AuraPadding(
+         padding: const .only(bottom: .md),
          child: Column(
            crossAxisAlignment: .stretch,
            children: [
@@ -2549,7 +2551,7 @@ class _AvailableCloudAccountGroupLayout extends StatelessWidget {
                ).location,
                email: account.email,
              ),
-             const SizedBox(height: 8),
+             const AuraSizedBox(height: .sm),
              _AvailableCloudAccountState(
                account,
                accounts,
@@ -3418,8 +3420,8 @@ class const _WorkspaceName({
 class const _SectionTitle(final String keyName) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+    return AuraPadding(
+      padding: const .only(bottom: .sm),
       child: AuraText(child: TextLocale(keyName), style: .heading6),
     );
   }

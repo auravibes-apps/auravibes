@@ -102,8 +102,8 @@ class const _FeatureDestinationTile({
   required final ValueNotifier<bool> pending,
 }) extends ConsumerWidget {
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Padding(
-    padding: const EdgeInsets.only(bottom: 8),
+  Widget build(BuildContext context, WidgetRef ref) => AuraPadding(
+    padding: const .only(bottom: .sm),
     child: _FeatureDestinationTileSemantics(
       isSelected: isSelected,
       child: _FeatureDestinationTileControl(

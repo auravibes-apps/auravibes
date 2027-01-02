@@ -512,14 +512,14 @@ class const _IntroReadinessBody({
         onReviewConnections: onReviewConnections,
       ),
       if (showModels) ...[
-        const SizedBox(height: 24),
+        const AuraSizedBox(height: .lg),
         CompactWorkspaceModelSelector(
           workspaceId: workspaceId,
           workspaceModelSelectionId: selected,
           onChanged: ref.read(newChatProvider(workspaceId).notifier).setModelId,
         ),
       ],
-      const SizedBox(height: 24),
+      const AuraSizedBox(height: .lg),
       const TextLocale('intro_flow.ai.explore_hint'),
     ],
   );
@@ -543,7 +543,7 @@ class const _IntroReadinessActions({
         key: const Key('intro_start_chat_button'),
         disabled: !canChat,
       ),
-      const SizedBox(height: 8),
+      const AuraSizedBox(height: .sm),
       AuraButton(
         onPressed: () => onContinue(null),
         child: const TextLocale('intro_flow.ai.explore'),
@@ -595,7 +595,7 @@ class const _IntroConnectionList({
         children: [
           for (final connection in value) ...[
             _IntroConnectionCard(connection: connection, onEdit: onEdit),
-            const SizedBox(height: 12),
+            const AuraSizedBox(height: .smd),
           ],
         ],
       ),

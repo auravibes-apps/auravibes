@@ -1,5 +1,6 @@
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/widgets/text_locale.dart';
+import 'package:auravibes_ui/ui.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
@@ -82,7 +83,7 @@ class const _TaskBriefEditor({
       const TextLocale(
         LocaleKeys.chats_screens_chat_conversation_task_brief_description,
       ),
-      const SizedBox(height: 16),
+      const AuraSizedBox(height: .md),
       _TaskBriefField(controller: controller, canSave: canSave),
     ],
   );
