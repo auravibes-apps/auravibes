@@ -453,7 +453,7 @@ Color _tileVariantBackgroundColor(
   .surface => colors.surface,
   .outlined => DesignColors.transparent,
   .ghost => DesignColors.transparent,
-  .selected => colors.primary.withValues(alpha: 0.1),
+  .selected => colors.primary.withValues(alpha: DesignOpacity.tint),
   .error => colors.error,
 };
 

@@ -759,7 +759,7 @@ BoxDecoration _chatInputDropDecoration(
   double radius,
 ) => isHighlighted
     ? BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: color.withValues(alpha: DesignOpacity.tint),
         border: Border.all(color: color, width: 1.5),
         borderRadius: BorderRadius.circular(radius),
       )

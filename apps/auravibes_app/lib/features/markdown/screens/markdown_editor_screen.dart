@@ -334,7 +334,7 @@ class const _MarkdownEditorFocusIndicator({required final bool isFocused})
         ? context.auraColors.primary
         : context.auraColors.outlineVariant,
     height: 1,
-    duration: const Duration(milliseconds: 150),
+    duration: DesignDuration.fast,
   );
 }
 
@@ -425,7 +425,7 @@ InputDecoration _markdownInputDecoration(
   return .new(
     hintText: LocaleKeys.markdown_editor_editor_label.tr(context: context),
     hintStyle: textStyle.copyWith(
-      color: colors.onSurfaceVariant.withValues(alpha: 0.75),
+      color: colors.onSurfaceVariant.withValues(alpha: DesignOpacity.muted),
     ),
     contentPadding: EdgeInsets.zero,
     border: .none,

@@ -283,7 +283,7 @@ class const _ToolItemIcon({
 
   BoxDecoration _toolIconDecoration(BuildContext context) => BoxDecoration(
     color: isEnabled
-        ? context.auraColors.primary.withValues(alpha: 0.1)
+        ? context.auraColors.primary.withValues(alpha: DesignOpacity.tint)
         : context.auraColors.surfaceVariant,
     borderRadius: BorderRadius.all(
       .circular(context.auraTheme.fromBorderRadius(.sm)),
@@ -374,7 +374,7 @@ class const _ToolExpandButton({
       child: AnimatedRotation(
         child: const AuraIcon(Icons.keyboard_arrow_down, size: .small),
         turns: isExpanded ? 0.5 : 0,
-        duration: const Duration(milliseconds: 200),
+        duration: DesignDuration.normal,
       ),
       onPressed: onPressed,
       size: .small,

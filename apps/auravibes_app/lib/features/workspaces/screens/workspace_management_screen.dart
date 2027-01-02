@@ -1557,7 +1557,7 @@ class const _WorkspaceArchiveKindSelectionContent({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 400,
+    width: DesignLayout.dialogSmall,
     child: Column(
       mainAxisSize: .min,
       crossAxisAlignment: .start,

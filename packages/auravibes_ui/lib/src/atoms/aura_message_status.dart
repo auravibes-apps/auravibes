@@ -375,8 +375,8 @@ Color _statusDefaultColor(
   AuraMessageDeliveryStatus status,
   AuraColorScheme colors,
 ) => switch (status) {
-  .sending => colors.onSurfaceVariant.withValues(alpha: 0.6),
-  .unfinished => colors.warning.withValues(alpha: 0.8),
+  .sending => colors.onSurfaceVariant.withValues(alpha: DesignOpacity.disabled),
+  .unfinished => colors.warning.withValues(alpha: DesignOpacity.muted),
   .sent => colors.onSurfaceVariant,
   .delivered => colors.info,
   .read => colors.success,

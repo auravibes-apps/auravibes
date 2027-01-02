@@ -101,7 +101,7 @@ class const _AddToolModalSurface({required final _AddToolModalState state})
   Widget build(BuildContext context) => Container(
     width: MediaQuery.sizeOf(context).width * 0.9,
     constraints: .new(
-      maxWidth: 400,
+      maxWidth: DesignLayout.dialogSmall,
       maxHeight: MediaQuery.sizeOf(context).height * 0.7,
     ),
     child: _AddToolModalColumn(state: state),
@@ -130,7 +130,11 @@ class _AddToolModalHeader extends StatelessWidget {
     padding: EdgeInsets.all(context.auraTheme.fromSpacing(.md)),
     decoration: BoxDecoration(
       border: Border(
-        bottom: .new(color: context.auraColors.outline.withValues(alpha: 0.2)),
+        bottom: .new(
+          color: context.auraColors.outline.withValues(
+            alpha: DesignOpacity.outline,
+          ),
+        ),
       ),
     ),
     child: const _AddToolModalHeaderContent(),
@@ -347,7 +351,7 @@ class const _AvailableToolIcon({required final UserToolType toolType})
   @override
   Widget build(BuildContext context) => Container(
     decoration: BoxDecoration(
-      color: context.auraColors.primary.withValues(alpha: 0.1),
+      color: context.auraColors.primary.withValues(alpha: DesignOpacity.tint),
       borderRadius: BorderRadius.all(
         .circular(context.auraTheme.fromBorderRadius(.md)),
       ),

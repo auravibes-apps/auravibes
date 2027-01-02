@@ -193,7 +193,7 @@ class const _CsvContent({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(
-    width: 560,
+    width: DesignLayout.dialogLarge,
     child: SingleChildScrollView(
       child: Column(
         mainAxisSize: .min,

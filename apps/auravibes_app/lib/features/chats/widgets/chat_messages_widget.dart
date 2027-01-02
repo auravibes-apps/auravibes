@@ -932,8 +932,13 @@ Widget _buildChatTimelineItem({
       ? DecoratedBox(
           key: ValueKey('focused_message_$focusedMessageId'),
           decoration: BoxDecoration(
-            border: Border.all(color: context.auraColors.primary, width: 2),
-            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: context.auraColors.primary,
+              width: DesignBorderWidth.medium,
+            ),
+            borderRadius: BorderRadius.circular(
+              context.auraTheme.borderRadius.xl2,
+            ),
           ),
           child: rendered,
         )
@@ -1158,8 +1163,13 @@ class const _ChatMessageTimelineItem({
       label: LocaleKeys.chats_screens_conversation_search_highlight.tr(),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          border: Border.all(color: context.auraColors.primary, width: 2),
-          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: context.auraColors.primary,
+            width: DesignBorderWidth.medium,
+          ),
+          borderRadius: BorderRadius.circular(
+            context.auraTheme.borderRadius.xl2,
+          ),
         ),
         child: content,
       ),
@@ -1321,7 +1331,7 @@ String? _messageCopyText(MessageEntity message, ChatA2uiRuntime? a2uiRuntime) {
 
 Color _userMessageSelectionColor(AuraColorScheme colors) {
   return Color.alphaBlend(
-    colors.primary.withValues(alpha: .24),
+    colors.primary.withValues(alpha: DesignOpacity.outline),
     colors.surfaceVariant,
   );
 }
@@ -1453,7 +1463,7 @@ class const _AttachmentPreview({
   Widget build(BuildContext context) {
     if (attachment.modality == MessageAttachmentModality.image) {
       return ClipRRect(
-        borderRadius: const BorderRadius.all(Radius.circular(12)),
+        borderRadius: .circular(context.auraTheme.borderRadius.xl2),
         child: SharedChatAttachmentImage(localPath: attachment.localPath),
       );
     }
@@ -2882,7 +2892,9 @@ class const _ActivityToolCallRow({
                                   TextSpan(
                                     text: ' · $description',
                                     style: TextStyle(
-                                      color: statusColor.withValues(alpha: .72),
+                                      color: statusColor.withValues(
+                                        alpha: DesignOpacity.muted,
+                                      ),
                                       fontSize: context
                                           .auraTheme
                                           .typography
@@ -3039,7 +3051,7 @@ class const _ActivityToolStatusBadge({
         vertical: 1,
       ),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: .12),
+        color: color.withValues(alpha: DesignOpacity.tint),
         borderRadius: BorderRadius.circular(
           context.auraTheme.fromBorderRadius(.sm),
         ),

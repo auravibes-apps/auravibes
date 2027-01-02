@@ -66,7 +66,7 @@ class const _TaskBriefContent({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ConstrainedBox(
-    constraints: const BoxConstraints(maxWidth: 560),
+    constraints: const BoxConstraints(maxWidth: DesignLayout.dialogLarge),
     child: _TaskBriefEditor(controller: controller, canSave: canSave),
   );
 }

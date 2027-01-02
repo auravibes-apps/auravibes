@@ -206,7 +206,9 @@ class const _ToolsManagementHeader({
       decoration: BoxDecoration(
         border: Border(
           bottom: .new(
-            color: context.auraColors.outline.withValues(alpha: 0.2),
+            color: context.auraColors.outline.withValues(
+              alpha: DesignOpacity.outline,
+            ),
           ),
         ),
       ),

@@ -459,7 +459,7 @@ class const _CheckpointRestorePreviewContent({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext _) => SizedBox(
-    width: 560,
+    width: DesignLayout.dialogLarge,
     child: SingleChildScrollView(
       child: _CheckpointRestorePreviewDetails(preview: preview),
     ),

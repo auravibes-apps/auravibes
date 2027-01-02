@@ -298,7 +298,7 @@ class _AuraTabBarState extends State<_AuraTabBar> {
           renderObject,
           alignment: 0.5,
           duration: TickerMode.valuesOf(context).enabled
-              ? const Duration(milliseconds: 200)
+              ? DesignDuration.normal
               : Duration.zero,
           curve: Curves.easeInOut,
         ),

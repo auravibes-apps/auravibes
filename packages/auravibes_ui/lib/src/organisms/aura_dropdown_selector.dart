@@ -483,7 +483,7 @@ class const _DropdownMenu<T>({
                                 color: option.isEnabled
                                     ? auraColors.onSurface
                                     : auraColors.onSurface.withValues(
-                                        alpha: 0.6,
+                                        alpha: DesignOpacity.disabled,
                                       ),
                               ),
                               child: child,
@@ -508,7 +508,9 @@ class const _DropdownMenu<T>({
                   identifier: option.identifier,
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? auraColors.primary.withValues(alpha: 0.08)
+                        ? auraColors.primary.withValues(
+                            alpha: DesignOpacity.hover,
+                          )
                         : DesignColors.transparent,
                     borderRadius: BorderRadius.all(
                       Radius.circular(

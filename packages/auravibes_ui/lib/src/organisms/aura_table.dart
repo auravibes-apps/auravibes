@@ -3,7 +3,8 @@ import 'package:auravibes_ui/src/atoms/aura_pressable.dart';
 import 'package:auravibes_ui/src/atoms/aura_sized_box.dart';
 import 'package:auravibes_ui/src/atoms/aura_text.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
-import 'package:auravibes_ui/src/tokens/design_tokens.dart' show AuraTint;
+import 'package:auravibes_ui/src/tokens/design_tokens.dart'
+    show AuraTint, DesignOpacity;
 import 'package:flutter/widgets.dart';
 
 /// A read-only table that scrolls horizontally when its columns do not fit.
@@ -379,7 +380,9 @@ class const _AuraTableGrid({
     if (tint == null) return null;
 
     return BoxDecoration(
-      color: context.auraColors.colorFor(tint).withValues(alpha: 0.08),
+      color: context.auraColors
+          .colorFor(tint)
+          .withValues(alpha: DesignOpacity.hover),
     );
   }
 }

@@ -355,7 +355,10 @@ class const _NewColumnDialog({
   @override
   Widget build(BuildContext context) => Dialog(
     child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 480, maxHeight: 550),
+      constraints: const BoxConstraints(
+        maxWidth: DesignLayout.dialogMedium,
+        maxHeight: 550,
+      ),
       child: WorkspaceColumnEditor(
         workspaceId: owner.workspaceId,
         table: owner.table,

@@ -1735,7 +1735,7 @@ class const _ErrorBannerContent({
 
 BoxDecoration _errorBannerDecoration(BuildContext context, Color errorColor) =>
     BoxDecoration(
-      color: errorColor.withValues(alpha: 0.1),
+      color: errorColor.withValues(alpha: DesignOpacity.tint),
       border: Border.all(color: errorColor),
       borderRadius: BorderRadius.all(
         .circular(context.auraTheme.fromBorderRadius(.md)),

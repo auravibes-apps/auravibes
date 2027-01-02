@@ -543,7 +543,7 @@ mixin _AgentDetailSummaryActions on _AgentDetailScreenStateBase {
     Scrollable.ensureVisible(
       fieldContext,
       alignment: 0.2,
-      duration: const Duration(milliseconds: 200),
+      duration: DesignDuration.normal,
     );
   }
 

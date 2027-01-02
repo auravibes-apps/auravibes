@@ -706,7 +706,9 @@ class const _GridRecord(
   bool get _canSelect => _selecting && owner.draft.canSelect(record);
   WidgetStateProperty<Color?>? get _hoverColor =>
       owner.draft.hovered.value == record.id
-      ? WidgetStatePropertyAll(colors.onSurface.withValues(alpha: 0.08))
+      ? WidgetStatePropertyAll(
+          colors.onSurface.withValues(alpha: DesignOpacity.hover),
+        )
       : null;
 
   DataRow create() => DataRow(
@@ -1012,7 +1014,9 @@ class const _CellBox(
 
   Color? _color(ColorScheme colors) {
     if (cell._editing) return colors.primaryContainer;
-    if (cell._selected) return colors.primary.withValues(alpha: 0.12);
+    if (cell._selected) {
+      return colors.primary.withValues(alpha: DesignOpacity.tint);
+    }
     if (_guide) return colors.surfaceContainerHighest;
 
     return null;

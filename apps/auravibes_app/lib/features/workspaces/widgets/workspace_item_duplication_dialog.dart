@@ -39,7 +39,9 @@ Future<String?> _sheet(BuildContext context, Widget form) =>
 Future<String?> _dialog(BuildContext context, Widget form) =>
     showDialog<String>(
       context: context,
-      builder: (_) => Dialog(child: SizedBox(width: 480, child: form)),
+      builder: (_) => Dialog(
+        child: SizedBox(width: DesignLayout.dialogMedium, child: form),
+      ),
     );
 
 class const WorkspaceItemDuplicationForm({

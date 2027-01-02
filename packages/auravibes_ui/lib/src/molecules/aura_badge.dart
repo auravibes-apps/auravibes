@@ -247,7 +247,9 @@ AuraBorderRadius _badgeBorderRadius(AuraBadgeSize size) => switch (size) {
 
 Color _badgeBackgroundColor(AuraBadgeVariant variant, AuraColorScheme colors) {
   if (variant == .outlined) return DesignColors.transparent;
-  if (variant == .soft) return colors.primary.withValues(alpha: 0.1);
+  if (variant == .soft) {
+    return colors.primary.withValues(alpha: DesignOpacity.tint);
+  }
   if (variant == .neutral) return colors.surfaceVariant;
 
   return colors.fillFor(_badgeTint(variant));

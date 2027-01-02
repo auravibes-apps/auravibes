@@ -131,7 +131,7 @@ class const _ConversationArchiveExportReviewContent({
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      width: 480,
+      width: DesignLayout.dialogMedium,
       child: Column(
         mainAxisSize: .min,
         crossAxisAlignment: .start,

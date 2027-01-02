@@ -202,7 +202,7 @@ class const _HueSliderControl({
     activeTrackColor: Colors.transparent,
     inactiveTrackColor: Colors.transparent,
     thumbColor: colors.onSurface,
-    overlayColor: colors.primary.withValues(alpha: 0.12),
+    overlayColor: colors.primary.withValues(alpha: DesignOpacity.tint),
   );
 }
 

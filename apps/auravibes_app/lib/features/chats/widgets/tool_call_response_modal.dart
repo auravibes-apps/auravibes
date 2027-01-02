@@ -17,7 +17,7 @@ class const ToolCallResponseModal({
   final String? inspectionStatus,
   super.key,
 }) extends StatelessWidget {
-  static const _dividerOpacity = 0.2;
+  static const double _dividerOpacity = DesignOpacity.outline;
 
   /// Shows the tool call response modal as a dialog.
   static Future<void> show(

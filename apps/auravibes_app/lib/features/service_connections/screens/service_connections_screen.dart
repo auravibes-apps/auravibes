@@ -2395,7 +2395,7 @@ class const _ConnectionStatusBadge({
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: color.withValues(alpha: DesignOpacity.tint),
         borderRadius: const BorderRadius.all(.circular(6)),
       ),
       child: _ConnectionStatusBadgeText(status: status, color: color),

@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import 'package:auravibes_ui/src/atoms/aura_interaction_scope.dart';
 import 'package:auravibes_ui/src/atoms/aura_text.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
-import 'package:auravibes_ui/src/tokens/design_tokens.dart' show AuraTint;
+import 'package:auravibes_ui/src/tokens/design_tokens.dart'
+    show AuraTint, DesignOpacity;
 import 'package:flutter/widgets.dart';
 
 part 'aura_slider_mark.dart';
@@ -668,6 +669,6 @@ void _drawSliderFocusRing(_SliderFocusRingRequest request) {
 }
 
 Paint _sliderFocusPaint(Color color) => Paint()
-  ..color = color.withValues(alpha: 0.24)
+  ..color = color.withValues(alpha: DesignOpacity.outline)
   ..style = .stroke
   ..strokeWidth = _focusRingStrokeWidth;

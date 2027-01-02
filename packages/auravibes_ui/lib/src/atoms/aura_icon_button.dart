@@ -6,7 +6,7 @@ import 'package:auravibes_ui/src/atoms/aura_icon.dart';
 import 'package:auravibes_ui/src/atoms/aura_tooltip.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
 import 'package:auravibes_ui/src/tokens/design_tokens.dart'
-    show AuraBorderRadius, AuraTint, DesignColors;
+    show AuraBorderRadius, AuraTint, DesignColors, DesignOpacity;
 // Retain Material; ponytail: Remove after UI decoupling.
 // ignore: deprecated_member_use, migrate_design_widgets
 import 'package:flutter/material.dart';
@@ -142,7 +142,9 @@ extension on AuraIconButton {
   }
 
   Color _getIconColor(AuraColorScheme colors) {
-    if (disabled) return colors.onSurfaceVariant.withValues(alpha: 0.6);
+    if (disabled) {
+      return colors.onSurfaceVariant.withValues(alpha: DesignOpacity.disabled);
+    }
 
     return _getEnabledIconColor(colors);
   }
@@ -311,7 +313,9 @@ class _AuraIconButtonButtonData {
                    return colors.surfaceVariant;
                  }
                  if (states.contains(WidgetState.hovered)) {
-                   return colors.onSurface.withValues(alpha: 0.08);
+                   return colors.onSurface.withValues(
+                     alpha: DesignOpacity.hover,
+                   );
                  }
 
                  return Colors.transparent;

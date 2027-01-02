@@ -78,7 +78,7 @@ class _ResponsiveSlidingDrawerState
   static const _desktopMaxDrawerWidth = 400.0;
   static const _desktopCompactDrawerWidth = 80.0;
   // Default expanded width; resizing still overrides it.
-  static const _defaultDesktopDrawerWidth = 260.0;
+  static const double _defaultDesktopDrawerWidth = DesignLayout.sidebarWidth;
   static const _desktopDrawerWidthPreferenceKey = 'app_desktop_drawer_width';
   static const _swipeVelocityThreshold = 500.0;
   static const _dragPercentageThreshold = 0.3;
@@ -878,7 +878,7 @@ class const _DesktopDividerOpacity({
     opacity: state._isDividerHighlighted
         ? 1.0
         : _ResponsiveSlidingDrawerState._dividerIdleOpacity,
-    duration: const Duration(milliseconds: 200),
+    duration: DesignDuration.normal,
   );
 }
 

@@ -1001,7 +1001,7 @@ class const _ApprovalCardFrame({required final Widget child})
 
 BoxDecoration _approvalCardDecoration(AuraColorScheme colors, AuraTheme theme) {
   return BoxDecoration(
-    color: colors.warning.withValues(alpha: 0.08),
+    color: colors.warning.withValues(alpha: DesignOpacity.hover),
     border: Border.all(color: colors.warning.withValues(alpha: 0.3)),
     borderRadius: BorderRadius.all(.circular(theme.fromBorderRadius(.lg))),
   );

@@ -33,7 +33,7 @@ class _RadioPainter({
 
   void _paintFocus(Canvas canvas, Offset center, double outerRadius) {
     final focusPaint = Paint()
-      ..color = color.withValues(alpha: 0.24)
+      ..color = color.withValues(alpha: DesignOpacity.outline)
       ..style = .stroke
       ..strokeWidth = 2;
 

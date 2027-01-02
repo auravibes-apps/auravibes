@@ -1,11 +1,11 @@
 import 'package:auravibes_ui/src/atoms/aura_corner_radius_scope.dart';
+import 'package:auravibes_ui/src/atoms/aura_edge_insets_geometry.dart';
 import 'package:auravibes_ui/src/atoms/aura_interaction_scope.dart';
 import 'package:auravibes_ui/src/atoms/aura_pressable.dart';
 import 'package:auravibes_ui/src/atoms/aura_sized_box.dart';
 import 'package:auravibes_ui/src/atoms/aura_text.dart';
 import 'package:auravibes_ui/src/organisms/aura_field_wrapper.dart';
 import 'package:auravibes_ui/src/tokens/aura_theme.dart';
-import 'package:auravibes_ui/src/tokens/design_tokens.dart';
 import 'package:flutter/foundation.dart';
 // Retain Material; ponytail: Remove after UI decoupling.
 // ignore: deprecated_member_use, migrate_design_widgets
@@ -339,8 +339,8 @@ class const _AuraDateTimeInputFieldContent({
   required final String displayValue,
 }) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: DesignInputSizes.paddingMd,
+  Widget build(BuildContext context) => AuraPadding(
+    padding: const .symmetric(vertical: .sm, horizontal: .smd),
     child: Wrap(
       alignment: .spaceBetween,
       spacing: context.auraTheme.fromSpacing(.sm),

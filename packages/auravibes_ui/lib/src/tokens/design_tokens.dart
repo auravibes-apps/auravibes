@@ -237,29 +237,6 @@ class DesignBreakpoints._() {
   static const double xl2 = 1536;
 }
 
-/// Input size tokens for consistent form input dimensions and spacing.
-///
-/// Defines heights and padding for small, medium, and large input variants.
-class DesignInputSizes._() {
-  /// Small input height (48px) for compact input fields.
-  static const double heightSm = 48;
-
-  /// Medium input height (56px) for standard input fields.
-  static const double heightMd = 56;
-
-  /// Large input height (64px) for prominent input fields.
-  static const double heightLg = 64;
-
-  /// Small input padding for compact input fields.
-  static const EdgeInsets paddingSm = .symmetric(vertical: 6, horizontal: 8);
-
-  /// Medium input padding for standard input fields.
-  static const EdgeInsets paddingMd = .symmetric(vertical: 8, horizontal: 12);
-
-  /// Large input padding for prominent input fields.
-  static const EdgeInsets paddingLg = .symmetric(vertical: 12, horizontal: 16);
-}
-
 /// Shadow tokens for consistent elevation and depth effects.
 ///
 /// Provides predefined BoxShadow objects for different elevation levels

@@ -36,7 +36,7 @@ class const _MoveBody(
   @override
   Widget build(BuildContext context) => PopScope(
     child: SizedBox(
-      width: 480,
+      width: DesignLayout.dialogMedium,
       height: MediaQuery.sizeOf(context).height * 0.7,
       child: _MoveContent(this),
     ),
