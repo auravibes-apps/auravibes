@@ -15,6 +15,11 @@ account:
 agentCatalog:
   - list:
   - getResources:
+cloudSharing:
+  - revokeAllForAccount:
+  - disclose:
+  - approve:
+  - revokeAll:
 conversation:
   - create:
   - fork:

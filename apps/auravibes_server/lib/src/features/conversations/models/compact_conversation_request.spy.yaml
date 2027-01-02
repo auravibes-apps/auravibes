@@ -1,6 +1,7 @@
 class: CompactConversationRequest
 fields:
   workspaceId: int
+  providerGrantId: int?
   requestId: String
   conversationId: String
   expectedConversationRevision: int

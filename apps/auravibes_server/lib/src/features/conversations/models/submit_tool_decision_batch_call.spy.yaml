@@ -1,6 +1,7 @@
 class: SubmitToolDecisionBatchCall
 fields:
   conversationId: String
+  providerGrantId: int?
   turnId: String
   toolCallId: String
   argumentsDigest: String

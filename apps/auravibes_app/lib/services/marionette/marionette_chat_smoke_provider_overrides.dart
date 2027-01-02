@@ -75,7 +75,9 @@ abstract final class MarionetteChatSmokeProviderOverrides {
           serviceConnectionRepository: ref.watch(
             serviceConnectionRepositoryProvider,
           ),
-          sharingConsent: ref.watch(chatSharingConsentProvider),
+          authorizeModelSharing: ref
+              .watch(chatSharingConsentProvider)
+              .authorizeModel,
           fixture: fixture,
           oauthCredentialService: ref.watch(oauthCredentialServiceProvider),
         ),

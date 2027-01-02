@@ -6,11 +6,13 @@ import 'package:genkit/plugin.dart';
 import 'package:genkit_anthropic/genkit_anthropic.dart';
 import 'package:http/http.dart' as http;
 
+const anthropicDefaultBaseUrl = 'https://api.anthropic.com';
+
 class AppAnthropicPlugin extends GenkitPlugin {
   new({
     required this.apiKey,
     required this.encoder,
-    this.baseUrl = 'https://api.anthropic.com',
+    this.baseUrl = anthropicDefaultBaseUrl,
     this.headers = const {},
     this.httpClient,
   });

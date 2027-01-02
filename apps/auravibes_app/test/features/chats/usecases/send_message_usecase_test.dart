@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:auravibes_app/domain/entities/message_tool_call_entity.dart';
 import 'package:auravibes_app/domain/enums/message_type.dart';
+import 'package:auravibes_app/domain/exceptions/chat_sharing_denied_exception.dart';
 import 'package:auravibes_app/features/chats/models/chat_draft.dart';
 import 'package:auravibes_app/features/chats/notifiers/conversation_queued_draft.dart';
 import 'package:auravibes_app/features/chats/providers/conversation_activity_gate.dart';
@@ -132,6 +133,32 @@ void main() {
         () => fixture.runAgentIterationUsecase.call(
           conversationId: any(named: 'conversationId'),
           context: any(named: 'context'),
+        ),
+      );
+    });
+
+    test('denial happens before the draft is persisted or queued', () async {
+      final usecase = SendMessageUsecase(
+        continueAgentTurn: fixture.usecase.continueAgentTurn!,
+        messageRepository: fixture.messageRepository,
+        getConversationBusyStateUsecase:
+            fixture.getConversationBusyStateUsecase,
+        sendQueueRuntime: fixture.usecase.sendQueueRuntime,
+        conversationActivityGate: fixture.usecase.conversationActivityGate,
+        authorizeLocalSharing: (_) async =>
+            throw const ChatSharingDeniedException(),
+      );
+      await expectLater(
+        usecase.call(
+          conversationId: 'conversation-1',
+          draft: const ChatDraft(text: 'Hello'),
+        ),
+        throwsA(isA<ChatSharingDeniedException>()),
+      );
+      verifyNever(() => fixture.messageRepository.createMessage(any()));
+      verifyNever(
+        () => fixture.getConversationBusyStateUsecase.call(
+          conversationId: any(named: 'conversationId'),
         ),
       );
     });

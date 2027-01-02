@@ -48,8 +48,11 @@ class const CloudChatAttachmentUsecase({
 }) {
   Future<List<ObjectResult>> uploadDraftResults({
     required List<MessageAttachmentToCreate> attachments,
-  }) =>
-      CloudAppErrors.guardCall(.object, () => _uploadAttachments(attachments));
+    Future<void> Function()? beforeTransfer,
+  }) => CloudAppErrors.guardCall(
+    .object,
+    () => _DraftUploads(this, beforeTransfer).call(attachments),
+  );
 
   Future<ObjectResult> uploadAssetBytes({
     required MessageAttachmentToCreate attachment,
@@ -111,12 +114,6 @@ class const CloudChatAttachmentUsecase({
 }
 
 extension on CloudChatAttachmentUsecase {
-  Future<List<ObjectResult>> _uploadAttachments(
-    List<MessageAttachmentToCreate> attachments,
-  ) async {
-    return await _DraftUploads(this).call(attachments);
-  }
-
   Future<ObjectResult> _existingAttachment(
     MessageAttachmentToCreate attachment,
   ) async {
@@ -132,15 +129,18 @@ extension on CloudChatAttachmentUsecase {
   Future<ObjectResult> _uploadAttachment(
     MessageAttachmentToCreate attachment,
     List<BeginUploadResult> uploads,
+    Future<void> Function()? beforeTransfer,
   ) async {
     final bytes = await _readAttachmentBytes(attachment);
     final checksum = CloudAttachmentChecksum.fromBytes(bytes);
+    await beforeTransfer?.call();
     final upload = await _beginAttachmentUpload(
       attachment,
       bytes.length,
       checksum,
     );
     uploads.add(upload);
+    await beforeTransfer?.call();
     await _uploadBytes(upload, bytes);
 
     return await _completeAttachmentUpload(upload, checksum, bytes);
@@ -278,7 +278,10 @@ class _AssetUpload(final CloudChatAttachmentUsecase owner) {
   }
 }
 
-class _DraftUploads(final CloudChatAttachmentUsecase owner) {
+class _DraftUploads(
+  final CloudChatAttachmentUsecase owner,
+  final Future<void> Function()? beforeTransfer,
+) {
   final owned = <ObjectResult>[];
   final begun = <BeginUploadResult>[];
 
@@ -308,7 +311,11 @@ class _DraftUploads(final CloudChatAttachmentUsecase owner) {
     if (attachment.assetId != null) {
       return await owner._existingAttachment(attachment);
     }
-    final uploaded = await owner._uploadAttachment(attachment, begun);
+    final uploaded = await owner._uploadAttachment(
+      attachment,
+      begun,
+      beforeTransfer,
+    );
     owned.add(uploaded);
 
     return uploaded;

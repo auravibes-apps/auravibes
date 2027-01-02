@@ -12,6 +12,7 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _ida;
 
+import 'package:auravibes_server/src/generated/protocol.dart' as _if5qez1k;
 import 'package:serverpod/serverpod.dart' as _is;
 
 abstract class ConversationTurn
@@ -20,6 +21,10 @@ abstract class ConversationTurn
     this.id,
     required this.workspaceId,
     required this.conversationId,
+    this.providerGrantId,
+    bool? sharingConsentRequired,
+    this.additionalProviderGrantIds,
+    bool? additionalSharingConsentRequired,
     required this.requestId,
     required this.requestHash,
     required this.initiatorUserId,
@@ -32,12 +37,18 @@ abstract class ConversationTurn
     this.terminalAt,
     required this.createdAt,
     required this.updatedAt,
-  });
+  }) : sharingConsentRequired = sharingConsentRequired ?? false,
+       additionalSharingConsentRequired =
+           additionalSharingConsentRequired ?? false;
 
   factory ConversationTurn({
     int? id,
     required int workspaceId,
     required int conversationId,
+    int? providerGrantId,
+    bool? sharingConsentRequired,
+    List<int>? additionalProviderGrantIds,
+    bool? additionalSharingConsentRequired,
     required String requestId,
     required String requestHash,
     required String initiatorUserId,
@@ -57,6 +68,25 @@ abstract class ConversationTurn
       id: jsonSerialization['id'] as int?,
       workspaceId: jsonSerialization['workspaceId'] as int,
       conversationId: jsonSerialization['conversationId'] as int,
+      providerGrantId: jsonSerialization['providerGrantId'] as int?,
+      sharingConsentRequired:
+          jsonSerialization['sharingConsentRequired'] == null
+          ? null
+          : _is.BoolJsonExtension.fromJson(
+              jsonSerialization['sharingConsentRequired'],
+            ),
+      additionalProviderGrantIds:
+          jsonSerialization['additionalProviderGrantIds'] == null
+          ? null
+          : _if5qez1k.Protocol().deserialize<List<int>>(
+              jsonSerialization['additionalProviderGrantIds'],
+            ),
+      additionalSharingConsentRequired:
+          jsonSerialization['additionalSharingConsentRequired'] == null
+          ? null
+          : _is.BoolJsonExtension.fromJson(
+              jsonSerialization['additionalSharingConsentRequired'],
+            ),
       requestId: jsonSerialization['requestId'] as String,
       requestHash: jsonSerialization['requestHash'] as String,
       initiatorUserId: jsonSerialization['initiatorUserId'] as String,
@@ -94,6 +124,14 @@ abstract class ConversationTurn
 
   int conversationId;
 
+  int? providerGrantId;
+
+  bool sharingConsentRequired;
+
+  List<int>? additionalProviderGrantIds;
+
+  bool additionalSharingConsentRequired;
+
   String requestId;
 
   String requestHash;
@@ -128,6 +166,10 @@ abstract class ConversationTurn
     int? id,
     int? workspaceId,
     int? conversationId,
+    int? providerGrantId,
+    bool? sharingConsentRequired,
+    List<int>? additionalProviderGrantIds = const _is.$UndefinedList<int>(),
+    bool? additionalSharingConsentRequired,
     String? requestId,
     String? requestHash,
     String? initiatorUserId,
@@ -148,6 +190,11 @@ abstract class ConversationTurn
       if (id != null) 'id': id,
       'workspaceId': workspaceId,
       'conversationId': conversationId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
+      'sharingConsentRequired': sharingConsentRequired,
+      if (additionalProviderGrantIds != null)
+        'additionalProviderGrantIds': additionalProviderGrantIds?.toJson(),
+      'additionalSharingConsentRequired': additionalSharingConsentRequired,
       'requestId': requestId,
       'requestHash': requestHash,
       'initiatorUserId': initiatorUserId,
@@ -171,6 +218,11 @@ abstract class ConversationTurn
       if (id != null) 'id': id,
       'workspaceId': workspaceId,
       'conversationId': conversationId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
+      'sharingConsentRequired': sharingConsentRequired,
+      if (additionalProviderGrantIds != null)
+        'additionalProviderGrantIds': additionalProviderGrantIds?.toJson(),
+      'additionalSharingConsentRequired': additionalSharingConsentRequired,
       'requestId': requestId,
       'requestHash': requestHash,
       'initiatorUserId': initiatorUserId,
@@ -222,6 +274,10 @@ class _ConversationTurnImpl extends ConversationTurn {
     int? id,
     required int workspaceId,
     required int conversationId,
+    int? providerGrantId,
+    bool? sharingConsentRequired,
+    List<int>? additionalProviderGrantIds,
+    bool? additionalSharingConsentRequired,
     required String requestId,
     required String requestHash,
     required String initiatorUserId,
@@ -238,6 +294,10 @@ class _ConversationTurnImpl extends ConversationTurn {
          id: id,
          workspaceId: workspaceId,
          conversationId: conversationId,
+         providerGrantId: providerGrantId,
+         sharingConsentRequired: sharingConsentRequired,
+         additionalProviderGrantIds: additionalProviderGrantIds,
+         additionalSharingConsentRequired: additionalSharingConsentRequired,
          requestId: requestId,
          requestHash: requestHash,
          initiatorUserId: initiatorUserId,
@@ -260,6 +320,10 @@ class _ConversationTurnImpl extends ConversationTurn {
     Object? id = _Undefined,
     int? workspaceId,
     int? conversationId,
+    Object? providerGrantId = _Undefined,
+    bool? sharingConsentRequired,
+    List<int>? additionalProviderGrantIds = const _is.$UndefinedList<int>(),
+    bool? additionalSharingConsentRequired,
     String? requestId,
     String? requestHash,
     String? initiatorUserId,
@@ -277,6 +341,18 @@ class _ConversationTurnImpl extends ConversationTurn {
       id: id is int? ? id : this.id,
       workspaceId: workspaceId ?? this.workspaceId,
       conversationId: conversationId ?? this.conversationId,
+      providerGrantId: providerGrantId is int?
+          ? providerGrantId
+          : this.providerGrantId,
+      sharingConsentRequired:
+          sharingConsentRequired ?? this.sharingConsentRequired,
+      additionalProviderGrantIds:
+          additionalProviderGrantIds is _is.UndefinedSentinel
+          ? this.additionalProviderGrantIds?.map((e0) => e0).toList()
+          : additionalProviderGrantIds,
+      additionalSharingConsentRequired:
+          additionalSharingConsentRequired ??
+          this.additionalSharingConsentRequired,
       requestId: requestId ?? this.requestId,
       requestHash: requestHash ?? this.requestHash,
       initiatorUserId: initiatorUserId ?? this.initiatorUserId,
@@ -312,6 +388,30 @@ class ConversationTurnUpdateTable
     table.conversationId,
     value,
   );
+
+  _is.ColumnValue<int, int> providerGrantId(int? value) => _is.ColumnValue(
+    table.providerGrantId,
+    value,
+  );
+
+  _is.ColumnValue<bool, bool> sharingConsentRequired(bool value) =>
+      _is.ColumnValue(
+        table.sharingConsentRequired,
+        value,
+      );
+
+  _is.ColumnValue<List<int>, List<int>> additionalProviderGrantIds(
+    List<int>? value,
+  ) => _is.ColumnValue(
+    table.additionalProviderGrantIds,
+    value,
+  );
+
+  _is.ColumnValue<bool, bool> additionalSharingConsentRequired(bool value) =>
+      _is.ColumnValue(
+        table.additionalSharingConsentRequired,
+        value,
+      );
 
   _is.ColumnValue<String, String> requestId(String value) => _is.ColumnValue(
     table.requestId,
@@ -392,6 +492,24 @@ class ConversationTurnTable extends _is.Table<int?> {
       'conversationId',
       this,
     );
+    providerGrantId = _is.ColumnInt(
+      'providerGrantId',
+      this,
+    );
+    sharingConsentRequired = _is.ColumnBool(
+      'sharingConsentRequired',
+      this,
+      hasDefault: true,
+    );
+    additionalProviderGrantIds = _is.ColumnSerializable<List<int>>(
+      'additionalProviderGrantIds',
+      this,
+    );
+    additionalSharingConsentRequired = _is.ColumnBool(
+      'additionalSharingConsentRequired',
+      this,
+      hasDefault: true,
+    );
     requestId = _is.ColumnString(
       'requestId',
       this,
@@ -448,6 +566,14 @@ class ConversationTurnTable extends _is.Table<int?> {
 
   late final _is.ColumnInt conversationId;
 
+  late final _is.ColumnInt providerGrantId;
+
+  late final _is.ColumnBool sharingConsentRequired;
+
+  late final _is.ColumnSerializable<List<int>> additionalProviderGrantIds;
+
+  late final _is.ColumnBool additionalSharingConsentRequired;
+
   late final _is.ColumnString requestId;
 
   late final _is.ColumnString requestHash;
@@ -477,6 +603,10 @@ class ConversationTurnTable extends _is.Table<int?> {
     id,
     workspaceId,
     conversationId,
+    providerGrantId,
+    sharingConsentRequired,
+    additionalProviderGrantIds,
+    additionalSharingConsentRequired,
     requestId,
     requestHash,
     initiatorUserId,

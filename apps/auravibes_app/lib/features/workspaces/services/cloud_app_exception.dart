@@ -1,4 +1,4 @@
-import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
+import 'package:auravibes_app/domain/exceptions/chat_sharing_denied_exception.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_capabilities.dart';
 import 'package:auravibes_app/features/workspaces/services/cloud_operation_context.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
@@ -44,7 +44,9 @@ abstract final class CloudAppErrors {
   };
 
   static Never translateException(Object error, CloudOperationContext context) {
-    if (error is CloudAppException) throw error;
+    if (error is CloudAppException || error is ChatSharingDeniedException) {
+      throw error;
+    }
     final translated = _translatedException(error);
     throw CloudAppException(
       localizationKey: translated.localizationKey,

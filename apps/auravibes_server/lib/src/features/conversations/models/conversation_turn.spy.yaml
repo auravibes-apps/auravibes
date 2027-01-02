@@ -3,6 +3,10 @@ table: conversation_turn
 fields:
   workspaceId: int, relation(parent=cloud_workspace, onDelete=NoAction)
   conversationId: int, relation(parent=conversation, onDelete=NoAction)
+  providerGrantId: int?
+  sharingConsentRequired: bool, default=false
+  additionalProviderGrantIds: List<int>?
+  additionalSharingConsentRequired: bool, default=false
   requestId: String
   requestHash: String
   initiatorUserId: String

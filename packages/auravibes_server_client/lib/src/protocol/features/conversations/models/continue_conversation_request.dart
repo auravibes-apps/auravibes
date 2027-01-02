@@ -18,6 +18,7 @@ abstract class ContinueConversationRequest
     implements _isc.SerializableModel, _isc.ProtocolSerialization {
   ContinueConversationRequest._({
     required this.workspaceId,
+    this.providerGrantId,
     required this.requestId,
     required this.conversationId,
     required this.expectedProjectionRevision,
@@ -27,6 +28,7 @@ abstract class ContinueConversationRequest
 
   factory ContinueConversationRequest({
     required int workspaceId,
+    int? providerGrantId,
     required String requestId,
     required String conversationId,
     required int expectedProjectionRevision,
@@ -39,6 +41,7 @@ abstract class ContinueConversationRequest
   ) {
     return ContinueConversationRequest(
       workspaceId: jsonSerialization['workspaceId'] as int,
+      providerGrantId: jsonSerialization['providerGrantId'] as int?,
       requestId: jsonSerialization['requestId'] as String,
       conversationId: jsonSerialization['conversationId'] as String,
       expectedProjectionRevision:
@@ -55,6 +58,8 @@ abstract class ContinueConversationRequest
 
   int workspaceId;
 
+  int? providerGrantId;
+
   String requestId;
 
   String conversationId;
@@ -70,6 +75,7 @@ abstract class ContinueConversationRequest
   @_isc.useResult
   ContinueConversationRequest copyWith({
     int? workspaceId,
+    int? providerGrantId,
     String? requestId,
     String? conversationId,
     int? expectedProjectionRevision,
@@ -81,6 +87,7 @@ abstract class ContinueConversationRequest
     return {
       '__className__': 'ContinueConversationRequest',
       'workspaceId': workspaceId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
       'requestId': requestId,
       'conversationId': conversationId,
       'expectedProjectionRevision': expectedProjectionRevision,
@@ -95,6 +102,7 @@ abstract class ContinueConversationRequest
     return {
       '__className__': 'ContinueConversationRequest',
       'workspaceId': workspaceId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
       'requestId': requestId,
       'conversationId': conversationId,
       'expectedProjectionRevision': expectedProjectionRevision,
@@ -115,6 +123,7 @@ class _Undefined {}
 class _ContinueConversationRequestImpl extends ContinueConversationRequest {
   _ContinueConversationRequestImpl({
     required int workspaceId,
+    int? providerGrantId,
     required String requestId,
     required String conversationId,
     required int expectedProjectionRevision,
@@ -122,6 +131,7 @@ class _ContinueConversationRequestImpl extends ContinueConversationRequest {
     String? languageCode,
   }) : super._(
          workspaceId: workspaceId,
+         providerGrantId: providerGrantId,
          requestId: requestId,
          conversationId: conversationId,
          expectedProjectionRevision: expectedProjectionRevision,
@@ -135,6 +145,7 @@ class _ContinueConversationRequestImpl extends ContinueConversationRequest {
   @override
   ContinueConversationRequest copyWith({
     int? workspaceId,
+    Object? providerGrantId = _Undefined,
     String? requestId,
     String? conversationId,
     int? expectedProjectionRevision,
@@ -143,6 +154,9 @@ class _ContinueConversationRequestImpl extends ContinueConversationRequest {
   }) {
     return ContinueConversationRequest(
       workspaceId: workspaceId ?? this.workspaceId,
+      providerGrantId: providerGrantId is int?
+          ? providerGrantId
+          : this.providerGrantId,
       requestId: requestId ?? this.requestId,
       conversationId: conversationId ?? this.conversationId,
       expectedProjectionRevision:

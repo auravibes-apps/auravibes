@@ -80,12 +80,15 @@ class const CloudConversationUsecase(final CloudChatGateway _gateway) {
     );
   }
 
-  Future<ConversationMutationResult> compact(ConversationEntity conversation) =>
-      _gateway.compactConversation(
-        requestId: const UuidV7().generate(),
-        conversationId: conversation.id,
-        expectedConversationRevision: conversation.revision,
-      );
+  Future<ConversationMutationResult> compact(
+    ConversationEntity conversation, {
+    int? providerGrantId,
+  }) => _gateway.compactConversation(
+    requestId: const UuidV7().generate(),
+    conversationId: conversation.id,
+    expectedConversationRevision: conversation.revision,
+    providerGrantId: providerGrantId,
+  );
 }
 
 Future<ConversationSummary> _updateModel(

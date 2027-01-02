@@ -1,5 +1,5 @@
+import 'package:auravibes_app/domain/exceptions/chat_sharing_denied_exception.dart';
 import 'package:auravibes_app/features/chats/models/chat_draft.dart';
-import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
 import 'package:auravibes_app/features/chats/services/cloud_chat_gateway.dart';
 import 'package:auravibes_app/features/chats/usecases/cloud_chat_attachment_usecase.dart';
 import 'package:auravibes_app/features/workspaces/models/workspace_capabilities.dart';
@@ -10,6 +10,12 @@ import 'package:uuid/v7.dart';
 typedef LoadCloudChatGateway = Future<CloudChatGateway?> Function();
 typedef LoadCloudChatAttachments =
     Future<CloudChatAttachmentUsecase?> Function();
+typedef AuthorizeCloudDisclosure = Future<bool> Function(
+  String accountId,
+  CloudProviderDisclosure disclosure, {
+  required bool interactive,
+});
+typedef _SharingAuthorization = ({int? grantId, Future<bool> Function() check});
 
 final _logger = Logger('cloud_conversation_send');
 
@@ -17,6 +23,7 @@ class const _QueueMessageTarget({
   required final CloudChatGateway chat,
   required final String conversationId,
   required final ConversationSnapshot projection,
+  required final _SharingAuthorization authorization,
 });
 
 class const _QueueMessageInput({
@@ -50,18 +57,20 @@ class const CloudChatMessageSender({
   required final LoadCloudChatAttachments _attachments,
   required final WorkspaceCapabilities _capabilities,
   required final Future<bool> Function() _authorizeSharing,
+  required final Future<bool> Function() _isSharingAuthorized,
+  final bool _requiresProviderDisclosure = false,
+  final AuthorizeCloudDisclosure? _authorizeCloudDisclosure,
   required final void Function(String conversationId) _invalidateMessages,
 }) {
   Future<void> call(String conversationId, ChatDraft draft) async {
     _capabilities.require(
       supported: draft.attachments.isEmpty || _capabilities.attachments,
     );
-    if (!await _authorizeSharing()) {
+    if (!_requiresProviderDisclosure && !await _authorizeSharing()) {
       throw const ChatSharingDeniedException();
     }
     final chat = await _loadGateway();
     await _sendDraft(chat, conversationId, draft);
-    _invalidateMessages(conversationId);
   }
 }
 
@@ -73,7 +82,14 @@ extension on CloudChatMessageSender {
   ) async {
     final input = await _prepareQueueInput(chat, conversationId, draft);
     final snapshot = await _queueMessage(input);
-    await _continueIfReady(chat, conversationId, snapshot, draft.languageCode);
+    _invalidateMessages(conversationId);
+    await _continueIfReady(
+      chat,
+      conversationId,
+      snapshot,
+      draft.languageCode,
+      input.target.authorization,
+    );
   }
 
   Future<_QueueMessageInput> _prepareQueueInput(
@@ -82,21 +98,31 @@ extension on CloudChatMessageSender {
     ChatDraft draft,
   ) async {
     final projection = await _loadProjection(chat, conversationId);
-    final payload = await _loadQueuePayload(draft);
+    final authorization = await _sharingAuthorization(chat, projection);
+    await _requireSharing(authorization);
+    final payload = await _loadQueuePayload(draft, authorization);
 
     return .new(
       target: .new(
         chat: chat,
         conversationId: conversationId,
         projection: projection,
+        authorization: authorization,
       ),
       payload: payload,
     );
   }
 
-  Future<_QueueMessagePayload> _loadQueuePayload(ChatDraft draft) async {
+  Future<_QueueMessagePayload> _loadQueuePayload(
+    ChatDraft draft,
+    _SharingAuthorization authorization,
+  ) async {
     final attachments = await _attachments();
-    final uploadedObjects = await _uploadAttachments(attachments, draft);
+    final uploadedObjects = await _uploadAttachments(
+      attachments,
+      draft,
+      authorization,
+    );
 
     return .new(
       attachments: attachments,
@@ -136,12 +162,17 @@ extension on CloudChatMessageSender {
   Future<List<ObjectResult>> _uploadAttachments(
     CloudChatAttachmentUsecase? attachments,
     ChatDraft draft,
+    _SharingAuthorization authorization,
   ) =>
-      attachments?.uploadDraftResults(attachments: draft.attachments) ??
+      attachments?.uploadDraftResults(
+        attachments: draft.attachments,
+        beforeTransfer: () => _requireSharing(authorization),
+      ) ??
       Future.syncValue(const []);
 
   Future<ConversationSnapshot> _queueMessage(_QueueMessageInput input) async {
     try {
+      await _requireSharing(input.target.authorization);
       final queued = await _queueMessageWithoutCleanup(input);
       _logQueuedMessage(
         input._conversationId,
@@ -164,16 +195,25 @@ extension on CloudChatMessageSender {
 
   Future<ConversationSnapshot> _queueMessageWithoutCleanup(
     _QueueMessageInput input,
-  ) => input._chat.queueConversationMessage((
-    requestId: _newRequestId(),
-    conversationId: input._conversationId,
-    expectedProjectionRevision: input._projectionRevision,
-    clientMessageId: _newRequestId(),
-    content: input._content,
-    attachmentIds: input._attachmentIds,
-    metadataJson: input._metadataJson,
-    languageCode: input.payload.draft.languageCode,
-  ));
+  ) {
+    final request = (
+      requestId: _newRequestId(),
+      conversationId: input._conversationId,
+      expectedProjectionRevision: input._projectionRevision,
+      clientMessageId: _newRequestId(),
+      content: input._content,
+      attachmentIds: input._attachmentIds,
+      metadataJson: input._metadataJson,
+      languageCode: input.payload.draft.languageCode,
+    );
+    final grantId = input.target.authorization.grantId;
+    return grantId == null
+        ? input._chat.queueConversationMessage(request)
+        : input._chat.queueConversationMessage(
+            request,
+            providerGrantId: grantId,
+          );
+  }
 
   String _newRequestId() => const UuidV7().generate();
 
@@ -196,9 +236,11 @@ extension on CloudChatMessageSender {
     String conversationId,
     ConversationSnapshot snapshot,
     String? languageCode,
+    _SharingAuthorization authorization,
   ) async {
     if (!_shouldContinue(snapshot)) return;
 
+    await _requireSharing(authorization);
     _logExecutionStart(conversationId, snapshot);
     final execution = await _continueConversation(
       chat,
@@ -207,6 +249,47 @@ extension on CloudChatMessageSender {
       languageCode,
     );
     _logExecutionAcknowledged(conversationId, execution);
+  }
+
+  Future<void> _requireSharing(_SharingAuthorization authorization) async {
+    if (!await authorization.check()) {
+      throw const ChatSharingDeniedException();
+    }
+  }
+
+  Future<_SharingAuthorization> _sharingAuthorization(
+    CloudChatGateway chat,
+    ConversationSnapshot projection,
+  ) async {
+    if (!_requiresProviderDisclosure)
+      return (grantId: null, check: _isSharingAuthorized);
+    final selectionId = projection.conversation.modelId;
+    final authorize = _authorizeCloudDisclosure;
+    if (selectionId == null || authorize == null)
+      throw const ChatSharingDeniedException();
+    final resolved = await chat.discloseProvider(selectionId);
+    if (resolved == null ||
+        !await authorize(
+          resolved.accountId,
+          resolved.disclosure,
+          interactive: true,
+        )) {
+      throw const ChatSharingDeniedException();
+    }
+    Future<bool> check() =>
+        authorize(resolved.accountId, resolved.disclosure, interactive: false);
+    if (!await check()) throw const ChatSharingDeniedException();
+    final grantId =
+        resolved.disclosure.grantId ??
+        (await chat.approveProvider(
+          selectionId,
+          resolved.disclosure,
+          resolved.accountId,
+        )).id;
+    if (grantId == null || !await check()) {
+      throw const ChatSharingDeniedException();
+    }
+    return (grantId: grantId, check: check);
   }
 
   bool _shouldContinue(ConversationSnapshot snapshot) {

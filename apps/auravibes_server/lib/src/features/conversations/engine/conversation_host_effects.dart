@@ -747,6 +747,8 @@ class const ConversationDurableJobs() {
         workspaceId: parent.workspaceId,
         conversationId: parent.conversationId,
         turnId: parent.turnId,
+        providerGrantId: parent.providerGrantId,
+        sharingConsentRequired: parent.sharingConsentRequired,
         requestId: '${parent.requestId}:$kind',
         kind: kind,
         status: ConversationJobStatuses.queued,

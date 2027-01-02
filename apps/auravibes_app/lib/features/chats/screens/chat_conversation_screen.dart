@@ -12,6 +12,7 @@ import 'package:auravibes_app/domain/entities/conversation_entity.dart';
 import 'package:auravibes_app/domain/entities/message_tool_call_entity.dart';
 import 'package:auravibes_app/domain/entities/provider_recovery_metadata.dart';
 import 'package:auravibes_app/domain/entities/workspace_model_selection_entity.dart';
+import 'package:auravibes_app/domain/exceptions/chat_sharing_denied_exception.dart';
 import 'package:auravibes_app/domain/exceptions/compaction_exception.dart';
 import 'package:auravibes_app/features/agents/widgets/compact_agent_selector.dart';
 import 'package:auravibes_app/features/browser/models/browser_session_state.dart';
@@ -3377,6 +3378,8 @@ Future<AgentIterationDecision?> _continueAgentTurnWithErrorHandling(
 ) async {
   try {
     return await _continueAgentTurn(request);
+  } on ChatSharingDeniedException {
+    return null;
   } on Exception catch (error, stackTrace) {
     _reportContinueAgentFailure(request, error, stackTrace);
 
@@ -3438,6 +3441,7 @@ Future<AgentIterationDecision?> _continueAgentTurnWithLanguage(
   if (cloud == null) {
     return await _continueLocalAgent(
       request.ref,
+      request.workspaceId,
       request.conversationId,
       languageCode,
     );
@@ -3456,9 +3460,14 @@ Future<AgentIterationDecision?> _continueAgentTurnWithLanguage(
 
 Future<AgentIterationDecision> _continueLocalAgent(
   WidgetRef ref,
+  String workspaceId,
   String conversationId,
   String languageCode,
 ) async {
+  await ref
+      .read(sendMessageUsecaseProvider(workspaceId))
+      .authorizeLocalSharing
+      ?.call(conversationId);
   ref
       .read(conversationAgentLanguageRuntimeProvider)
       .remember(conversationId, languageCode);
@@ -3481,6 +3490,8 @@ Future<void> _retryMessage(_RetryMessageRequest request) async {
       _conversationContextForRetry(request),
       decision,
     );
+  } on ChatSharingDeniedException {
+    return;
   } on Exception catch (error, stackTrace) {
     _reportRetryMessageError(request, error, stackTrace);
   }
@@ -3891,6 +3902,8 @@ Future<void> _sendMessage(_SendMessageRequest request) async {
       _conversationContextForSend(request),
       decision,
     );
+  } on ChatSharingDeniedException {
+    rethrow;
   } on MessagePersistedException catch (error) {
     _reportSendMessageFailure(request, error, error.stackTrace);
   } on Object catch (error, stackTrace) {

@@ -1,0 +1,10 @@
+class: CloudProviderConsentState
+table: cloud_provider_consent_state
+fields:
+  workspaceId: int, relation(parent=cloud_workspace, onDelete=Cascade)
+  userId: String
+  version: int
+indexes:
+  cloud_provider_consent_state_identity_idx:
+    fields: workspaceId, userId
+    unique: true

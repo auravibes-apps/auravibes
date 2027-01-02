@@ -17,6 +17,7 @@ abstract class SubmitToolDecisionRequest
     implements _is.SerializableModel, _is.ProtocolSerialization {
   SubmitToolDecisionRequest._({
     required this.workspaceId,
+    this.providerGrantId,
     required this.requestId,
     required this.conversationId,
     required this.turnId,
@@ -31,6 +32,7 @@ abstract class SubmitToolDecisionRequest
 
   factory SubmitToolDecisionRequest({
     required int workspaceId,
+    int? providerGrantId,
     required String requestId,
     required String conversationId,
     required String turnId,
@@ -48,6 +50,7 @@ abstract class SubmitToolDecisionRequest
   ) {
     return SubmitToolDecisionRequest(
       workspaceId: jsonSerialization['workspaceId'] as int,
+      providerGrantId: jsonSerialization['providerGrantId'] as int?,
       requestId: jsonSerialization['requestId'] as String,
       conversationId: jsonSerialization['conversationId'] as String,
       turnId: jsonSerialization['turnId'] as String,
@@ -69,6 +72,8 @@ abstract class SubmitToolDecisionRequest
   }
 
   int workspaceId;
+
+  int? providerGrantId;
 
   String requestId;
 
@@ -95,6 +100,7 @@ abstract class SubmitToolDecisionRequest
   @_is.useResult
   SubmitToolDecisionRequest copyWith({
     int? workspaceId,
+    int? providerGrantId,
     String? requestId,
     String? conversationId,
     String? turnId,
@@ -111,6 +117,7 @@ abstract class SubmitToolDecisionRequest
     return {
       '__className__': 'SubmitToolDecisionRequest',
       'workspaceId': workspaceId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
       'requestId': requestId,
       'conversationId': conversationId,
       'turnId': turnId,
@@ -131,6 +138,7 @@ abstract class SubmitToolDecisionRequest
     return {
       '__className__': 'SubmitToolDecisionRequest',
       'workspaceId': workspaceId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
       'requestId': requestId,
       'conversationId': conversationId,
       'turnId': turnId,
@@ -157,6 +165,7 @@ class _Undefined {}
 class _SubmitToolDecisionRequestImpl extends SubmitToolDecisionRequest {
   _SubmitToolDecisionRequestImpl({
     required int workspaceId,
+    int? providerGrantId,
     required String requestId,
     required String conversationId,
     required String turnId,
@@ -169,6 +178,7 @@ class _SubmitToolDecisionRequestImpl extends SubmitToolDecisionRequest {
     List<String>? a2uiSupportedComponents,
   }) : super._(
          workspaceId: workspaceId,
+         providerGrantId: providerGrantId,
          requestId: requestId,
          conversationId: conversationId,
          turnId: turnId,
@@ -187,6 +197,7 @@ class _SubmitToolDecisionRequestImpl extends SubmitToolDecisionRequest {
   @override
   SubmitToolDecisionRequest copyWith({
     int? workspaceId,
+    Object? providerGrantId = _Undefined,
     String? requestId,
     String? conversationId,
     String? turnId,
@@ -200,6 +211,9 @@ class _SubmitToolDecisionRequestImpl extends SubmitToolDecisionRequest {
   }) {
     return SubmitToolDecisionRequest(
       workspaceId: workspaceId ?? this.workspaceId,
+      providerGrantId: providerGrantId is int?
+          ? providerGrantId
+          : this.providerGrantId,
       requestId: requestId ?? this.requestId,
       conversationId: conversationId ?? this.conversationId,
       turnId: turnId ?? this.turnId,

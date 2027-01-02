@@ -180,7 +180,7 @@ class const ProviderFactory({
     ProviderRuntimeSelection runtime,
   ) {
     if (runtime.runtime == ProviderRuntime.anthropic) {
-      return 'https://api.anthropic.com';
+      return anthropicDefaultBaseUrl;
     }
     if (config.modelsProvider.type == ModelProvidersType.openrouter) {
       return providerProfile('openrouter').defaultUrl;

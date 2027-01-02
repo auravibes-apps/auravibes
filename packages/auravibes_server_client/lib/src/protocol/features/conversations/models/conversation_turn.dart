@@ -10,6 +10,8 @@
 // ignore_for_file: invalid_use_of_internal_member
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:auravibes_server_client/src/protocol/protocol.dart'
+    as _isctvzjc;
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 
 abstract class ConversationTurn
@@ -18,6 +20,10 @@ abstract class ConversationTurn
     this.id,
     required this.workspaceId,
     required this.conversationId,
+    this.providerGrantId,
+    bool? sharingConsentRequired,
+    this.additionalProviderGrantIds,
+    bool? additionalSharingConsentRequired,
     required this.requestId,
     required this.requestHash,
     required this.initiatorUserId,
@@ -30,12 +36,18 @@ abstract class ConversationTurn
     this.terminalAt,
     required this.createdAt,
     required this.updatedAt,
-  });
+  }) : sharingConsentRequired = sharingConsentRequired ?? false,
+       additionalSharingConsentRequired =
+           additionalSharingConsentRequired ?? false;
 
   factory ConversationTurn({
     int? id,
     required int workspaceId,
     required int conversationId,
+    int? providerGrantId,
+    bool? sharingConsentRequired,
+    List<int>? additionalProviderGrantIds,
+    bool? additionalSharingConsentRequired,
     required String requestId,
     required String requestHash,
     required String initiatorUserId,
@@ -55,6 +67,25 @@ abstract class ConversationTurn
       id: jsonSerialization['id'] as int?,
       workspaceId: jsonSerialization['workspaceId'] as int,
       conversationId: jsonSerialization['conversationId'] as int,
+      providerGrantId: jsonSerialization['providerGrantId'] as int?,
+      sharingConsentRequired:
+          jsonSerialization['sharingConsentRequired'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(
+              jsonSerialization['sharingConsentRequired'],
+            ),
+      additionalProviderGrantIds:
+          jsonSerialization['additionalProviderGrantIds'] == null
+          ? null
+          : _isctvzjc.Protocol().deserialize<List<int>>(
+              jsonSerialization['additionalProviderGrantIds'],
+            ),
+      additionalSharingConsentRequired:
+          jsonSerialization['additionalSharingConsentRequired'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(
+              jsonSerialization['additionalSharingConsentRequired'],
+            ),
       requestId: jsonSerialization['requestId'] as String,
       requestHash: jsonSerialization['requestHash'] as String,
       initiatorUserId: jsonSerialization['initiatorUserId'] as String,
@@ -92,6 +123,14 @@ abstract class ConversationTurn
 
   int conversationId;
 
+  int? providerGrantId;
+
+  bool sharingConsentRequired;
+
+  List<int>? additionalProviderGrantIds;
+
+  bool additionalSharingConsentRequired;
+
   String requestId;
 
   String requestHash;
@@ -123,6 +162,10 @@ abstract class ConversationTurn
     int? id,
     int? workspaceId,
     int? conversationId,
+    int? providerGrantId,
+    bool? sharingConsentRequired,
+    List<int>? additionalProviderGrantIds = const _isc.$UndefinedList<int>(),
+    bool? additionalSharingConsentRequired,
     String? requestId,
     String? requestHash,
     String? initiatorUserId,
@@ -143,6 +186,11 @@ abstract class ConversationTurn
       if (id != null) 'id': id,
       'workspaceId': workspaceId,
       'conversationId': conversationId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
+      'sharingConsentRequired': sharingConsentRequired,
+      if (additionalProviderGrantIds != null)
+        'additionalProviderGrantIds': additionalProviderGrantIds?.toJson(),
+      'additionalSharingConsentRequired': additionalSharingConsentRequired,
       'requestId': requestId,
       'requestHash': requestHash,
       'initiatorUserId': initiatorUserId,
@@ -166,6 +214,11 @@ abstract class ConversationTurn
       if (id != null) 'id': id,
       'workspaceId': workspaceId,
       'conversationId': conversationId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
+      'sharingConsentRequired': sharingConsentRequired,
+      if (additionalProviderGrantIds != null)
+        'additionalProviderGrantIds': additionalProviderGrantIds?.toJson(),
+      'additionalSharingConsentRequired': additionalSharingConsentRequired,
       'requestId': requestId,
       'requestHash': requestHash,
       'initiatorUserId': initiatorUserId,
@@ -195,6 +248,10 @@ class _ConversationTurnImpl extends ConversationTurn {
     int? id,
     required int workspaceId,
     required int conversationId,
+    int? providerGrantId,
+    bool? sharingConsentRequired,
+    List<int>? additionalProviderGrantIds,
+    bool? additionalSharingConsentRequired,
     required String requestId,
     required String requestHash,
     required String initiatorUserId,
@@ -211,6 +268,10 @@ class _ConversationTurnImpl extends ConversationTurn {
          id: id,
          workspaceId: workspaceId,
          conversationId: conversationId,
+         providerGrantId: providerGrantId,
+         sharingConsentRequired: sharingConsentRequired,
+         additionalProviderGrantIds: additionalProviderGrantIds,
+         additionalSharingConsentRequired: additionalSharingConsentRequired,
          requestId: requestId,
          requestHash: requestHash,
          initiatorUserId: initiatorUserId,
@@ -233,6 +294,10 @@ class _ConversationTurnImpl extends ConversationTurn {
     Object? id = _Undefined,
     int? workspaceId,
     int? conversationId,
+    Object? providerGrantId = _Undefined,
+    bool? sharingConsentRequired,
+    List<int>? additionalProviderGrantIds = const _isc.$UndefinedList<int>(),
+    bool? additionalSharingConsentRequired,
     String? requestId,
     String? requestHash,
     String? initiatorUserId,
@@ -250,6 +315,18 @@ class _ConversationTurnImpl extends ConversationTurn {
       id: id is int? ? id : this.id,
       workspaceId: workspaceId ?? this.workspaceId,
       conversationId: conversationId ?? this.conversationId,
+      providerGrantId: providerGrantId is int?
+          ? providerGrantId
+          : this.providerGrantId,
+      sharingConsentRequired:
+          sharingConsentRequired ?? this.sharingConsentRequired,
+      additionalProviderGrantIds:
+          additionalProviderGrantIds is _isc.UndefinedSentinel
+          ? this.additionalProviderGrantIds?.map((e0) => e0).toList()
+          : additionalProviderGrantIds,
+      additionalSharingConsentRequired:
+          additionalSharingConsentRequired ??
+          this.additionalSharingConsentRequired,
       requestId: requestId ?? this.requestId,
       requestHash: requestHash ?? this.requestHash,
       initiatorUserId: initiatorUserId ?? this.initiatorUserId,

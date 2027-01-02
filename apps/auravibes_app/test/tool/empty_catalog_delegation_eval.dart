@@ -5,6 +5,7 @@ import 'package:auravibes_app/domain/entities/model_providers_type.dart';
 import 'package:auravibes_app/domain/entities/service_connection_auth_status.dart';
 import 'package:auravibes_app/domain/entities/workspace_model_selection_entity.dart';
 import 'package:auravibes_app/features/chats/services/chatbot/chatbot_service.dart';
+import 'package:auravibes_app/features/chats/usecases/chat_sharing_consent_usecase.dart';
 import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:collection/collection.dart';
 import 'package:genkit/genkit.dart';
@@ -223,7 +224,8 @@ Future<EmptyCatalogDelegationEval> runProviderModelEmptyCatalogDelegationEval({
     final config = _modelConfig(evalCase, providerConfiguration.type);
     final service = ChatbotService(
       serviceConnectionRepository: _EvalServiceConnectionRepository(apiKey),
-      sharingConsent: .new(prompt: (_) async => true),
+      authorizeModelSharing: ChatSharingConsent(prompt: (_) async => true)
+          .authorizeModel,
     );
 
     return await runEmptyCatalogDelegationEval(

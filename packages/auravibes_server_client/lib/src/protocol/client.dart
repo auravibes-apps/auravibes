@@ -26,6 +26,10 @@ import 'package:auravibes_server_client/src/protocol/features/conversations/mode
     as _i2vimay9;
 import 'package:auravibes_server_client/src/protocol/features/conversations/models/cancel_turn_request.dart'
     as _icy1uco6;
+import 'package:auravibes_server_client/src/protocol/features/conversations/models/cloud_provider_disclosure.dart'
+    as _iwrynypu;
+import 'package:auravibes_server_client/src/protocol/features/conversations/models/cloud_provider_grant.dart'
+    as _inwrsl8k;
 import 'package:auravibes_server_client/src/protocol/features/conversations/models/compact_conversation_request.dart'
     as _ix997bpm;
 import 'package:auravibes_server_client/src/protocol/features/conversations/models/continue_conversation_request.dart'
@@ -564,6 +568,61 @@ class EndpointAgentCatalog extends _isc.EndpointRef {
     'getResources',
     {'request': request},
   );
+}
+
+/// {@category Endpoint}
+class EndpointCloudSharing extends _isc.EndpointRef {
+  EndpointCloudSharing(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'cloudSharing';
+
+  _ida.Future<void> revokeAllForAccount() => caller.callServerEndpoint<void>(
+    'cloudSharing',
+    'revokeAllForAccount',
+    {},
+  );
+
+  _ida.Future<_iwrynypu.CloudProviderDisclosure?> disclose(
+    int workspaceId,
+    String selectionId,
+    String expectedUserId,
+  ) => caller.callServerEndpoint<_iwrynypu.CloudProviderDisclosure?>(
+    'cloudSharing',
+    'disclose',
+    {
+      'workspaceId': workspaceId,
+      'selectionId': selectionId,
+      'expectedUserId': expectedUserId,
+    },
+  );
+
+  _ida.Future<_inwrsl8k.CloudProviderGrant> approve(
+    int workspaceId,
+    String selectionId,
+    String routeRevision,
+    String scopeRevision,
+    int consentVersion,
+    String expectedUserId,
+  ) => caller.callServerEndpoint<_inwrsl8k.CloudProviderGrant>(
+    'cloudSharing',
+    'approve',
+    {
+      'workspaceId': workspaceId,
+      'selectionId': selectionId,
+      'routeRevision': routeRevision,
+      'scopeRevision': scopeRevision,
+      'consentVersion': consentVersion,
+      'expectedUserId': expectedUserId,
+    },
+  );
+
+  _ida.Future<void> revokeAll(int workspaceId) =>
+      caller.callServerEndpoint<void>(
+        'cloudSharing',
+        'revokeAll',
+        {'workspaceId': workspaceId},
+      );
 }
 
 /// {@category Endpoint}
@@ -1789,6 +1848,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointAgentCatalog agentCatalog = EndpointAgentCatalog(this);
 
+  late final EndpointCloudSharing cloudSharing = EndpointCloudSharing(this);
+
   late final EndpointConversation conversation = EndpointConversation(this);
 
   late final EndpointMcpCatalog mcpCatalog = EndpointMcpCatalog(this);
@@ -1847,6 +1908,7 @@ class Client extends _isc.ServerpodClientShared {
     'jwtRefresh': jwtRefresh,
     'account': account,
     'agentCatalog': agentCatalog,
+    'cloudSharing': cloudSharing,
     'conversation': conversation,
     'mcpCatalog': mcpCatalog,
     'mcpServer': mcpServer,

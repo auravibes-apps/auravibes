@@ -2,6 +2,7 @@
 import 'dart:async';
 
 import 'package:auravibes_app/domain/entities/message_tool_call_entity.dart';
+import 'package:auravibes_app/domain/exceptions/chat_sharing_denied_exception.dart';
 import 'package:auravibes_app/features/chats/models/chat_draft.dart';
 import 'package:auravibes_app/features/chats/models/conversation_archive.dart';
 import 'package:auravibes_app/features/chats/services/chat_attachment_modality.dart';
@@ -1065,6 +1066,25 @@ void main() {
     );
     expect(attempts, 2);
     semantics.dispose();
+  });
+
+  testWidgets('keeps the draft when sharing is canceled', (tester) async {
+    final _ = await pumpAndInit(
+      tester,
+      buildSubject(
+        onSendMessage: (_) async => throw const ChatSharingDeniedException(),
+      ),
+    );
+    await tester.enterText(find.byType(EditableText), 'private draft');
+    await tester.pump();
+    await tester.tap(
+      find.bySemanticsIdentifier('chat_send_button').hitTestable(),
+    );
+    await tester.pump();
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).controller.text,
+      'private draft',
+    );
   });
 
   testWidgets('cloud workspace does not show the local network disclosure', (

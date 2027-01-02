@@ -20,6 +20,8 @@ abstract class ConversationMessage
     this.id,
     required this.workspaceId,
     required this.conversationId,
+    this.providerGrantId,
+    bool? sharingConsentRequired,
     required this.stableId,
     this.turnId,
     required this.role,
@@ -33,12 +35,14 @@ abstract class ConversationMessage
     required this.revision,
     required this.createdAt,
     required this.updatedAt,
-  });
+  }) : sharingConsentRequired = sharingConsentRequired ?? false;
 
   factory ConversationMessage({
     int? id,
     required int workspaceId,
     required int conversationId,
+    int? providerGrantId,
+    bool? sharingConsentRequired,
     required String stableId,
     int? turnId,
     required String role,
@@ -59,6 +63,13 @@ abstract class ConversationMessage
       id: jsonSerialization['id'] as int?,
       workspaceId: jsonSerialization['workspaceId'] as int,
       conversationId: jsonSerialization['conversationId'] as int,
+      providerGrantId: jsonSerialization['providerGrantId'] as int?,
+      sharingConsentRequired:
+          jsonSerialization['sharingConsentRequired'] == null
+          ? null
+          : _is.BoolJsonExtension.fromJson(
+              jsonSerialization['sharingConsentRequired'],
+            ),
       stableId: jsonSerialization['stableId'] as String,
       turnId: jsonSerialization['turnId'] as int?,
       role: jsonSerialization['role'] as String,
@@ -92,6 +103,10 @@ abstract class ConversationMessage
   int workspaceId;
 
   int conversationId;
+
+  int? providerGrantId;
+
+  bool sharingConsentRequired;
 
   String stableId;
 
@@ -129,6 +144,8 @@ abstract class ConversationMessage
     int? id,
     int? workspaceId,
     int? conversationId,
+    int? providerGrantId,
+    bool? sharingConsentRequired,
     String? stableId,
     int? turnId,
     String? role,
@@ -150,6 +167,8 @@ abstract class ConversationMessage
       if (id != null) 'id': id,
       'workspaceId': workspaceId,
       'conversationId': conversationId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
+      'sharingConsentRequired': sharingConsentRequired,
       'stableId': stableId,
       if (turnId != null) 'turnId': turnId,
       'role': role,
@@ -174,6 +193,8 @@ abstract class ConversationMessage
       if (id != null) 'id': id,
       'workspaceId': workspaceId,
       'conversationId': conversationId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
+      'sharingConsentRequired': sharingConsentRequired,
       'stableId': stableId,
       if (turnId != null) 'turnId': turnId,
       'role': role,
@@ -226,6 +247,8 @@ class _ConversationMessageImpl extends ConversationMessage {
     int? id,
     required int workspaceId,
     required int conversationId,
+    int? providerGrantId,
+    bool? sharingConsentRequired,
     required String stableId,
     int? turnId,
     required String role,
@@ -243,6 +266,8 @@ class _ConversationMessageImpl extends ConversationMessage {
          id: id,
          workspaceId: workspaceId,
          conversationId: conversationId,
+         providerGrantId: providerGrantId,
+         sharingConsentRequired: sharingConsentRequired,
          stableId: stableId,
          turnId: turnId,
          role: role,
@@ -266,6 +291,8 @@ class _ConversationMessageImpl extends ConversationMessage {
     Object? id = _Undefined,
     int? workspaceId,
     int? conversationId,
+    Object? providerGrantId = _Undefined,
+    bool? sharingConsentRequired,
     String? stableId,
     Object? turnId = _Undefined,
     String? role,
@@ -284,6 +311,11 @@ class _ConversationMessageImpl extends ConversationMessage {
       id: id is int? ? id : this.id,
       workspaceId: workspaceId ?? this.workspaceId,
       conversationId: conversationId ?? this.conversationId,
+      providerGrantId: providerGrantId is int?
+          ? providerGrantId
+          : this.providerGrantId,
+      sharingConsentRequired:
+          sharingConsentRequired ?? this.sharingConsentRequired,
       stableId: stableId ?? this.stableId,
       turnId: turnId is int? ? turnId : this.turnId,
       role: role ?? this.role,
@@ -318,6 +350,17 @@ class ConversationMessageUpdateTable
     table.conversationId,
     value,
   );
+
+  _is.ColumnValue<int, int> providerGrantId(int? value) => _is.ColumnValue(
+    table.providerGrantId,
+    value,
+  );
+
+  _is.ColumnValue<bool, bool> sharingConsentRequired(bool value) =>
+      _is.ColumnValue(
+        table.sharingConsentRequired,
+        value,
+      );
 
   _is.ColumnValue<String, String> stableId(String value) => _is.ColumnValue(
     table.stableId,
@@ -402,6 +445,15 @@ class ConversationMessageTable extends _is.Table<int?> {
       'conversationId',
       this,
     );
+    providerGrantId = _is.ColumnInt(
+      'providerGrantId',
+      this,
+    );
+    sharingConsentRequired = _is.ColumnBool(
+      'sharingConsentRequired',
+      this,
+      hasDefault: true,
+    );
     stableId = _is.ColumnString(
       'stableId',
       this,
@@ -462,6 +514,10 @@ class ConversationMessageTable extends _is.Table<int?> {
 
   late final _is.ColumnInt conversationId;
 
+  late final _is.ColumnInt providerGrantId;
+
+  late final _is.ColumnBool sharingConsentRequired;
+
   late final _is.ColumnString stableId;
 
   late final _is.ColumnInt turnId;
@@ -493,6 +549,8 @@ class ConversationMessageTable extends _is.Table<int?> {
     id,
     workspaceId,
     conversationId,
+    providerGrantId,
+    sharingConsentRequired,
     stableId,
     turnId,
     role,

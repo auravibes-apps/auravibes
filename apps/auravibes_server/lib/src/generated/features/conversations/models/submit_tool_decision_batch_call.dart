@@ -16,6 +16,7 @@ abstract class SubmitToolDecisionBatchCall
     implements _is.SerializableModel, _is.ProtocolSerialization {
   SubmitToolDecisionBatchCall._({
     required this.conversationId,
+    this.providerGrantId,
     required this.turnId,
     required this.toolCallId,
     required this.argumentsDigest,
@@ -25,6 +26,7 @@ abstract class SubmitToolDecisionBatchCall
 
   factory SubmitToolDecisionBatchCall({
     required String conversationId,
+    int? providerGrantId,
     required String turnId,
     required String toolCallId,
     required String argumentsDigest,
@@ -37,6 +39,7 @@ abstract class SubmitToolDecisionBatchCall
   ) {
     return SubmitToolDecisionBatchCall(
       conversationId: jsonSerialization['conversationId'] as String,
+      providerGrantId: jsonSerialization['providerGrantId'] as int?,
       turnId: jsonSerialization['turnId'] as String,
       toolCallId: jsonSerialization['toolCallId'] as String,
       argumentsDigest: jsonSerialization['argumentsDigest'] as String,
@@ -46,6 +49,8 @@ abstract class SubmitToolDecisionBatchCall
   }
 
   String conversationId;
+
+  int? providerGrantId;
 
   String turnId;
 
@@ -62,6 +67,7 @@ abstract class SubmitToolDecisionBatchCall
   @_is.useResult
   SubmitToolDecisionBatchCall copyWith({
     String? conversationId,
+    int? providerGrantId,
     String? turnId,
     String? toolCallId,
     String? argumentsDigest,
@@ -73,6 +79,7 @@ abstract class SubmitToolDecisionBatchCall
     return {
       '__className__': 'SubmitToolDecisionBatchCall',
       'conversationId': conversationId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
       'turnId': turnId,
       'toolCallId': toolCallId,
       'argumentsDigest': argumentsDigest,
@@ -87,6 +94,7 @@ abstract class SubmitToolDecisionBatchCall
     return {
       '__className__': 'SubmitToolDecisionBatchCall',
       'conversationId': conversationId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
       'turnId': turnId,
       'toolCallId': toolCallId,
       'argumentsDigest': argumentsDigest,
@@ -107,6 +115,7 @@ class _Undefined {}
 class _SubmitToolDecisionBatchCallImpl extends SubmitToolDecisionBatchCall {
   _SubmitToolDecisionBatchCallImpl({
     required String conversationId,
+    int? providerGrantId,
     required String turnId,
     required String toolCallId,
     required String argumentsDigest,
@@ -114,6 +123,7 @@ class _SubmitToolDecisionBatchCallImpl extends SubmitToolDecisionBatchCall {
     String? editedArgumentsJson,
   }) : super._(
          conversationId: conversationId,
+         providerGrantId: providerGrantId,
          turnId: turnId,
          toolCallId: toolCallId,
          argumentsDigest: argumentsDigest,
@@ -127,6 +137,7 @@ class _SubmitToolDecisionBatchCallImpl extends SubmitToolDecisionBatchCall {
   @override
   SubmitToolDecisionBatchCall copyWith({
     String? conversationId,
+    Object? providerGrantId = _Undefined,
     String? turnId,
     String? toolCallId,
     String? argumentsDigest,
@@ -135,6 +146,9 @@ class _SubmitToolDecisionBatchCallImpl extends SubmitToolDecisionBatchCall {
   }) {
     return SubmitToolDecisionBatchCall(
       conversationId: conversationId ?? this.conversationId,
+      providerGrantId: providerGrantId is int?
+          ? providerGrantId
+          : this.providerGrantId,
       turnId: turnId ?? this.turnId,
       toolCallId: toolCallId ?? this.toolCallId,
       argumentsDigest: argumentsDigest ?? this.argumentsDigest,

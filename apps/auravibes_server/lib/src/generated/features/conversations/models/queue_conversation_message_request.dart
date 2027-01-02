@@ -17,6 +17,7 @@ abstract class QueueConversationMessageRequest
     implements _is.SerializableModel, _is.ProtocolSerialization {
   QueueConversationMessageRequest._({
     required this.workspaceId,
+    this.providerGrantId,
     required this.requestId,
     required this.conversationId,
     required this.expectedProjectionRevision,
@@ -30,6 +31,7 @@ abstract class QueueConversationMessageRequest
 
   factory QueueConversationMessageRequest({
     required int workspaceId,
+    int? providerGrantId,
     required String requestId,
     required String conversationId,
     required int expectedProjectionRevision,
@@ -46,6 +48,7 @@ abstract class QueueConversationMessageRequest
   ) {
     return QueueConversationMessageRequest(
       workspaceId: jsonSerialization['workspaceId'] as int,
+      providerGrantId: jsonSerialization['providerGrantId'] as int?,
       requestId: jsonSerialization['requestId'] as String,
       conversationId: jsonSerialization['conversationId'] as String,
       expectedProjectionRevision:
@@ -67,6 +70,8 @@ abstract class QueueConversationMessageRequest
   }
 
   int workspaceId;
+
+  int? providerGrantId;
 
   String requestId;
 
@@ -91,6 +96,7 @@ abstract class QueueConversationMessageRequest
   @_is.useResult
   QueueConversationMessageRequest copyWith({
     int? workspaceId,
+    int? providerGrantId,
     String? requestId,
     String? conversationId,
     int? expectedProjectionRevision,
@@ -106,6 +112,7 @@ abstract class QueueConversationMessageRequest
     return {
       '__className__': 'QueueConversationMessageRequest',
       'workspaceId': workspaceId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
       'requestId': requestId,
       'conversationId': conversationId,
       'expectedProjectionRevision': expectedProjectionRevision,
@@ -124,6 +131,7 @@ abstract class QueueConversationMessageRequest
     return {
       '__className__': 'QueueConversationMessageRequest',
       'workspaceId': workspaceId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
       'requestId': requestId,
       'conversationId': conversationId,
       'expectedProjectionRevision': expectedProjectionRevision,
@@ -149,6 +157,7 @@ class _QueueConversationMessageRequestImpl
     extends QueueConversationMessageRequest {
   _QueueConversationMessageRequestImpl({
     required int workspaceId,
+    int? providerGrantId,
     required String requestId,
     required String conversationId,
     required int expectedProjectionRevision,
@@ -160,6 +169,7 @@ class _QueueConversationMessageRequestImpl
     List<String>? a2uiSupportedComponents,
   }) : super._(
          workspaceId: workspaceId,
+         providerGrantId: providerGrantId,
          requestId: requestId,
          conversationId: conversationId,
          expectedProjectionRevision: expectedProjectionRevision,
@@ -177,6 +187,7 @@ class _QueueConversationMessageRequestImpl
   @override
   QueueConversationMessageRequest copyWith({
     int? workspaceId,
+    Object? providerGrantId = _Undefined,
     String? requestId,
     String? conversationId,
     int? expectedProjectionRevision,
@@ -189,6 +200,9 @@ class _QueueConversationMessageRequestImpl
   }) {
     return QueueConversationMessageRequest(
       workspaceId: workspaceId ?? this.workspaceId,
+      providerGrantId: providerGrantId is int?
+          ? providerGrantId
+          : this.providerGrantId,
       requestId: requestId ?? this.requestId,
       conversationId: conversationId ?? this.conversationId,
       expectedProjectionRevision:

@@ -66,7 +66,7 @@ final class CloudTurnUsecaseProvider
   }
 }
 
-String _$cloudTurnUsecaseHash() => r'0b4c5d8ee7a68e1c2120c542a24d864c1459e972';
+String _$cloudTurnUsecaseHash() => r'278213c499dee1d14fa2a3114203dac433558b02';
 
 final class CloudTurnUsecaseFamily extends $Family
     with $FunctionalFamilyOverride<FutureOr<CloudTurnUsecase?>, String> {

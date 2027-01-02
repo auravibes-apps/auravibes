@@ -200,6 +200,7 @@ void main() {
   final fixture = _CompactConversationFixture();
 
   setUpAll(() {
+    registerFallbackValue(const ChatbotMessageOptions());
     registerFallbackValue(FakeModelSelectionConnection());
     registerFallbackValue(FakeMessageToCreate());
     registerFallbackValue(FakeConversationPatch());
@@ -265,21 +266,29 @@ void main() {
         when(() => fixture.mockMessageRepo.getMessagesByConversation('conv-1'))
             .thenAnswer((_) async => transcript);
         List<ChatMessage>? summaryRequest;
-        when(() => fixture.mockChatbotService.sendMessage(any(), any()))
-            .thenAnswer((invocation) {
-              summaryRequest = List<ChatMessage>.of(
-                invocation.positionalArguments[1] as List<ChatMessage>,
-              );
+        ChatbotMessageOptions? summaryOptions;
+        when(
+          () => fixture.mockChatbotService.sendMessage(
+            any(),
+            any(),
+            options: any(named: 'options'),
+          ),
+        ).thenAnswer((invocation) {
+          summaryRequest = List<ChatMessage>.of(
+            invocation.positionalArguments[1] as List<ChatMessage>,
+          );
+          summaryOptions =
+              invocation.namedArguments[#options] as ChatbotMessageOptions;
 
-              return Stream.value(
-                ChatResult<ChatMessage>(
-                  output: ChatMessage.model(
-                    'Model-generated summary; leave saved brief alone.',
-                  ),
-                  usage: const LanguageModelUsage(),
-                ),
-              );
-            });
+          return Stream.value(
+            ChatResult<ChatMessage>(
+              output: ChatMessage.model(
+                'Model-generated summary; leave saved brief alone.',
+              ),
+              usage: const LanguageModelUsage(),
+            ),
+          );
+        });
 
         final result = await fixture.usecase(
           conversationId: 'conv-1',
@@ -287,6 +296,10 @@ void main() {
         );
 
         expect(result.status, CompactionExecutionStatus.success);
+        expect(
+          summaryOptions?.interactive,
+          trigger == CompactionTrigger.manual,
+        );
         final patches = verify(
           () => fixture.mockConversationRepo.patchConversation(
             'conv-1',
@@ -364,15 +377,20 @@ void main() {
       ).thenAnswer((_) async => _makeModelSelection());
       when(() => fixture.mockMessageRepo.getMessagesByConversation('conv-1'))
           .thenAnswer((_) async => messages);
-      when(() => fixture.mockChatbotService.sendMessage(any(), any()))
-          .thenAnswer(
-            (_) => Stream.value(
-              ChatResult<ChatMessage>(
-                output: ChatMessage.model('Manual summary'),
-                usage: const LanguageModelUsage(),
-              ),
-            ),
-          );
+      when(
+        () => fixture.mockChatbotService.sendMessage(
+          any(),
+          any(),
+          options: any(named: 'options'),
+        ),
+      ).thenAnswer(
+        (_) => Stream.value(
+          ChatResult<ChatMessage>(
+            output: ChatMessage.model('Manual summary'),
+            usage: const LanguageModelUsage(),
+          ),
+        ),
+      );
 
       final result = await fixture.usecase(
         conversationId: 'conv-1',
@@ -427,12 +445,17 @@ void main() {
         ).thenAnswer((_) async => _makeModelSelection());
         when(() => fixture.mockMessageRepo.getMessagesByConversation('conv-1'))
             .thenAnswer((_) async => messages);
-        when(() => fixture.mockChatbotService.sendMessage(any(), any()))
-            .thenAnswer((_) {
-              if (!sendStarted.isCompleted) sendStarted.complete();
+        when(
+          () => fixture.mockChatbotService.sendMessage(
+            any(),
+            any(),
+            options: any(named: 'options'),
+          ),
+        ).thenAnswer((_) {
+          if (!sendStarted.isCompleted) sendStarted.complete();
 
-              return summary.stream;
-            });
+          return summary.stream;
+        });
 
         final first = fixture.usecase(
           conversationId: 'conv-1',
@@ -446,8 +469,13 @@ void main() {
         );
 
         expect(duplicate.status, CompactionExecutionStatus.running);
-        verify(() => fixture.mockChatbotService.sendMessage(any(), any()))
-            .called(1);
+        verify(
+          () => fixture.mockChatbotService.sendMessage(
+            any(),
+            any(),
+            options: any(named: 'options'),
+          ),
+        ).called(1);
 
         summary.add(
           ChatResult<ChatMessage>(
@@ -479,8 +507,13 @@ void main() {
       ).thenAnswer((_) async => _makeModelSelection());
       when(() => fixture.mockMessageRepo.getMessagesByConversation('conv-1'))
           .thenAnswer((_) async => messages);
-      when(() => fixture.mockChatbotService.sendMessage(any(), any()))
-          .thenThrow(Exception('API error'));
+      when(
+        () => fixture.mockChatbotService.sendMessage(
+          any(),
+          any(),
+          options: any(named: 'options'),
+        ),
+      ).thenThrow(Exception('API error'));
 
       await expectLater(
         fixture.usecase(
@@ -513,8 +546,13 @@ void main() {
       ).thenAnswer((_) async => _makeModelSelection());
       when(() => fixture.mockMessageRepo.getMessagesByConversation('conv-1'))
           .thenAnswer((_) async => messages);
-      when(() => fixture.mockChatbotService.sendMessage(any(), any()))
-          .thenThrow(Exception('API error'));
+      when(
+        () => fixture.mockChatbotService.sendMessage(
+          any(),
+          any(),
+          options: any(named: 'options'),
+        ),
+      ).thenThrow(Exception('API error'));
 
       expect(
         () => fixture.usecase(
@@ -542,15 +580,20 @@ void main() {
       ).thenAnswer((_) async => _makeModelSelection());
       when(() => fixture.mockMessageRepo.getMessagesByConversation('conv-1'))
           .thenAnswer((_) async => messages);
-      when(() => fixture.mockChatbotService.sendMessage(any(), any()))
-          .thenAnswer(
-            (_) => Stream.value(
-              ChatResult<ChatMessage>(
-                output: ChatMessage.model('Summary'),
-                usage: const LanguageModelUsage(),
-              ),
-            ),
-          );
+      when(
+        () => fixture.mockChatbotService.sendMessage(
+          any(),
+          any(),
+          options: any(named: 'options'),
+        ),
+      ).thenAnswer(
+        (_) => Stream.value(
+          ChatResult<ChatMessage>(
+            output: ChatMessage.model('Summary'),
+            usage: const LanguageModelUsage(),
+          ),
+        ),
+      );
 
       final result = await fixture.usecase(
         conversationId: 'conv-1',
@@ -671,15 +714,20 @@ void main() {
       ).thenAnswer((_) async => _makeModelSelection());
       when(() => fixture.mockMessageRepo.getMessagesByConversation('conv-1'))
           .thenAnswer((_) async => messages);
-      when(() => fixture.mockChatbotService.sendMessage(any(), any()))
-          .thenAnswer(
-            (_) => Stream.value(
-              ChatResult<ChatMessage>(
-                output: ChatMessage.model('Summary text'),
-                usage: const LanguageModelUsage(),
-              ),
-            ),
-          );
+      when(
+        () => fixture.mockChatbotService.sendMessage(
+          any(),
+          any(),
+          options: any(named: 'options'),
+        ),
+      ).thenAnswer(
+        (_) => Stream.value(
+          ChatResult<ChatMessage>(
+            output: ChatMessage.model('Summary text'),
+            usage: const LanguageModelUsage(),
+          ),
+        ),
+      );
 
       final result = await fixture.usecase(
         conversationId: 'conv-1',
@@ -707,8 +755,13 @@ void main() {
       ).thenAnswer((_) async => _makeModelSelection());
       when(() => fixture.mockMessageRepo.getMessagesByConversation('conv-1'))
           .thenAnswer((_) async => messages);
-      when(() => fixture.mockChatbotService.sendMessage(any(), any()))
-          .thenThrow(Exception('API error'));
+      when(
+        () => fixture.mockChatbotService.sendMessage(
+          any(),
+          any(),
+          options: any(named: 'options'),
+        ),
+      ).thenThrow(Exception('API error'));
 
       expect(
         () => fixture.usecase(
@@ -736,8 +789,13 @@ void main() {
       ).thenAnswer((_) async => _makeModelSelection());
       when(() => fixture.mockMessageRepo.getMessagesByConversation('conv-1'))
           .thenAnswer((_) async => messages);
-      when(() => fixture.mockChatbotService.sendMessage(any(), any()))
-          .thenThrow(Exception('API error'));
+      when(
+        () => fixture.mockChatbotService.sendMessage(
+          any(),
+          any(),
+          options: any(named: 'options'),
+        ),
+      ).thenThrow(Exception('API error'));
 
       try {
         final _ = await fixture.usecase(
@@ -774,15 +832,20 @@ void main() {
       ).thenAnswer((_) async => _makeModelSelection());
       when(() => fixture.mockMessageRepo.getMessagesByConversation('conv-1'))
           .thenAnswer((_) async => messages);
-      when(() => fixture.mockChatbotService.sendMessage(any(), any()))
-          .thenAnswer(
-            (_) => Stream.value(
-              ChatResult<ChatMessage>(
-                output: ChatMessage.model('Summary'),
-                usage: const LanguageModelUsage(),
-              ),
-            ),
-          );
+      when(
+        () => fixture.mockChatbotService.sendMessage(
+          any(),
+          any(),
+          options: any(named: 'options'),
+        ),
+      ).thenAnswer(
+        (_) => Stream.value(
+          ChatResult<ChatMessage>(
+            output: ChatMessage.model('Summary'),
+            usage: const LanguageModelUsage(),
+          ),
+        ),
+      );
 
       final _ = await fixture.usecase(
         conversationId: 'conv-1',
@@ -790,9 +853,13 @@ void main() {
       );
 
       expect(
-        () =>
-            verify(() => fixture.mockChatbotService.sendMessage(any(), any()))
-                .called(1),
+        () => verify(
+          () => fixture.mockChatbotService.sendMessage(
+            any(),
+            any(),
+            options: any(named: 'options'),
+          ),
+        ).called(1),
         returnsNormally,
       );
     });
@@ -818,15 +885,20 @@ void main() {
         when(
           () => fixture.mockMessageRepo.getMessagesByConversation('fork-conv'),
         ).thenAnswer((_) async => transcript.messages);
-        when(() => fixture.mockChatbotService.sendMessage(any(), any()))
-            .thenAnswer(
-              (_) => Stream.value(
-                ChatResult<ChatMessage>(
-                  output: ChatMessage.model('Summary'),
-                  usage: const LanguageModelUsage(),
-                ),
-              ),
-            );
+        when(
+          () => fixture.mockChatbotService.sendMessage(
+            any(),
+            any(),
+            options: any(named: 'options'),
+          ),
+        ).thenAnswer(
+          (_) => Stream.value(
+            ChatResult<ChatMessage>(
+              output: ChatMessage.model('Summary'),
+              usage: const LanguageModelUsage(),
+            ),
+          ),
+        );
 
         final _ = await fixture.usecase(
           conversationId: 'fork-conv',
@@ -838,6 +910,7 @@ void main() {
                   () => fixture.mockChatbotService.sendMessage(
                     any(),
                     captureAny(),
+                    options: any(named: 'options'),
                   ),
                 ).captured.single
                 as List<ChatMessage>;
@@ -959,15 +1032,20 @@ void main() {
         ).thenAnswer((_) async => _makeModelSelection());
         when(() => fixture.mockMessageRepo.getMessagesByConversation('conv-1'))
             .thenAnswer((_) async => messages);
-        when(() => fixture.mockChatbotService.sendMessage(any(), any()))
-            .thenAnswer(
-              (_) => Stream.value(
-                ChatResult<ChatMessage>(
-                  output: ChatMessage.model('Summary'),
-                  usage: const LanguageModelUsage(),
-                ),
-              ),
-            );
+        when(
+          () => fixture.mockChatbotService.sendMessage(
+            any(),
+            any(),
+            options: any(named: 'options'),
+          ),
+        ).thenAnswer(
+          (_) => Stream.value(
+            ChatResult<ChatMessage>(
+              output: ChatMessage.model('Summary'),
+              usage: const LanguageModelUsage(),
+            ),
+          ),
+        );
 
         final _ = await fixture.usecase(
           conversationId: 'conv-1',

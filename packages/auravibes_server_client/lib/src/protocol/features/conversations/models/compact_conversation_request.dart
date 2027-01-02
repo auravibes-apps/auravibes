@@ -16,6 +16,7 @@ abstract class CompactConversationRequest
     implements _isc.SerializableModel, _isc.ProtocolSerialization {
   CompactConversationRequest._({
     required this.workspaceId,
+    this.providerGrantId,
     required this.requestId,
     required this.conversationId,
     required this.expectedConversationRevision,
@@ -23,6 +24,7 @@ abstract class CompactConversationRequest
 
   factory CompactConversationRequest({
     required int workspaceId,
+    int? providerGrantId,
     required String requestId,
     required String conversationId,
     required int expectedConversationRevision,
@@ -33,6 +35,7 @@ abstract class CompactConversationRequest
   ) {
     return CompactConversationRequest(
       workspaceId: jsonSerialization['workspaceId'] as int,
+      providerGrantId: jsonSerialization['providerGrantId'] as int?,
       requestId: jsonSerialization['requestId'] as String,
       conversationId: jsonSerialization['conversationId'] as String,
       expectedConversationRevision:
@@ -41,6 +44,8 @@ abstract class CompactConversationRequest
   }
 
   int workspaceId;
+
+  int? providerGrantId;
 
   String requestId;
 
@@ -53,6 +58,7 @@ abstract class CompactConversationRequest
   @_isc.useResult
   CompactConversationRequest copyWith({
     int? workspaceId,
+    int? providerGrantId,
     String? requestId,
     String? conversationId,
     int? expectedConversationRevision,
@@ -62,6 +68,7 @@ abstract class CompactConversationRequest
     return {
       '__className__': 'CompactConversationRequest',
       'workspaceId': workspaceId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
       'requestId': requestId,
       'conversationId': conversationId,
       'expectedConversationRevision': expectedConversationRevision,
@@ -73,6 +80,7 @@ abstract class CompactConversationRequest
     return {
       '__className__': 'CompactConversationRequest',
       'workspaceId': workspaceId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
       'requestId': requestId,
       'conversationId': conversationId,
       'expectedConversationRevision': expectedConversationRevision,
@@ -85,14 +93,18 @@ abstract class CompactConversationRequest
   }
 }
 
+class _Undefined {}
+
 class _CompactConversationRequestImpl extends CompactConversationRequest {
   _CompactConversationRequestImpl({
     required int workspaceId,
+    int? providerGrantId,
     required String requestId,
     required String conversationId,
     required int expectedConversationRevision,
   }) : super._(
          workspaceId: workspaceId,
+         providerGrantId: providerGrantId,
          requestId: requestId,
          conversationId: conversationId,
          expectedConversationRevision: expectedConversationRevision,
@@ -104,12 +116,16 @@ class _CompactConversationRequestImpl extends CompactConversationRequest {
   @override
   CompactConversationRequest copyWith({
     int? workspaceId,
+    Object? providerGrantId = _Undefined,
     String? requestId,
     String? conversationId,
     int? expectedConversationRevision,
   }) {
     return CompactConversationRequest(
       workspaceId: workspaceId ?? this.workspaceId,
+      providerGrantId: providerGrantId is int?
+          ? providerGrantId
+          : this.providerGrantId,
       requestId: requestId ?? this.requestId,
       conversationId: conversationId ?? this.conversationId,
       expectedConversationRevision:

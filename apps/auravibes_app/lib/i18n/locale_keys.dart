@@ -1951,11 +1951,20 @@ abstract class LocaleKeys {
   static const tool_call_status_pending = 'tool_call_status.pending';
   static const chat_sharing_title = 'chat_sharing.title';
   static const chat_sharing_body = 'chat_sharing.body';
+  static const chat_sharing_persistent_body = 'chat_sharing.persistent_body';
   static const chat_sharing_cloud_title = 'chat_sharing.cloud_title';
   static const chat_sharing_cloud_body = 'chat_sharing.cloud_body';
+  static const chat_sharing_cloud_disclosed_body =
+      'chat_sharing.cloud_disclosed_body';
+  static const chat_sharing_cloud_unknown_body =
+      'chat_sharing.cloud_unknown_body';
   static const chat_sharing_allow = 'chat_sharing.allow';
   static const chat_sharing_revoke = 'chat_sharing.revoke';
   static const chat_sharing_revoked = 'chat_sharing.revoked';
+  static const chat_sharing_revoke_error = 'chat_sharing.revoke_error';
+  static const chat_sharing_restore_title = 'chat_sharing.restore_title';
+  static const chat_sharing_restore_body = 'chat_sharing.restore_body';
+  static const chat_sharing_restore_confirm = 'chat_sharing.restore_confirm';
   static const chat_sharing_denied = 'chat_sharing.denied';
   static const common_enable_named = 'common.enable_named';
   static const common_enable_all_tools_named = 'common.enable_all_tools_named';

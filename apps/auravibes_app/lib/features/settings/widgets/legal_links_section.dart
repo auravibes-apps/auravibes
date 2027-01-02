@@ -1,4 +1,5 @@
 import 'package:auravibes_app/features/chats/providers/chat_sharing_consent_provider.dart';
+import 'package:auravibes_app/features/chats/usecases/chat_sharing_consent_usecase.dart';
 import 'package:auravibes_app/i18n/locale_keys.dart';
 import 'package:auravibes_app/utils/open_system_browser.dart';
 import 'package:auravibes_app/widgets/text_locale.dart';
@@ -36,16 +37,52 @@ class const _RevokeChatSharingTile() extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => AuraTile(
     child: const TextLocale(LocaleKeys.chat_sharing_revoke),
-    onTap: () => _revoke(context, ref),
+    onTap: () => _revokeSharing(context, ref.read(chatSharingConsentProvider)),
     variant: .ghost,
     identifier: 'settings_revoke_chat_sharing',
   );
+}
 
-  void _revoke(BuildContext context, WidgetRef ref) {
-    ref.read(chatSharingConsentProvider).revokeAll();
+Future<void> _revokeSharing(
+  BuildContext context,
+  ChatSharingConsent consent, {
+  bool accountsRestored = false,
+}) async {
+  try {
+    await consent.revokeAll(accountsRestored: accountsRestored);
+    if (!context.mounted) return;
     final _ = AuraSnackBars.show(
       context: context,
       content: const TextLocale(LocaleKeys.chat_sharing_revoked),
+    );
+  } on CloudSharingSnapshotUnknownException {
+    if (!context.mounted) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const TextLocale(LocaleKeys.chat_sharing_restore_title),
+        content: const TextLocale(LocaleKeys.chat_sharing_restore_body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const TextLocale(LocaleKeys.common_cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const TextLocale(LocaleKeys.chat_sharing_restore_confirm),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true && context.mounted) {
+      await _revokeSharing(context, consent, accountsRestored: true);
+    }
+  } on Object {
+    if (!context.mounted) return;
+    final _ = AuraSnackBars.show(
+      context: context,
+      content: const TextLocale(LocaleKeys.chat_sharing_revoke_error),
+      variant: .error,
     );
   }
 }

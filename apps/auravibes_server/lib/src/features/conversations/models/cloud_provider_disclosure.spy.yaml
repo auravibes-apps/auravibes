@@ -1,0 +1,10 @@
+class: CloudProviderDisclosure
+fields:
+  recipient: String
+  recipientRoute: String
+  downstreamRecipientUnknown: bool
+  routeRevision: String
+  scopeRevision: String
+  dataCategories: List<String>
+  consentVersion: int
+  grantId: int?

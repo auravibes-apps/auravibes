@@ -1,6 +1,6 @@
 import 'package:auravibes_app/domain/entities/compaction_settings.dart';
 import 'package:auravibes_app/features/chats/providers/chat_sharing_consent_provider.dart';
-import 'package:auravibes_app/features/chats/services/chat_sharing_consent.dart';
+import 'package:auravibes_app/features/chats/usecases/chat_sharing_consent_usecase.dart';
 import 'package:auravibes_app/features/models/providers/workspace_model_selections_providers.dart';
 import 'package:auravibes_app/features/settings/models/app_language_preference.dart';
 import 'package:auravibes_app/features/settings/notifiers/accent_hue.dart';
@@ -30,11 +30,13 @@ Future<void> _pumpSettingsScreen(
   WidgetTester tester, {
   bool initializeLocalization = false,
   ChatSharingConsent? consent,
+  Locale locale = const Locale('en'),
 }) async {
   await tester.runAsync(() async {
     if (initializeLocalization) await EasyLocalization.ensureInitialized();
     await tester.pumpWidget(
       TestableApp(
+        startLocale: locale,
         child: AuraThemeScope(
           theme: .light,
           child: Theme(
@@ -73,6 +75,53 @@ Future<void> _waitForLanguagePreference(
 }
 
 void main() {
+  for (final language in ['en', 'es']) {
+    testWidgets('$language unknown cloud snapshot requires confirmation', (
+      tester,
+    ) async {
+      var attempts = 0;
+      final consent = ChatSharingConsent(
+        prompt: (_) async => true,
+        revokeRemote: () async {
+          attempts++;
+          if (attempts <= 2) throw const CloudSharingSnapshotUnknownException();
+        },
+      );
+      await _pumpSettingsScreen(
+        tester,
+        consent: consent,
+        locale: Locale(language),
+      );
+      final tile = find.bySemanticsIdentifier('settings_revoke_chat_sharing');
+      await tester.ensureVisible(tile);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          language == 'en'
+              ? 'Reconnect your cloud accounts'
+              : 'Vuelve a conectar tus cuentas en la nube',
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text(language == 'en' ? 'Cancel' : 'Cancelar'));
+      await tester.pumpAndSettle();
+      expect(attempts, 1);
+      await tester.tap(tile);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.text(
+          language == 'en'
+              ? 'All accounts reconnected'
+              : 'Todas las cuentas reconectadas',
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(attempts, 3);
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+  }
+
   testWidgets('revoking chat sharing in settings clears the grant', (
     tester,
   ) async {
@@ -89,6 +138,47 @@ void main() {
     await tester.pump();
     expect(await consent.authorize(destination, interactive: false), isFalse);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('reports failed cloud withdrawal and permits retry', (
+    tester,
+  ) async {
+    var attempts = 0;
+    final consent = ChatSharingConsent(
+      prompt: (_) async => true,
+      revokeRemote: () async {
+        attempts++;
+        if (attempts == 1) throw StateError('offline');
+      },
+    );
+    await _pumpSettingsScreen(tester, consent: consent);
+    final tile = find.bySemanticsIdentifier('settings_revoke_chat_sharing');
+    await tester.ensureVisible(tile);
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(
+      find.text(
+        'Could not clear all chat sharing permissions. Connect to your cloud accounts and try again.',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text(
+        'Chat sharing permissions cleared. Cloud work already in progress may continue.',
+      ),
+      findsNothing,
+    );
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    expect(attempts, 2);
+    expect(
+      find.text(
+        'Chat sharing permissions cleared. Cloud work already in progress may continue.',
+      ),
+      findsOneWidget,
+    );
   });
 
   test('constructor sets workspaceId', () {

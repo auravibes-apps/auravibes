@@ -1379,12 +1379,19 @@
   "chat_sharing": {
     "title": "¿Compartir chats con {}?",
     "body": "Destino: {}\nModelo: {}\n\nPara generar respuestas, resúmenes y títulos, AuraVibes envía tus mensajes, historial de chat, archivos adjuntos y resultados de herramientas a este servicio de IA. Pueden contener información personal. El servicio puede reenviarlos al proveedor del modelo.\n\n¿Permites esto para todos los chats que usen esta conexión y este modelo hasta que reinicies la aplicación?",
+    "persistent_body": "Destino: {}\nModelo: {}\n\nPara generar respuestas, resúmenes y títulos, AuraVibes envía tus mensajes, historial de chat, archivos adjuntos y resultados de herramientas a este servicio de IA. Pueden contener información personal.\n\n¿Permites que futuros chats de este espacio de trabajo se compartan con este proveedor? Puedes revocar el permiso en Configuración.",
     "cloud_title": "¿Compartir chats con el espacio de trabajo en la nube {}?",
     "cloud_body": "Destino: {}\n\nPara generar respuestas y ejecutar herramientas, AuraVibes envía tus mensajes, historial de chat, archivos adjuntos y resultados de herramientas a este espacio de trabajo en la nube. Pueden contener información personal. El espacio de trabajo en la nube puede reenviarlos a su proveedor de modelo de IA configurado.\n\n¿Permites esto para todos los chats de este espacio de trabajo en la nube hasta que reinicies la aplicación?",
+    "cloud_disclosed_body": "Espacio de trabajo en la nube: {}\nProveedor de IA: {}\n\nPara generar respuestas y ejecutar herramientas, el espacio de trabajo en la nube recibe tus mensajes, historial de chat, archivos adjuntos y resultados de herramientas, y los envía a este proveedor de IA. Pueden contener información personal. No se han identificado otros procesadores usados para almacenamiento o análisis de seguridad.\n\n¿Permites compartir en futuras solicitudes de chat de este espacio de trabajo? Puedes desactivar el uso compartido en Configuración. Los datos ya enviados no se pueden recuperar.",
+    "cloud_unknown_body": "Espacio de trabajo en la nube: {}\nServicio de IA configurado: {}\n\nEl espacio de trabajo en la nube envía tus mensajes, historial de chat, archivos adjuntos y resultados de herramientas a este servicio. Pueden contener información personal. El servicio puede reenviarlos a otros destinatarios, pero se desconoce quiénes son. No se han identificado otros procesadores usados para almacenamiento o análisis de seguridad.\n\n¿Permites compartir en futuras solicitudes de chat de este espacio de trabajo? Puedes desactivar el uso compartido en Configuración. Los datos ya enviados no se pueden recuperar.",
     "allow": "Permitir compartir",
     "revoke": "Revocar permisos para compartir chats",
     "revoked": "Se borraron los permisos para compartir chats. El trabajo en la nube que ya esté en curso puede continuar.",
-    "denied": "Se canceló el envío. No se envió nada al servicio de IA."
+    "revoke_error": "No se pudieron borrar todos los permisos para compartir chats. Conéctate a tus cuentas en la nube e inténtalo de nuevo.",
+    "restore_title": "Vuelve a conectar tus cuentas en la nube",
+    "restore_body": "AuraVibes no pudo determinar en qué cuentas debe revocar el permiso. Vuelve a conectar todas las cuentas en la nube que tenían sesión iniciada cuando solicitaste la revocación. Confirma solo cuando todas estén disponibles; de lo contrario, una cuenta ausente podría seguir compartiendo.",
+    "restore_confirm": "Todas las cuentas reconectadas",
+    "denied": "Se canceló el envío."
   },
   "common": {
     "enable_named": "Habilitar {}",

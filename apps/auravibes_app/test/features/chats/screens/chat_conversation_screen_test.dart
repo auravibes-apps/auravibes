@@ -2489,7 +2489,10 @@ CloudTurnUsecase _cloudTurnUsecase(_CloudConversationEndpoint endpoint) {
   when(() => gateway.client).thenReturn(client);
   when(() => client.conversation).thenReturn(endpoint);
 
-  return CloudTurnUsecase(.new(gateway));
+  return CloudTurnUsecase(
+    .new(gateway),
+    isSharingAuthorized: (_, {required interactive}) async => true,
+  );
 }
 
 CloudConversationState _cloudState({

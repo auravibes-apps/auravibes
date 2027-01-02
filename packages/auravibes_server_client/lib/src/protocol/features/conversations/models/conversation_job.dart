@@ -18,6 +18,8 @@ abstract class ConversationJob
     this.id,
     required this.workspaceId,
     required this.conversationId,
+    this.providerGrantId,
+    bool? sharingConsentRequired,
     this.turnId,
     required this.requestId,
     required this.kind,
@@ -33,12 +35,14 @@ abstract class ConversationJob
     this.lastErrorCode,
     required this.createdAt,
     required this.updatedAt,
-  });
+  }) : sharingConsentRequired = sharingConsentRequired ?? false;
 
   factory ConversationJob({
     int? id,
     required int workspaceId,
     required int conversationId,
+    int? providerGrantId,
+    bool? sharingConsentRequired,
     int? turnId,
     required String requestId,
     required String kind,
@@ -61,6 +65,13 @@ abstract class ConversationJob
       id: jsonSerialization['id'] as int?,
       workspaceId: jsonSerialization['workspaceId'] as int,
       conversationId: jsonSerialization['conversationId'] as int,
+      providerGrantId: jsonSerialization['providerGrantId'] as int?,
+      sharingConsentRequired:
+          jsonSerialization['sharingConsentRequired'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(
+              jsonSerialization['sharingConsentRequired'],
+            ),
       turnId: jsonSerialization['turnId'] as int?,
       requestId: jsonSerialization['requestId'] as String,
       kind: jsonSerialization['kind'] as String,
@@ -97,6 +108,10 @@ abstract class ConversationJob
   int workspaceId;
 
   int conversationId;
+
+  int? providerGrantId;
+
+  bool sharingConsentRequired;
 
   int? turnId;
 
@@ -135,6 +150,8 @@ abstract class ConversationJob
     int? id,
     int? workspaceId,
     int? conversationId,
+    int? providerGrantId,
+    bool? sharingConsentRequired,
     int? turnId,
     String? requestId,
     String? kind,
@@ -158,6 +175,8 @@ abstract class ConversationJob
       if (id != null) 'id': id,
       'workspaceId': workspaceId,
       'conversationId': conversationId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
+      'sharingConsentRequired': sharingConsentRequired,
       if (turnId != null) 'turnId': turnId,
       'requestId': requestId,
       'kind': kind,
@@ -183,6 +202,8 @@ abstract class ConversationJob
       if (id != null) 'id': id,
       'workspaceId': workspaceId,
       'conversationId': conversationId,
+      if (providerGrantId != null) 'providerGrantId': providerGrantId,
+      'sharingConsentRequired': sharingConsentRequired,
       if (turnId != null) 'turnId': turnId,
       'requestId': requestId,
       'kind': kind,
@@ -214,6 +235,8 @@ class _ConversationJobImpl extends ConversationJob {
     int? id,
     required int workspaceId,
     required int conversationId,
+    int? providerGrantId,
+    bool? sharingConsentRequired,
     int? turnId,
     required String requestId,
     required String kind,
@@ -233,6 +256,8 @@ class _ConversationJobImpl extends ConversationJob {
          id: id,
          workspaceId: workspaceId,
          conversationId: conversationId,
+         providerGrantId: providerGrantId,
+         sharingConsentRequired: sharingConsentRequired,
          turnId: turnId,
          requestId: requestId,
          kind: kind,
@@ -258,6 +283,8 @@ class _ConversationJobImpl extends ConversationJob {
     Object? id = _Undefined,
     int? workspaceId,
     int? conversationId,
+    Object? providerGrantId = _Undefined,
+    bool? sharingConsentRequired,
     Object? turnId = _Undefined,
     String? requestId,
     String? kind,
@@ -278,6 +305,11 @@ class _ConversationJobImpl extends ConversationJob {
       id: id is int? ? id : this.id,
       workspaceId: workspaceId ?? this.workspaceId,
       conversationId: conversationId ?? this.conversationId,
+      providerGrantId: providerGrantId is int?
+          ? providerGrantId
+          : this.providerGrantId,
+      sharingConsentRequired:
+          sharingConsentRequired ?? this.sharingConsentRequired,
       turnId: turnId is int? ? turnId : this.turnId,
       requestId: requestId ?? this.requestId,
       kind: kind ?? this.kind,

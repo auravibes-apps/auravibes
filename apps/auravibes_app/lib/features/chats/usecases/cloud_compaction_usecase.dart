@@ -55,7 +55,14 @@ Future<CompactionExecutionState> _completeCompactionRun(
 }
 
 Future<void> _completeCompaction(_CloudCompactionRequest request) async {
-  final result = await request.conversations.compact(request.conversation);
+  final grantId = await request.turns.providerGrantFor(
+    request.conversation.id,
+    interactive: request.trigger != CompactionTrigger.auto,
+  );
+  final result = await request.conversations.compact(
+    request.conversation,
+    providerGrantId: grantId,
+  );
   final turnId = result.turnId;
   if (turnId == null) throw const CompactionUnavailableException();
 

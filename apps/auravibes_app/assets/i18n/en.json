@@ -1379,12 +1379,19 @@
   "chat_sharing": {
     "title": "Share chats with {}?",
     "body": "Destination: {}\nModel: {}\n\nTo generate replies, summaries and titles, AuraVibes sends your messages, chat history, attachments and tool results to this AI service. These may contain personal information. The service may forward them to the model provider.\n\nAllow this for all chats using this connection and model until you restart the app?",
+    "persistent_body": "Destination: {}\nModel: {}\n\nTo generate replies, summaries and titles, AuraVibes sends your messages, chat history, attachments and tool results to this AI service. These may contain personal information.\n\nAllow future chats in this workspace to share with this provider? You can revoke permission in Settings.",
     "cloud_title": "Share chats with cloud workspace {}?",
     "cloud_body": "Destination: {}\n\nTo generate replies and run tools, AuraVibes sends your messages, chat history, attachments and tool results to this cloud workspace. These may contain personal information. The cloud workspace may forward them to its configured AI model provider.\n\nAllow this for all chats in this cloud workspace until you restart the app?",
+    "cloud_disclosed_body": "Cloud workspace: {}\nAI provider: {}\n\nTo generate replies and run tools, the cloud workspace receives your messages, chat history, attachments and tool results and sends them to this AI provider. These may contain personal information. Other processors used for storage or security scanning have not been identified.\n\nAllow sharing for future chat requests in this workspace? You can turn sharing off in Settings. Data already sent cannot be recalled.",
+    "cloud_unknown_body": "Cloud workspace: {}\nConfigured AI service: {}\n\nThe cloud workspace sends your messages, chat history, attachments and tool results to this service. These may contain personal information. The service may forward them to other recipients, but those recipients are unknown. Other processors used for storage or security scanning have not been identified.\n\nAllow sharing for future chat requests in this workspace? You can turn sharing off in Settings. Data already sent cannot be recalled.",
     "allow": "Allow sharing",
     "revoke": "Revoke chat sharing permissions",
     "revoked": "Chat sharing permissions cleared. Cloud work already in progress may continue.",
-    "denied": "Sharing canceled. Nothing was sent to the AI service."
+    "revoke_error": "Could not clear all chat sharing permissions. Connect to your cloud accounts and try again.",
+    "restore_title": "Reconnect your cloud accounts",
+    "restore_body": "AuraVibes could not determine which accounts need withdrawal. Reconnect every cloud account that was signed in when you requested withdrawal. Confirm only after all of them are available; otherwise sharing may remain enabled on a missing account.",
+    "restore_confirm": "All accounts reconnected",
+    "denied": "Sharing canceled."
   },
   "common": {
     "enable_named": "Enable {}",

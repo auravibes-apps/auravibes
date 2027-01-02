@@ -1,3 +1,4 @@
+import 'package:auravibes_app/domain/exceptions/chat_sharing_denied_exception.dart';
 import 'package:auravibes_app/features/chats/services/cloud_chat_gateway.dart';
 import 'package:auravibes_app/features/chats/services/cloud_tool_decision_item.dart';
 import 'package:auravibes_app/features/workspaces/services/cloud_app_exception.dart';
@@ -24,20 +25,64 @@ typedef _DecisionRetryRequest = ({
   Future<ConversationMutationResult> Function(int revision) action,
 });
 
-class const CloudTurnUsecase(final CloudChatGateway _gateway) {
+class const CloudTurnUsecase(
+  final CloudChatGateway _gateway, {
+  required final Future<bool> Function(
+    String conversationId, {
+    required bool interactive,
+  })
+  _isSharingAuthorized,
+  final Future<int?> Function(String conversationId)? _providerGrant,
+}) {
   Future<TurnSnapshot> get(String turnId) => _gateway.getTurn(turnId: turnId);
 
-  Future<ConversationMutationResult> decide(_DecisionRequest request) =>
-      _retryStaleDecision(_decisionRetryRequest(request));
+  Future<int?> providerGrantFor(
+    String conversationId, {
+    bool interactive = false,
+  }) async {
+    await _requireSharing(conversationId, interactive: interactive);
+    final grantId = await _providerGrant?.call(conversationId);
+    await _requireSharing(conversationId, interactive: false);
+    return grantId;
+  }
+
+  Future<ConversationMutationResult> decide(_DecisionRequest request) async {
+    int? grantId;
+    if (!request.stopAll) {
+      await _requireSharing(request.conversationId, interactive: true);
+      grantId = await _providerGrant?.call(request.conversationId);
+    }
+    return _retryStaleDecision(_decisionRetryRequest(request, grantId));
+  }
 
   Future<SubmitToolDecisionBatchResult> decideBatch(
     List<CloudToolDecisionItem> calls, {
     required bool approved,
-  }) => _gateway.submitToolDecisionBatch(
-    requestId: _newRequestId(),
-    decision: approved ? 'approve' : 'deny',
-    calls: calls,
-  );
+  }) async {
+    final grants = <String, int>{};
+    for (final conversationId
+        in calls.map((call) => call.conversationId).toSet()) {
+      await _requireSharing(conversationId, interactive: true);
+      final grantId = await _providerGrant?.call(conversationId);
+      if (grantId != null) grants[conversationId] = grantId;
+    }
+    for (final conversationId
+        in calls.map((call) => call.conversationId).toSet()) {
+      await _requireSharing(conversationId, interactive: false);
+    }
+    if (grants.isEmpty)
+      return _gateway.submitToolDecisionBatch(
+        requestId: _newRequestId(),
+        decision: approved ? 'approve' : 'deny',
+        calls: calls,
+      );
+    return _gateway.submitToolDecisionBatch(
+      requestId: _newRequestId(),
+      decision: approved ? 'approve' : 'deny',
+      calls: calls,
+      providerGrantIds: grants,
+    );
+  }
 
   Future<ConversationMutationResult> cancel({
     required String turnId,
@@ -61,12 +106,18 @@ class const CloudTurnUsecase(final CloudChatGateway _gateway) {
     required String conversationId,
     required int projectionRevision,
     String languageCode = 'en',
-  }) => _gateway.continueConversation(
-    requestId: _newRequestId(),
-    conversationId: conversationId,
-    expectedProjectionRevision: projectionRevision,
-    languageCode: languageCode,
-  );
+  }) async {
+    await _requireSharing(conversationId, interactive: true);
+    final grantId = await _providerGrant?.call(conversationId);
+    await _requireSharing(conversationId, interactive: false);
+    return _gateway.continueConversation(
+      requestId: _newRequestId(),
+      conversationId: conversationId,
+      expectedProjectionRevision: projectionRevision,
+      languageCode: languageCode,
+      providerGrantId: grantId,
+    );
+  }
 
   Future<ConversationSnapshot> stopSharedConversation({
     required String conversationId,
@@ -79,7 +130,10 @@ class const CloudTurnUsecase(final CloudChatGateway _gateway) {
 }
 
 extension on CloudTurnUsecase {
-  _DecisionRetryRequest _decisionRetryRequest(_DecisionRequest request) {
+  _DecisionRetryRequest _decisionRetryRequest(
+    _DecisionRequest request,
+    int? grantId,
+  ) {
     final requestId = _newRequestId();
 
     return (
@@ -89,7 +143,7 @@ extension on CloudTurnUsecase {
       argumentsDigest: request.argumentsDigest,
       revision: request.revision,
       action: (expectedRevision) =>
-          _submitDecision(request, requestId, expectedRevision),
+          _submitDecision(request, requestId, expectedRevision, grantId),
     );
   }
 
@@ -97,6 +151,7 @@ extension on CloudTurnUsecase {
     String conversationId, {
     String? languageCode,
   }) async {
+    await _requireSharing(conversationId, interactive: true);
     final conversation = await _gateway.getConversation(conversationId);
     try {
       return await _continueTurn(
@@ -116,12 +171,17 @@ extension on CloudTurnUsecase {
     String conversationId,
     int revision,
     String? languageCode,
-  ) => _gateway.continueTurn(
-    requestId: _newRequestId(),
-    conversationId: conversationId,
-    expectedConversationRevision: revision,
-    languageCode: languageCode,
-  );
+  ) async {
+    await _requireSharing(conversationId, interactive: false);
+    final grantId = await _providerGrant?.call(conversationId);
+    return _gateway.continueTurn(
+      requestId: _newRequestId(),
+      conversationId: conversationId,
+      expectedConversationRevision: revision,
+      languageCode: languageCode,
+      providerGrantId: grantId,
+    );
+  }
 
   Future<ConversationMutationResult> _retryStaleDecision(
     _DecisionRetryRequest request,
@@ -153,17 +213,34 @@ extension on CloudTurnUsecase {
     _DecisionRequest request,
     String requestId,
     int expectedRevision,
-  ) => _gateway.submitToolDecision((
-    requestId: requestId,
-    conversationId: request.conversationId,
-    turnId: request.turnId,
-    toolCallId: request.toolCallId,
-    argumentsDigest: request.argumentsDigest,
-    expectedTurnRevision: expectedRevision,
-    decision: request.approved ? 'approve' : 'deny',
-    stopAll: request.stopAll,
-    editedArgumentsJson: request.editedArgumentsJson,
-  ));
+    int? grantId,
+  ) async {
+    if (!request.stopAll)
+      await _requireSharing(request.conversationId, interactive: false);
+    final decision = (
+      requestId: requestId,
+      conversationId: request.conversationId,
+      turnId: request.turnId,
+      toolCallId: request.toolCallId,
+      argumentsDigest: request.argumentsDigest,
+      expectedTurnRevision: expectedRevision,
+      decision: request.approved ? 'approve' : 'deny',
+      stopAll: request.stopAll,
+      editedArgumentsJson: request.editedArgumentsJson,
+    );
+    return grantId == null
+        ? _gateway.submitToolDecision(decision)
+        : _gateway.submitToolDecision(decision, providerGrantId: grantId);
+  }
+
+  Future<void> _requireSharing(
+    String conversationId, {
+    required bool interactive,
+  }) async {
+    if (!await _isSharingAuthorized(conversationId, interactive: interactive)) {
+      throw const ChatSharingDeniedException();
+    }
+  }
 
   bool _matchesPendingCall(
     ConversationToolCallView? call,

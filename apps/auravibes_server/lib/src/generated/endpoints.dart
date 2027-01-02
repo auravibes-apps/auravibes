@@ -206,6 +206,7 @@ import '../auth/email_idp_endpoint.dart' as _iuc1hd5t;
 import '../auth/jwt_refresh_endpoint.dart' as _inwq3ztq;
 import '../features/accounts/account_endpoint.dart' as _iytsp81w;
 import '../features/agents/agent_catalog_endpoint.dart' as _ivvm0cyi;
+import '../features/conversations/cloud_sharing_endpoint.dart' as _ia3rcdnv;
 import '../features/conversations/conversation_endpoint.dart' as _ie3ymqip;
 import '../features/mcp_catalog/mcp_catalog_endpoint.dart' as _iuv55i4c;
 import '../features/mcp_servers/mcp_server_endpoint.dart' as _im1tu8co;
@@ -265,6 +266,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'agentCatalog',
+          null,
+        ),
+      'cloudSharing': _ia3rcdnv.CloudSharingEndpoint()
+        ..initialize(
+          server,
+          'cloudSharing',
           null,
         ),
       'conversation': _ie3ymqip.ConversationEndpoint()
@@ -644,6 +651,125 @@ class Endpoints extends _is.EndpointDispatch {
                       .getResources(
                         session,
                         params['request'],
+                      ),
+        ),
+      },
+    );
+    connectors['cloudSharing'] = _is.EndpointConnector(
+      name: 'cloudSharing',
+      endpoint: endpoints['cloudSharing']!,
+      methodConnectors: {
+        'revokeAllForAccount': _is.MethodConnector(
+          name: 'revokeAllForAccount',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['cloudSharing'] as _ia3rcdnv.CloudSharingEndpoint)
+                      .revokeAllForAccount(session),
+        ),
+        'disclose': _is.MethodConnector(
+          name: 'disclose',
+          params: {
+            'workspaceId': _is.ParameterDescription(
+              name: 'workspaceId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'selectionId': _is.ParameterDescription(
+              name: 'selectionId',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'expectedUserId': _is.ParameterDescription(
+              name: 'expectedUserId',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['cloudSharing'] as _ia3rcdnv.CloudSharingEndpoint)
+                      .disclose(
+                        session,
+                        params['workspaceId'],
+                        params['selectionId'],
+                        params['expectedUserId'],
+                      ),
+        ),
+        'approve': _is.MethodConnector(
+          name: 'approve',
+          params: {
+            'workspaceId': _is.ParameterDescription(
+              name: 'workspaceId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'selectionId': _is.ParameterDescription(
+              name: 'selectionId',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'routeRevision': _is.ParameterDescription(
+              name: 'routeRevision',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'scopeRevision': _is.ParameterDescription(
+              name: 'scopeRevision',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'consentVersion': _is.ParameterDescription(
+              name: 'consentVersion',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'expectedUserId': _is.ParameterDescription(
+              name: 'expectedUserId',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['cloudSharing'] as _ia3rcdnv.CloudSharingEndpoint)
+                      .approve(
+                        session,
+                        params['workspaceId'],
+                        params['selectionId'],
+                        params['routeRevision'],
+                        params['scopeRevision'],
+                        params['consentVersion'],
+                        params['expectedUserId'],
+                      ),
+        ),
+        'revokeAll': _is.MethodConnector(
+          name: 'revokeAll',
+          params: {
+            'workspaceId': _is.ParameterDescription(
+              name: 'workspaceId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['cloudSharing'] as _ia3rcdnv.CloudSharingEndpoint)
+                      .revokeAll(
+                        session,
+                        params['workspaceId'],
                       ),
         ),
       },

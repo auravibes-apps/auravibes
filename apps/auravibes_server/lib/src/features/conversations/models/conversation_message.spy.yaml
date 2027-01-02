@@ -3,6 +3,8 @@ table: conversation_message
 fields:
   workspaceId: int, relation(parent=cloud_workspace, onDelete=NoAction)
   conversationId: int, relation(parent=conversation, onDelete=NoAction)
+  providerGrantId: int?
+  sharingConsentRequired: bool, default=false
   stableId: String
   turnId: int?, relation(parent=conversation_turn, onDelete=NoAction)
   role: String

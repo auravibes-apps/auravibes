@@ -15,6 +15,7 @@ import '../../workspace_state/workspace_secret_resolver.dart';
 import '../domain/conversation_values.dart';
 import '../repositories/conversation_repository.dart' as conversation_repo;
 import 'a2ui_protocol.dart';
+import 'cloud_provider_route.dart';
 import 'conversation_host_effects.dart';
 import 'server_agent_guidance.dart';
 import 'server_tool_executor.dart';
@@ -762,6 +763,7 @@ final class const ServerConversationEngineHost({
                 workspaceId: job.workspaceId,
                 userId: turn.initiatorUserId,
                 turnId: turn.id!,
+                config: config,
                 start: () =>
                     providerTransport?.call(body) ??
                     _transport(
@@ -1447,6 +1449,7 @@ final class const ServerConversationEngineHost({
         workspaceId: job.workspaceId,
         userId: actorUserId,
         turnId: null,
+        config: config,
         start: () =>
             providerTransport?.call(body) ??
             _transport(
@@ -1573,6 +1576,30 @@ final class const ServerConversationEngineHost({
     ConversationJob job,
     List<ConversationMessage> messages,
   ) async {
+    final turnId = job.turnId;
+    final turn = turnId == null
+        ? null
+        : await ConversationTurn.db.findById(session, turnId);
+    if ((turnId != null && turn == null) ||
+        (job.sharingConsentRequired &&
+            job.kind == ConversationJobKinds.turn &&
+            turnId == null) ||
+        (job.sharingConsentRequired && job.providerGrantId == null) ||
+        (turn?.sharingConsentRequired == true &&
+            turn?.providerGrantId == null) ||
+        (turn?.additionalSharingConsentRequired == true &&
+            (turn?.additionalProviderGrantIds == null ||
+                turn!.additionalProviderGrantIds!.isEmpty)) ||
+        (turn?.additionalProviderGrantIds != null &&
+            turn?.providerGrantId == null)) {
+      throw const ConversationEngineConfigurationException('provider_grant');
+    }
+    final grantId = job.providerGrantId ?? turn?.providerGrantId;
+    if (job.providerGrantId != null &&
+        turn?.providerGrantId != null &&
+        job.providerGrantId != turn!.providerGrantId) {
+      throw const ConversationEngineConfigurationException('provider_grant');
+    }
     final payload = job.payloadJson;
     final payloadObject = payload == null
         ? const <String, dynamic>{}
@@ -1713,6 +1740,9 @@ final class const ServerConversationEngineHost({
         : ToolSamplingPolicy.off;
 
     return _ProviderConfig(
+      connection: connection,
+      providerGrantId: grantId,
+      additionalProviderGrantIds: turn?.additionalProviderGrantIds ?? const [],
       providerId: connection.providerId,
       modelId: selection.model.modelId,
       providerSupportsStrictToolSampling: providerSupportsStrict,
@@ -1756,14 +1786,25 @@ final class const ServerConversationEngineHost({
       final request = await client.postUrl(config.uri);
       config.headers.forEach(request.headers.set);
       request.headers.contentType = ContentType.json;
-      request.write(jsonEncode(body));
+      if (config.providerGrantId != null) request.followRedirects = false;
+      final encodedBody = jsonEncode(body);
+      final grantOwners = await _grantOwners(session, config);
       final dispatch = await session.db.transaction((transaction) async {
         await _lockProviderDispatchAccess(
           session,
           workspaceId: workspaceId,
           userId: userId,
+          additionalUserIds: grantOwners.values,
           transaction: transaction,
         );
+        await _requireProviderGrant(
+          session,
+          config: config,
+          workspaceId: workspaceId,
+          grantOwners: grantOwners,
+          transaction: transaction,
+        );
+        request.write(encodedBody);
         // Keep the Future nested in a record. Awaiting request.close here would
         // hold the account/workspace locks for the provider response latency.
         return (
@@ -1812,13 +1853,23 @@ final class const ServerConversationEngineHost({
     required int workspaceId,
     required String userId,
     required int? turnId,
+    required _ProviderConfig config,
     required Future<ProviderTransportResponse> Function() start,
   }) async {
+    final grantOwners = await _grantOwners(session, config);
     final dispatch = await session.db.transaction((transaction) async {
       await _lockProviderDispatchAccess(
         session,
         workspaceId: workspaceId,
         userId: userId,
+        additionalUserIds: grantOwners.values,
+        transaction: transaction,
+      );
+      await _requireProviderGrant(
+        session,
+        config: config,
+        workspaceId: workspaceId,
+        grantOwners: grantOwners,
         transaction: transaction,
       );
       // Start the callback under the fence but keep its Future nested so the
@@ -1884,13 +1935,17 @@ final class const ServerConversationEngineHost({
     required int workspaceId,
     required String userId,
     required Transaction transaction,
+    Iterable<String> additionalUserIds = const [],
   }) async {
-    final authUser = await const AuthUserLock().lock(
-      session,
-      userId: userId,
-      transaction: transaction,
-    );
-    if (authUser == null) throw const ConversationCancelledException();
+    final userIds = {userId, ...additionalUserIds}.toList()..sort();
+    for (final lockedUserId in userIds) {
+      final authUser = await const AuthUserLock().lock(
+        session,
+        userId: lockedUserId,
+        transaction: transaction,
+      );
+      if (authUser == null) throw const ConversationCancelledException();
+    }
     final workspace = await CloudWorkspace.db.findFirstRow(
       session,
       where: (table) =>
@@ -1911,6 +1966,98 @@ final class const ServerConversationEngineHost({
       lockMode: LockMode.forUpdate,
     );
     if (member == null) throw const ConversationCancelledException();
+  }
+
+  Future<void> _requireProviderGrant(
+    Session session, {
+    required _ProviderConfig config,
+    required int workspaceId,
+    required Map<int, String> grantOwners,
+    required Transaction transaction,
+  }) async {
+    final grantId = config.providerGrantId;
+    if (grantId == null) return;
+    final grant = await CloudProviderGrant.db.findById(
+      session,
+      grantId,
+      transaction: transaction,
+    );
+    final current = await WorkspaceModelConnection.db.findFirstRow(
+      session,
+      where: (table) =>
+          table.workspaceId.equals(workspaceId) &
+          table.connectionId.equals(config.connection.connectionId) &
+          table.deletedAt.equals(null),
+      transaction: transaction,
+    );
+    final route = current == null
+        ? null
+        : cloudProviderRoute(current, config.modelId);
+    final loadedRoute = cloudProviderRoute(config.connection, config.modelId);
+    if (grant == null ||
+        grant.workspaceId != workspaceId ||
+        grant.userId != grantOwners[grantId] ||
+        grant.revokedAt != null ||
+        grant.scopeRevision != cloudProviderScopeRevision ||
+        route == null ||
+        loadedRoute == null ||
+        route != loadedRoute ||
+        grant.routeRevision != route.revision ||
+        grant.recipient != route.recipient) {
+      throw const ConversationCancelledException();
+    }
+    final primaryMember = await WorkspaceMember.db.findFirstRow(
+      session,
+      where: (table) =>
+          table.workspaceId.equals(workspaceId) &
+          table.userId.equals(grant.userId) &
+          table.removedAt.equals(null),
+      transaction: transaction,
+    );
+    if (primaryMember == null) throw const ConversationCancelledException();
+    for (final additionalId in config.additionalProviderGrantIds) {
+      final additional = await CloudProviderGrant.db.findById(
+        session,
+        additionalId,
+        transaction: transaction,
+      );
+      if (additional == null ||
+          additional.userId != grantOwners[additionalId] ||
+          additional.workspaceId != workspaceId ||
+          additional.revokedAt != null ||
+          additional.scopeRevision != cloudProviderScopeRevision ||
+          additional.routeRevision != route.revision ||
+          additional.recipient != route.recipient) {
+        throw const ConversationCancelledException();
+      }
+      final additionalMember = await WorkspaceMember.db.findFirstRow(
+        session,
+        where: (table) =>
+            table.workspaceId.equals(workspaceId) &
+            table.userId.equals(additional.userId) &
+            table.removedAt.equals(null),
+        transaction: transaction,
+      );
+      if (additionalMember == null) {
+        throw const ConversationCancelledException();
+      }
+    }
+  }
+
+  Future<Map<int, String>> _grantOwners(
+    Session session,
+    _ProviderConfig config,
+  ) async {
+    final owners = <int, String>{};
+    for (final id in {
+      if (config.providerGrantId != null) config.providerGrantId!,
+      ...config.additionalProviderGrantIds,
+    }) {
+      final grant = await CloudProviderGrant.db.findById(session, id);
+      if (grant == null) throw const ConversationCancelledException();
+      owners[id] = grant.userId;
+    }
+    return owners;
   }
 }
 
@@ -2213,6 +2360,9 @@ Map<String, dynamic> _jsonObject(String source) {
 }
 
 class const _ProviderConfig({
+  required final WorkspaceModelConnection connection,
+  required final int? providerGrantId,
+  required final List<int> additionalProviderGrantIds,
   required final String providerId,
   required final String modelId,
   required final bool providerSupportsStrictToolSampling,
