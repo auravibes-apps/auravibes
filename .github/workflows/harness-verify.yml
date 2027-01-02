@@ -23,17 +23,24 @@ jobs:
         if: github.event_name == 'pull_request'
         run: git diff --check HEAD^1 HEAD
 
+      - uses: dart-lang/setup-dart@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1
+        with:
+          sdk: 3.14.4
+
+      - name: Resolve isolated harness dependencies
+        run: dart pub get -C tool/harness --enforce-lockfile
+
       - name: Verify instructions, skill references, and evaluation cases
-        run: python3 tool/verify_agent_harness.py
+        run: dart --packages=tool/harness/.dart_tool/package_config.json tool/verify_agent_harness.dart
 
       - name: Run Melos setup behavior evaluations
-        run: python3 tool/run_melos_skill_evals.py
+        run: dart tool/run_melos_skill_evals.dart
 
       - name: Test harness repair diagnostics
-        run: python3 -m unittest discover -s tool -p 'verify_agent_harness_test.py'
+        run: dart --packages=tool/harness/.dart_tool/package_config.json tool/verify_agent_harness_test.dart
 
       - name: Test Melos setup evaluation
-        run: python3 -m unittest discover -s tool -p 'run_melos_skill_evals_test.py'
+        run: dart tool/run_melos_skill_evals_test.dart
 
       - name: Verify project-local Marionette MCP
         shell: bash

@@ -176,53 +176,7 @@ jobs:
           BASELINE_OUTCOME: ${{ steps.capture-baseline.outcome }}
           FEATURE_OUTCOME: ${{ steps.capture-feature.outcome }}
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib, json, os, platform
-
-          root = Path(os.environ['RUNNER_TEMP']) / 'issue-1446-screenshots'
-          root.mkdir(parents=True, exist_ok=True)
-          sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
-          captures = []
-          expected = {
-              'before': (root / 'baseline-sha.txt').read_text().strip()
-              if (root / 'baseline-sha.txt').is_file() else None,
-              'after': os.environ['GITHUB_SHA'],
-          }
-          for phase in ('before', 'after'):
-              for png in sorted((root / phase).glob('*.png')):
-                  sidecar = png.with_suffix('.json')
-                  if not sidecar.is_file():
-                      raise SystemExit('Screenshot has no provenance sidecar: ' + png.name)
-                  metadata = json.loads(sidecar.read_text())
-                  if metadata.get('stage') != phase or metadata.get('sourceFingerprint') != expected[phase]:
-                      raise SystemExit('Screenshot provenance mismatch: ' + png.name)
-                  captures.append({
-                      'stage': phase,
-                      'sourceSha': expected[phase],
-                      'png': str(png.relative_to(root)),
-                      'pngSha256': sha(png),
-                      'sidecar': str(sidecar.relative_to(root)),
-                      'sidecarSha256': sha(sidecar),
-                      'render': metadata,
-                  })
-          if os.environ['BASELINE_OUTCOME'] == 'success' and os.environ['FEATURE_OUTCOME'] == 'success' and len(captures) != 2:
-              raise SystemExit(f'Expected before and after captures, found {len(captures)}')
-          manifest = {
-              'baselineSha': expected['before'],
-              'featureSha': expected['after'],
-              'flutterVersion': os.environ.get('FLUTTER_VERSION'),
-              'host': platform.platform(),
-              'imageOS': os.environ.get('ImageOS'),
-              'imageVersion': os.environ.get('ImageVersion'),
-              'captureOutcomes': {
-                  'before': os.environ['BASELINE_OUTCOME'],
-                  'after': os.environ['FEATURE_OUTCOME'],
-              },
-              'captures': captures,
-          }
-          (root / 'capture-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-          PY
+          dart --packages=tool/standalone_package_config.json tool/ui_evidence.dart labels
 
       - name: Upload before/after screenshots and provenance
         if: always()

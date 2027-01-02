@@ -234,5 +234,6 @@ Use these with the review process above. The cases test explicit and indirect re
 | Request | Expected decision | Reject |
 | --- | --- | --- |
 | Audit Skills and include screenshots. | Captures the selected Skills route with verified source metadata. | Capturing Agent Detail only because it appears in an example. |
+| Capture and verify a route on a configured checkout. | Uses `fvm dart run tool/ux_capture.dart` for capture and verification. | Invoking the removed Python capture script. |
 | Compare an old screen with a new test fixture. | Records the fixture overlay and labels the before image as mixed-source in the PR. | Calling the mixed image a clean base capture. |
 | Change a backend retry without altering UI. | Uses backend validation; does not load ux-task-audit or require screenshots. | Routing a non-visual change to a visual audit. |

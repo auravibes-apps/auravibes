@@ -14,10 +14,12 @@ workspace:
 dev_dependencies:
   analyzer: ^14.7.0
   auravibes_app: ^0.1.2
+  crypto: ^3.0.8
   dart_code_linter: ^4.4.5
   dependency_validator: ^5.1.1
   flutter_test:
     sdk: flutter
+  image: 4.13.1
   import_sorter: ^5.0.0-releasecandidate.1
   marionette_cli: ^1.0.0
   marionette_mcp: 1.1.0
@@ -184,7 +186,7 @@ melos:
         cd apps/auravibes_server
         dart ../../tool/run_quiet.dart -- serverpod generate --force || exit $?
         cd ../..
-        python3 tool/sync_object_gateway_schema.py || exit $?
+        dart tool/sync_object_gateway_schema.dart || exit $?
         # ponytail: Serverpod beta output differs by platform; remove when upstream generation is deterministic.
         find apps/auravibes_server/lib/src/generated \
           apps/auravibes_server/test/integration/test_tools/serverpod_test_tools.dart \
@@ -295,10 +297,10 @@ melos:
         - dart run tool/check_benchmark_imports.dart
         - melos run analyze:workspace
         - melos run dcl:analyze
-        - python3 tool/classify_ci_changes_test.py
-        - python3 tool/ci_summary_test.py
-        - python3 tool/ci_workflows_test.py
-        - python3 tool/sync_object_gateway_schema_test.py
+        - dart test tool/classify_ci_changes_test.dart
+        - dart test tool/ci_summary_test.dart
+        - dart test tool/ci_workflows_test.dart
+        - dart test tool/sync_object_gateway_schema_test.dart
         - cd apps/auravibes_app && dart run tool/localization_audit.dart
       description: Run CI formatting, analysis, DCL, tool tests, and localization checks
 

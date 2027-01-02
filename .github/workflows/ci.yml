@@ -52,15 +52,7 @@ jobs:
           git rev-parse HEAD > "$BASELINE_OUTPUT/revision.txt"
           test "$(cat "$BASELINE_OUTPUT/revision.txt")" = "$GITHUB_SHA"
           uname -a > "$BASELINE_OUTPUT/runner.txt"
-          python3 - <<'PY'
-          import json
-          import os
-          from pathlib import Path
-
-          keys = ["GITHUB_SHA", "GITHUB_REF", "GITHUB_WORKFLOW_SHA", "GITHUB_EVENT_NAME", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "RUNNER_OS", "RUNNER_ARCH"]
-          output = Path(os.environ["BASELINE_OUTPUT"])
-          (output / "environment.json").write_text(json.dumps({key: os.environ.get(key) for key in keys}, indent=2) + "\n")
-          PY
+          dart run ../../tool/mcp_benchmark_evidence.dart environment
           flutter --version --machine > "$BASELINE_OUTPUT/flutter-version.json"
           correctness_status=0
           flutter test test/data/repositories/mcp_catalog_refresh_test.dart \
@@ -92,64 +84,7 @@ jobs:
           BASELINE_OUTPUT: ${{ runner.temp }}/mcp-catalog-baseline
           AURAVIBES_MCP_BENCHMARK_REVISION: ${{ github.sha }}
         run: |
-          python3 - <<'PY'
-          import json
-          import os
-          import sys
-          from pathlib import Path
-
-          output = Path(os.environ["BASELINE_OUTPUT"])
-          output.mkdir(parents=True, exist_ok=True)
-          revision = os.environ["AURAVIBES_MCP_BENCHMARK_REVISION"]
-          expected_cases = {
-              (backend, size, size * percent // 100)
-              for backend in ["sqlite-memory", "sqlite-background-file"]
-              for size in [10, 100, 1000]
-              for percent in [0, 10, 100]
-          }
-          errors = []
-          for name in ["revision.txt", "runner.txt", "environment.json", "flutter-version.json", "correctness.log"]:
-              path = output / name
-              if not path.exists() or not path.read_text().strip():
-                  errors.append(f"Missing capture provenance or log: {name}")
-          source = output / "revision.txt"
-          if source.exists() and source.read_text().strip() != revision:
-              errors.append("Checked-out revision differs from dispatched commit")
-          correctness = output / "correctness-status.txt"
-          if not correctness.exists() or correctness.read_text().strip() != "0":
-              errors.append("Focused correctness checks did not pass")
-          for process in range(1, 6):
-              label = f"baseline-{process}"
-              log = output / f"{label}.log"
-              raw_records = []
-              if log.exists():
-                  for line in log.read_text().splitlines():
-                      start = line.find('{"workload":"mcp_catalog_refresh"')
-                      if start >= 0:
-                          raw_records.append(line[start:])
-              (output / f"{label}.jsonl").write_text("".join(record + "\n" for record in raw_records))
-              status = output / f"{label}-status.txt"
-              if not status.exists() or status.read_text().strip() != "0":
-                  errors.append(f"{label}: process did not pass")
-              cases = []
-              for raw in raw_records:
-                  try:
-                      record = json.loads(raw)
-                      cases.append((record["backend"], record["catalogSize"], record["changedTools"]))
-                      if record["revision"] != revision or record["run"] != label:
-                          errors.append(f"{label}: revision or run label mismatch")
-                      if record["sampleCount"] != 7 or len(record["samples"]) != 7:
-                          errors.append(f"{label}: expected seven samples per case")
-                  except (json.JSONDecodeError, KeyError, TypeError) as error:
-                      errors.append(f"{label}: invalid record: {error}")
-              if len(cases) != 18 or set(cases) != expected_cases:
-                  errors.append(f"{label}: expected all 18 workload cases exactly once")
-          validation = {"valid": not errors, "errors": errors, "artifactUploadStatus": "verify_from_workflow_run"}
-          (output / "validation.json").write_text(json.dumps(validation, indent=2) + "\n")
-          for error in errors:
-              print(error, file=sys.stderr)
-          sys.exit(bool(errors))
-          PY
+          dart run tool/mcp_benchmark_evidence.dart validate
 
       - name: Upload optional MCP catalog evidence
         if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.capture_mcp_catalog_benchmark == true }}
@@ -181,7 +116,7 @@ jobs:
             printf 'run_url=%s/%s/actions/runs/%s/attempts/%s\n' \
               "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT"
             printf 'flutter_pin='
-            python3 -c 'import json; print(json.load(open(".fvmrc"))["flutter"])'
+            dart run tool/flutter_pin.dart
             printf 'dart_version='
             dart --version
             printf 'command=dart run benchmark/agent_context_assembly_benchmark.dart\n'
@@ -461,7 +396,7 @@ jobs:
       - name: Summarize test plan
         env:
           ARTIFACT_URL: ${{ steps.upload-test-plan.outputs.artifact-url }}
-        run: python3 tool/ci_summary.py plan --plan-dir "$RUNNER_TEMP/test-plan"
+        run: dart run tool/ci_summary.dart plan --plan-dir "$RUNNER_TEMP/test-plan"
 
   test:
     name: test (${{ matrix.package }} shard ${{ matrix.shardIndex }})
@@ -528,7 +463,7 @@ jobs:
           )
           command_file="$RUNNER_TEMP/test-timings/test-command.txt"
           dart run tool/changed_test_selector.dart "${selector_args[@]}" --dry-run > "$command_file"
-          python3 tool/ci_summary.py replay --report-dir "$RUNNER_TEMP/test-timings"
+          dart run tool/ci_summary.dart replay --report-dir "$RUNNER_TEMP/test-timings"
           cp -r "$RUNNER_TEMP/test-plan" "$RUNNER_TEMP/test-timings/test-plan"
           status=0
           if dart run tool/changed_test_selector.dart "${selector_args[@]}"; then
@@ -579,7 +514,7 @@ jobs:
           ARTIFACT_URL: ${{ steps.upload-test-report.outputs.artifact-url }}
           PLAN_ARTIFACT_URL: ${{ needs.test-plan.outputs.artifact-url }}
         run: |
-          python3 tool/ci_summary.py shard \
+          dart run tool/ci_summary.dart shard \
             --plan-dir "$RUNNER_TEMP/test-plan" \
             --report-dir "$RUNNER_TEMP/test-timings"
 

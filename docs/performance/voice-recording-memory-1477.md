@@ -23,7 +23,7 @@ hosted CI; no local bootstrap, tests, or benchmarks should run for this work.
 
 The app requests `pcm16bits` and one channel. The probe asserts the actual
 `RecordConfig` passed by the unchanged service, checks every WAV header field
-and PCM byte, and independently decodes the output with Python's `wave` module.
+and PCM byte, and independently decodes the output with macOS `afconvert`.
 The workflow records hashes and rate-related lines from the resolved packages.
 This verifies the configured stream output, not a physical microphone's rate.
 
@@ -70,7 +70,7 @@ gh workflow run voice-recording-memory.yml --ref codex/issue-1477-voice-memory \
 The hosted orchestration command is:
 
 ```sh
-python3 tool/voice_recording_memory.py \
+dart run tool/voice_recording_memory.dart \
   --baseline baseline --candidate . --output "$RUNNER_TEMP/voice-recording-memory"
 ```
 

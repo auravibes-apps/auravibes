@@ -44,8 +44,8 @@ fvm dart run melos run validate:ci --no-select
 fvm dart run melos run dcl:analyze
 fvm dart run import_sorter:main --exit-if-changed
 fvm dart test tool/changed_test_selector_test.dart tool/merge_lcov_test.dart
-python3 tool/classify_ci_changes_test.py
-python3 tool/ci_summary_test.py
+fvm dart test tool/classify_ci_changes_test.dart
+fvm dart test tool/ci_summary_test.dart
 fvm dart run dependency_validator
 fvm dart run melos run generate --no-select
 ```

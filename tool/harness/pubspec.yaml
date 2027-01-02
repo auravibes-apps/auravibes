@@ -1,0 +1,6 @@
+name: auravibes_harness_verification
+publish_to: none
+environment:
+  sdk: ^3.14.0
+dependencies:
+  html: 0.15.7

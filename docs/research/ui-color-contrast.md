@@ -68,15 +68,26 @@ Flat patches often have mode fraction 1.0. Small labels can have fractions below
 | [Samples CSV](ui-color-contrast/samples.csv) / [pairs CSV](ui-color-contrast/pairs.csv) | Analysis-ready numeric rows |
 | [Full per-shot tables](ui-color-contrast/measurement-tables.md) | All 67 role samples and 50 pair comparisons |
 | [Computed examples](ui-color-contrast/computed-examples.json) | Equal-L/C counterexamples and sampled gamut ceilings |
-| [Measurement script](ui-color-contrast/measure.py) | Reproduces values, tables, and swatches; no network access |
+| [Measurement script](ui-color-contrast/measure.dart) | Recomputes values, tables, and swatches; no network access |
 
-Source images remain in ignored `build/color_research/2026-10-08/`. Reproduction requires matching assets, Python and Pillow 12.3+:
+The committed artifacts above are the original Pillow measurements. Recomputing them with Dart's pinned `image` 4.13.1 decoder and bitmap fonts produces different results, especially for JPEG; do not treat the new output as a byte-for-byte reproduction. On the nine original images verified against their recorded SHA-256 values, 19 of 67 modal colors changed, and 27 patches had a different mode, mode count, or selected count. The largest pairwise contrast-ratio difference was 0.49112. Both swatch images were 1260 × 1390, with 181,362 pixels different because of decoding and rendering. The original committed results remain the basis of this research.
+
+Source images are referenced by URL and checksum in the input. With matching assets in `build/color_research/2026-10-08/`, run the following from the workspace root after bootstrap; it writes a separate comparison rather than overwriting the historical artifacts:
 
 ```sh
-python3 docs/research/ui-color-contrast/measure.py build/color_research/2026-10-08
+fvm dart docs/research/ui-color-contrast/measure.dart build/color_research/2026-10-08 docs/research/ui-color-contrast/samples-input.json build/color_research/dart-output
 ```
 
-Script checks black/white contrast = 21, known red lightness, and inverse-transform round trips before extraction. These checks validate the research calculation, not the Flutter implementation.
+The optional input and output arguments must be supplied together; omitting both writes to `build/color_research/dart-output`. The script refuses to write into the historical artifacts directory. It validates checksums, dimensions, opacity and ICC profiles, and checks black/white contrast = 21, known red lightness, and inverse-transform round trips before extraction. These checks validate the research calculation, not the Flutter implementation.
+
+For the original historical output, the pre-migration script at Git revision `3017ddea5` was verified with Pillow 13.0.0 and the nine checksum-matched source images. In an environment with that Pillow version installed, this runs it in a separate directory:
+
+```sh
+mkdir -p build/color_research/pillow-reference
+git show 3017ddea5:docs/research/ui-color-contrast/measure.py > build/color_research/pillow-reference/measure.py
+cp docs/research/ui-color-contrast/samples-input.json build/color_research/pillow-reference/
+python3 build/color_research/pillow-reference/measure.py build/color_research/2026-10-08
+```
 
 ![Measured palette swatches](ui-color-contrast/palette-swatches.png)
 

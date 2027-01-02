@@ -42,7 +42,7 @@ fvm dart test --coverage=coverage
 
 Path:
 
-`.agents/skills/dart-coverage-audit/bin/coverage_audit.py`
+`.agents/skills/dart-coverage-audit/bin/coverage_audit.dart`
 
 This script parses `lcov.info` and prints:
 
@@ -56,7 +56,7 @@ This script parses `lcov.info` and prints:
 From repository root (or any directory with correct `--lcov` path):
 
 ```bash
-python3 .agents/skills/dart-coverage-audit/bin/coverage_audit.py \
+fvm dart .agents/skills/dart-coverage-audit/bin/coverage_audit.dart \
   --lcov apps/auravibes_app/coverage/lcov.info \
   --threshold 60 \
   --top 25 \
@@ -66,7 +66,7 @@ python3 .agents/skills/dart-coverage-audit/bin/coverage_audit.py \
 Fail build when overall is too low:
 
 ```bash
-python3 .agents/skills/dart-coverage-audit/bin/coverage_audit.py \
+fvm dart .agents/skills/dart-coverage-audit/bin/coverage_audit.dart \
   --lcov apps/auravibes_app/coverage/lcov.info \
   --fail-under-overall 30
 ```
@@ -74,7 +74,7 @@ python3 .agents/skills/dart-coverage-audit/bin/coverage_audit.py \
 Fail build when any file is below threshold:
 
 ```bash
-python3 .agents/skills/dart-coverage-audit/bin/coverage_audit.py \
+fvm dart .agents/skills/dart-coverage-audit/bin/coverage_audit.dart \
   --lcov apps/auravibes_app/coverage/lcov.info \
   --threshold 60 \
   --fail-if-any-below-threshold
@@ -83,7 +83,7 @@ python3 .agents/skills/dart-coverage-audit/bin/coverage_audit.py \
 Optional JSON output:
 
 ```bash
-python3 .agents/skills/dart-coverage-audit/bin/coverage_audit.py \
+fvm dart .agents/skills/dart-coverage-audit/bin/coverage_audit.dart \
   --lcov apps/auravibes_app/coverage/lcov.info \
   --json-out coverage/coverage_audit.json
 ```

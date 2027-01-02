@@ -82,7 +82,7 @@ Keep local and external review results separate. Report local findings independe
 
 ## Local validation evidence
 
-`tool/validation_evidence.py` records a command against its Git commit and a
+`tool/validation_evidence.dart` records a command against its Git commit and a
 fingerprint of tracked changes, untracked files, renames, and deletions. The
 fingerprint is a digest; source contents and command output are not stored.
 Command arguments are saved in redacted form, and inherited environment
@@ -104,10 +104,10 @@ sequentially; a pending, failed, skipped, cancelled, or stale run is not a pass.
 Pass the same Flutter and Dart versions to both commands:
 
 ```sh
-toolchain="$(fvm flutter --version --machine | python3 -c 'import json,sys; v=json.load(sys.stdin); print("Flutter " + v["frameworkVersion"] + "; Dart " + v["dartSdkVersion"])')"
-python3 tool/validation_evidence.py run --reuse --toolchain-version "$toolchain" -- \
+toolchain="$(fvm flutter --version)"
+fvm dart run tool/validation_evidence.dart run --reuse --toolchain-version "$toolchain" -- \
   fvm dart run melos run validate:quick
-python3 tool/validation_evidence.py require --toolchain-version "$toolchain" -- \
+fvm dart run tool/validation_evidence.dart require --toolchain-version "$toolchain" -- \
   fvm dart run melos run validate:quick
 ```
 
@@ -124,10 +124,10 @@ in human or machine-readable form:
 
 ```sh
 cd apps/auravibes_app
-python3 ../../tool/validation_evidence.py skip --reason "not applicable" -- \
+fvm dart run ../../tool/validation_evidence.dart skip --reason "not applicable" -- \
   fvm dart analyze lib --fatal-infos --fatal-warnings
-python3 ../../tool/validation_evidence.py list
-python3 ../../tool/validation_evidence.py list --json
+fvm dart run ../../tool/validation_evidence.dart list
+fvm dart run ../../tool/validation_evidence.dart list --json
 ```
 
 An interrupted or timed out command remains `incomplete` without a known exit

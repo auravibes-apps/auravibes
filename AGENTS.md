@@ -35,7 +35,7 @@ AuraVibes is an AI-powered Flutter app for conversations, agents, and workspace 
 
 | Task                    | Command                                                                      |
 | ----------------------- | ---------------------------------------------------------------------------- |
-| Worktree setup          | `fvm use "$(python3 -c 'import json; print(json.load(open(".fvmrc"))["flutter"])')" --skip-pub-get`, then `fvm dart run melos bootstrap` |
+| Worktree setup          | `flutter_pin=$(dart --packages=tool/standalone_package_config.json tool/flutter_pin.dart) && fvm use "$flutter_pin" --skip-pub-get`, then `fvm dart run melos bootstrap` |
 | Workspace bootstrap     | `fvm dart run melos bootstrap` |
 | App/UI focused test     | `fvm flutter test test/path/to/file_test.dart --no-pub` from target package; on macOS add `--exclude-tags=golden` and run [goldens on Linux](docs/testing/responsive-shell-goldens.md) |
 | App fatal analyzer      | `fvm dart analyze apps/auravibes_app --fatal-infos --fatal-warnings --format=machine` |
@@ -51,12 +51,12 @@ AuraVibes is an AI-powered Flutter app for conversations, agents, and workspace 
 | Generated drift check    | `fvm dart run melos run validate:generated` (clean worktree) |
 
 - Script definitions and package filters live in root `pubspec.yaml`.
-- For a new checkout or worktree, use the `fvm use` command above, then bootstrap before running `--no-pub` checks.
+- For a new checkout or worktree, install a host Dart SDK first, then use the setup command above and bootstrap before running `--no-pub` checks.
 
 ## Git context
 
 - For routine context, use `git status --short --branch` and `git log -1 --oneline --decorate`; inspect named refs only when the task needs them.
-- Before claiming a ticket or creating a worktree, run `python3 tool/agent_worktree.py preflight --issue <number>`; stop on reported conflicts until ownership is clear.
+- Before claiming a ticket or creating a worktree, run `dart --packages=tool/standalone_package_config.json tool/agent_worktree.dart preflight --issue <number>`; stop on reported conflicts until ownership is clear.
 - Avoid `git branch -avv` for routine context; linked worktrees and remote refs can produce large output.
 
 ## DCL and lint compliance

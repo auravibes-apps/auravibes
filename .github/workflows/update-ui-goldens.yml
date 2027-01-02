@@ -202,86 +202,7 @@ jobs:
 
       - name: Verify and package the six screen captures
         run: |
-          python3 - <<'PY'
-          import json
-          import shutil
-          import os
-          from pathlib import Path
-
-          root = Path(os.environ['RUNNER_TEMP']) / 'issue-1527-ui-evidence'
-          expected = {
-              ('before-raw', '*IntroRoute-duo_closed-light.png'): 'before-first-chat',
-              ('after-raw', '*IntroRoute-duo_closed-light.png'): 'after-first-chat',
-              ('before-raw', '*Intro-Chooser-en-mobile.png'): 'before-setup-choice',
-              ('after-raw', '*Intro-Chooser-en-mobile.png'): 'after-setup-choice',
-              ('before-raw', '*ConversationRoute-duo_closed-light.png'): 'before-empty-conversation',
-              ('after-raw', '*ConversationRoute-duo_closed-light.png'): 'after-empty-conversation',
-          }
-          captures = []
-          for (directory, pattern), output_name in expected.items():
-              matches = sorted((root / directory).glob(pattern))
-              if len(matches) != 1:
-                  raise SystemExit(f'Expected one {directory}/{pattern}; found {len(matches)}')
-              png = matches[0]
-              sidecar = png.with_suffix('.json')
-              if not sidecar.is_file():
-                  raise SystemExit(f'Missing capture sidecar: {sidecar}')
-              metadata = json.loads(sidecar.read_text())
-              source = os.environ['FIRST_CHAT_BASELINE_SHA'] if directory == 'before-raw' else os.environ['FIRST_CHAT_FEATURE_SHA']
-              if metadata.get('sourceFingerprint') != source:
-                  raise SystemExit(f'Wrong source fingerprint in {sidecar.name}')
-              conversation_capture = 'ConversationRoute-' in metadata.get('name', '')
-              route = metadata.get('route', '')
-              default_scale_guide = metadata.get('name', '').startswith('IntroRoute-')
-              if conversation_capture:
-                  if not route.startswith('/workspaces/') or '/chats/' not in route:
-                      raise SystemExit(f'Unexpected conversation route in {sidecar.name}')
-                  if metadata.get('viewport') != [466.0, 678.0]:
-                      raise SystemExit(f'Unexpected conversation viewport in {sidecar.name}')
-              elif route != '/intro':
-                  raise SystemExit(f'Unexpected intro route in {sidecar.name}')
-              if default_scale_guide and (
-                  metadata.get('viewport') != [466.0, 678.0]
-                  or metadata.get('textScale') != 1.0
-              ):
-                  raise SystemExit(f'Unexpected guide viewport in {sidecar.name}')
-              if not default_scale_guide and not conversation_capture and (
-                  metadata.get('viewport') != [360.0, 640.0]
-                  or metadata.get('textScale') != 1.8
-              ):
-                  raise SystemExit(f'Unexpected large-text chooser viewport in {sidecar.name}')
-              if metadata.get('locale') != 'en':
-                  raise SystemExit(f'Unexpected route or locale in {sidecar.name}')
-              if metadata.get('renderer') != 'Flutter widget-test Skia, linux':
-                  raise SystemExit(f'Unexpected renderer in {sidecar.name}')
-              families = {font.get('family') for font in metadata.get('fonts', [])}
-              if not {'Inter', 'Roboto', 'MaterialIcons'}.issubset(families):
-                  raise SystemExit(f'Missing app fonts in {sidecar.name}: {families}')
-              if 'Ahem' in families:
-                  raise SystemExit(f'Ahem placeholder font in {sidecar.name}')
-              metadata['fixture'] = (
-                  'Persisted local workspace with one empty conversation, no messages, '
-                  'and an empty composer; no models or cloud accounts'
-                  if conversation_capture
-                  else 'Empty in-memory database; no workspace or account; first-run '
-                       'intro guide and advanced setup before workspace creation'
-              )
-              sidecar.write_text(json.dumps(metadata, indent=2) + '\n')
-              shutil.copy2(png, root / f'{output_name}.png')
-              shutil.copy2(sidecar, root / f'{output_name}.json')
-              captures.append({
-                  'image': f'{output_name}.png',
-                  'sidecar': f'{output_name}.json',
-                  'captureName': metadata['name'],
-                  'sourceFingerprint': source,
-              })
-          manifest = {
-              'baselineSha': os.environ['FIRST_CHAT_BASELINE_SHA'],
-              'featureSha': os.environ['FIRST_CHAT_FEATURE_SHA'],
-              'captures': captures,
-          }
-          (root / 'capture-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-          PY
+          dart --packages=tool/standalone_package_config.json tool/ui_evidence.dart first-chat
 
       - name: Upload first-chat UI evidence
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -359,17 +280,7 @@ jobs:
             dart run dart_code_linter:metrics fix "${verification_lint_targets[@]}" --no-congratulate
             # A package-wide Dart fix may discover baseline issues. Never export
             # unrelated source repairs as part of this feature's fix artifact.
-            python3 - <<'PY'
-          import os, subprocess
-          from pathlib import Path
-          baseline = os.environ['VERIFICATION_BASELINE_SHA']
-          git_paths = lambda *args: set(filter(None, subprocess.check_output(['git', 'diff', '--name-only', '-z', *args]).decode().split('\0')))
-          allowed = git_paths(baseline, 'HEAD')
-          allowed.update(filter(None, (Path(os.environ['RUNNER_TEMP']) / 'scoped-verification-generated-paths').read_text().split('\0')))
-          unexpected = git_paths() - allowed
-          if unexpected:
-              raise SystemExit('Lint fix touched unrelated paths: ' + ', '.join(sorted(unexpected)))
-          PY
+            dart --packages=tool/standalone_package_config.json tool/ui_evidence.dart lint-paths
           fi
           git diff --name-only --diff-filter=ACMRT -z "$VERIFICATION_BASELINE_SHA" HEAD -- '*.dart' | xargs -0 -r dart format
           git add -N .
@@ -436,26 +347,7 @@ jobs:
           PREPARE_OUTCOME: ${{ steps.prepare.outcome }}
           NEEDS_PATCH: ${{ steps.prepare.outputs.needs_patch }}
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import hashlib, json, os, platform
-          root = Path(os.environ['RUNNER_TEMP']) / 'scoped-verification-evidence'
-          root.mkdir(parents=True, exist_ok=True)
-          sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
-          captures = []
-          for phase, revision in [('before', os.environ['VERIFICATION_BASELINE_SHA']), ('after', os.environ['VERIFICATION_FEATURE_SHA'])]:
-              for png in sorted((root / phase).glob('*.png')):
-                  sidecar = png.with_suffix('.json')
-                  if not sidecar.is_file():
-                      raise SystemExit('Capture has no JSON provenance: ' + png.name)
-                  metadata = json.loads(sidecar.read_text())
-                  if metadata['sourceFingerprint'] != revision:
-                      raise SystemExit('Capture source fingerprint mismatch')
-                  captures.append({'phase': phase, 'sourceSha': revision, 'png': str(png.relative_to(root)), 'pngSha256': sha(png), 'sidecar': str(sidecar.relative_to(root)), 'sidecarSha256': sha(sidecar), 'render': metadata})
-          patch = root / 'generated-and-format.patch'
-          manifest = {'baselineSha': os.environ['VERIFICATION_BASELINE_SHA'], 'featureSha': os.environ['VERIFICATION_FEATURE_SHA'], 'host': platform.platform(), 'imageOS': os.environ.get('ImageOS'), 'imageVersion': os.environ.get('ImageVersion'), 'prepareOutcome': os.environ['PREPARE_OUTCOME'], 'needsGeneratedPatch': os.environ['NEEDS_PATCH'], 'generatedPatchSha256': sha(patch) if patch.is_file() else None, 'captures': captures}
-          (root / 'capture-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
-          PY
+          dart --packages=tool/standalone_package_config.json tool/ui_evidence.dart scoped
 
       - name: Upload real captures and successful generation patch
         if: ${{ always() }}
