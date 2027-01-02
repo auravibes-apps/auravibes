@@ -157,6 +157,10 @@ void main() {
 
         expect(find.text('Nuevo Chat'), findsOneWidget);
         expect(find.bySemanticsLabel('Nuevo Chat'), findsOneWidget);
+        final label = tester.getRect(find.text('Nuevo Chat'));
+        final tile = tester.getRect(find.byType(AuraPressable));
+        expect(label.top, greaterThanOrEqualTo(tile.top));
+        expect(label.bottom, lessThanOrEqualTo(tile.bottom));
         expect(tester.takeException(), isNull);
       } finally {
         semantics.dispose();
