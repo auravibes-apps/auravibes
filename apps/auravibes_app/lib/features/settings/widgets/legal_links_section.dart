@@ -36,16 +36,18 @@ class const _RevokeChatSharingTile() extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) => AuraTile(
     child: const TextLocale(LocaleKeys.chat_sharing_revoke),
-    onTap: () {
-      ref.read(chatSharingConsentProvider).revokeAll();
-      final _ = AuraSnackBars.show(
-        context: context,
-        content: const TextLocale(LocaleKeys.chat_sharing_revoked),
-      );
-    },
+    onTap: () => _revoke(context, ref),
     variant: .ghost,
     identifier: 'settings_revoke_chat_sharing',
   );
+
+  void _revoke(BuildContext context, WidgetRef ref) {
+    ref.read(chatSharingConsentProvider).revokeAll();
+    final _ = AuraSnackBars.show(
+      context: context,
+      content: const TextLocale(LocaleKeys.chat_sharing_revoked),
+    );
+  }
 }
 
 class const _LegalLinkTile({

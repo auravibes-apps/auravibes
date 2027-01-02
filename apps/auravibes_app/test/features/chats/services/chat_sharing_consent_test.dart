@@ -90,7 +90,7 @@ void main() {
         final consent = ChatSharingConsent(
           prompt: (_) {
             prompts++;
-            return prompts == 1 ? Future.value(true) : pending.future;
+            return prompts == 1 ? Future.syncValue(true) : pending.future;
           },
         );
         final first = _require(

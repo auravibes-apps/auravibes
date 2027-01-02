@@ -30,9 +30,9 @@ class ChatSharingConsent({required final ChatSharingPrompt prompt}) {
   }
 
   Future<bool> _startPrompt(String key, ChatSharingDestination destination) {
-    late final Future<bool> future;
-    future = _promptAndRemember(key, destination).whenComplete(() {
-      if (identical(_inFlight[key], future)) {
+    final revision = _revision;
+    final future = _promptAndRemember(key, destination).whenComplete(() {
+      if (revision == _revision) {
         final _ = _inFlight.remove(key);
       }
     });

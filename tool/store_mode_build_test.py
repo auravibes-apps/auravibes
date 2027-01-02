@@ -150,7 +150,7 @@ class StoreModeBuildTest(unittest.TestCase):
         for workflow, definition in workflows.items():
             for script in scripts(definition):
                 check_commands(script, workflow)
-        self.assertTrue({("release-ios", "ipa"), ("release-android", "appbundle")} <= found)
+        self.assertLessEqual({("release-ios", "ipa"), ("release-android", "appbundle")}, found)
 
     def test_checked_in_store_builds_use_the_gate(self):
         self.assert_workflow_builds_use_gate((ROOT / "codemagic.yaml").read_text())
