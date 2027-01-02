@@ -7,8 +7,8 @@ on:
       - apps/auravibes_app/test/performance/voice_recording_memory_test.dart
       - apps/auravibes_app/lib/features/chats/services/local_chat_attachment_service_io.dart
       - apps/auravibes_app/lib/services/pcm_wav_recording_file_service.dart
-      - tool/voice_recording_memory.py
-      - tool/voice_recording_memory_test.py
+      - tool/voice_recording_memory.dart
+      - tool/voice_recording_memory_test.dart
   workflow_dispatch:
     inputs:
       baseline:
@@ -46,7 +46,7 @@ jobs:
             exit 1
           fi
           dart analyze "$probe" --fatal-infos --fatal-warnings
-          python3 -m unittest discover -s tool -p voice_recording_memory_test.py -v
+          dart test tool/voice_recording_memory_test.dart
 
       - name: Upload formatting failure
         if: failure()
@@ -77,53 +77,18 @@ jobs:
           export EVIDENCE="$RUNNER_TEMP/voice-recording-memory"
           echo "EVIDENCE=$EVIDENCE" >> "$GITHUB_ENV"
           mkdir -p "$EVIDENCE"
-          python3 - <<'PY'
-          import json, os, platform
-          from pathlib import Path
-          Path(os.environ['EVIDENCE'], 'requested.json').write_text(json.dumps({
-              'baseline_sha': os.environ['BASELINE_SHA'],
-              'candidate_sha': os.environ['CANDIDATE_SHA'],
-              'runner': platform.platform(),
-              'architecture': platform.machine(),
-              'run_id': os.environ['GITHUB_RUN_ID'],
-              'run_attempt': os.environ['GITHUB_RUN_ATTEMPT'],
-          }, indent=2))
-          PY
+          jq -n --arg baseline "$BASELINE_SHA" --arg candidate "$CANDIDATE_SHA" \
+            --arg runner "$(uname -srv)" --arg architecture "$(uname -m)" \
+            --arg run_id "$GITHUB_RUN_ID" --arg run_attempt "$GITHUB_RUN_ATTEMPT" \
+            '{baseline_sha: $baseline, candidate_sha: $candidate, runner: $runner,
+              architecture: $architecture, run_id: $run_id, run_attempt: $run_attempt}' > "$EVIDENCE/requested.json"
 
       - uses: ./.github/actions/setup-workspace
 
       - name: Verify pinned recorder sources
         run: |
           flutter --version --machine > "$EVIDENCE/flutter-version.json"
-          python3 - <<'PY'
-          import hashlib, json, os
-          from pathlib import Path
-          from urllib.parse import unquote, urlsplit
-          config_path = Path('.dart_tool/package_config.json').resolve()
-          config = json.loads(config_path.read_text())
-          sources = {}
-          requests = {
-            'record_platform_interface': ('2.2.0', 'lib/src/types/record_config.dart', 'this.sampleRate = 44100'),
-            'record_darwin': ('2.0.0', 'darwin/record_darwin/Sources/record_darwin/core/engine/AudioStreamProcessor.swift', 'sampleRate: Double(config.sampleRate)'),
-          }
-          for package in config['packages']:
-              if package['name'] not in requests:
-                  continue
-              version, relative, expected = requests[package['name']]
-              uri = urlsplit(package['rootUri'])
-              root = Path(unquote(uri.path)) if uri.scheme == 'file' else config_path.parent / unquote(uri.path)
-              source = (root / relative).read_text()
-              assert expected in source, package['name']
-              assert f'version: {version}' in (root / 'pubspec.yaml').read_text(), package['name']
-              sources[package['name']] = {
-                  'version': version, 'file': relative,
-                  'sha256': hashlib.sha256(source.encode()).hexdigest(),
-                  'sample_rate_lines': [line.strip() for line in source.splitlines()
-                                        if 'sampleRate' in line or 'pcmFormatInt16' in line],
-              }
-          assert len(sources) == 2, sources
-          Path(os.environ['EVIDENCE'], 'recorder-sources.json').write_text(json.dumps(sources, indent=2))
-          PY
+          dart run tool/voice_recording_memory.dart --verify-sources "$EVIDENCE"
 
       - name: Checkout comparison workspace on the same runner
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -149,7 +114,7 @@ jobs:
 
       - name: Measure fresh workers and preserve per-case evidence
         run: |
-          if ! python3 tool/voice_recording_memory.py \
+          if ! dart run tool/voice_recording_memory.dart \
             --baseline baseline --candidate . --output "$EVIDENCE"; then
             for worker_log in "$EVIDENCE"/*.log; do
               test -f "$worker_log" || continue

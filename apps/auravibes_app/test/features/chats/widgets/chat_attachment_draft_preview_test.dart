@@ -274,6 +274,9 @@ void main() {
       await audioPlatform.loadStarted.future.timeout(
         const Duration(seconds: 1),
       );
+      await audioPlatform.playStarted.future.timeout(
+        const Duration(seconds: 1),
+      );
     });
     await tester.pump();
     expect(find.byIcon(Icons.stop_rounded), findsOneWidget);
@@ -678,6 +681,7 @@ class _FakeJustAudioPlatform extends JustAudioPlatform {
   final players = <String, _FakeAudioPlayerPlatform>{};
   final disposedPlayerIds = <String>[];
   Completer<void> loadStarted = Completer<void>();
+  Completer<void> playStarted = Completer<void>();
   Completer<void> secondLoadStarted = Completer<void>();
   Completer<void> stopStarted = Completer<void>();
   Completer<void> disposeStarted = Completer<void>();
@@ -692,6 +696,7 @@ class _FakeJustAudioPlatform extends JustAudioPlatform {
     disposeCount = 0;
     failNextLoad = false;
     loadStarted = Completer<void>();
+    playStarted = Completer<void>();
     secondLoadStarted = Completer<void>();
     stopStarted = Completer<void>();
     disposeStarted = Completer<void>();
@@ -710,6 +715,7 @@ class _FakeJustAudioPlatform extends JustAudioPlatform {
       request.id,
       sources,
       loadStarted,
+      playStarted,
       secondLoadStarted,
       () {
         if (!failNextLoad) return false;
@@ -743,8 +749,11 @@ class _FakeJustAudioPlatform extends JustAudioPlatform {
   Future<DisposeAllPlayersResponse> disposeAllPlayers(
     DisposeAllPlayersRequest request,
   ) async {
-    final _ = await Future.wait(players.values.map((player) => player.close()));
+    final existingPlayers = players.values.toList();
     players.clear();
+    final _ = await Future.wait(
+      existingPlayers.map((player) => player.close()),
+    );
 
     return DisposeAllPlayersResponse();
   }
@@ -755,12 +764,14 @@ class _FakeAudioPlayerPlatform extends AudioPlayerPlatform {
     super.id,
     this.sources,
     this.loadStarted,
+    this.playStarted,
     this.secondLoadStarted,
     this.shouldFailNextLoad,
   );
 
   final List<String> sources;
   final Completer<void> loadStarted;
+  final Completer<void> playStarted;
   final Completer<void> secondLoadStarted;
   final bool Function() shouldFailNextLoad;
   final events = StreamController<PlaybackEventMessage>.broadcast();
@@ -795,6 +806,7 @@ class _FakeAudioPlayerPlatform extends AudioPlayerPlatform {
   @override
   Future<PlayResponse> play(PlayRequest request) async {
     data.add(PlayerDataMessage(playing: true));
+    if (!playStarted.isCompleted) playStarted.complete();
 
     return PlayResponse();
   }

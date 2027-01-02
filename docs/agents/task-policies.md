@@ -37,7 +37,7 @@ Read only section that matches current work. Root `AGENTS.md` lists each trigger
 | App dependency or direct import change | Run `fvm dart run melos run validate:app` for app analysis and dependency validation. |
 | Shared app logic or broad refactor | Run focused tests and `validate:quick` once after stabilization. |
 | CI reproduction or explicit request | Run the requested CI command. |
-| Documentation, guidance, or tooling-only | Run checks for changed tools; run `python3 tool/verify_agent_harness.py` when agent guidance changes. Do not run Dart suites unless Dart files also changed. |
+| Documentation, guidance, or tooling-only | Run checks for changed tools; run `dart pub get -C tool/harness --enforce-lockfile` and `dart --packages=tool/harness/.dart_tool/package_config.json tool/verify_agent_harness.dart` when agent guidance changes. Do not run Dart suites unless Dart files also changed. |
 | Workflow or config-only | Run syntax or action checks for changed files. Do not run unrelated Dart suites. |
 
 For parallel feature work, security-sensitive review, or interrupted validation, follow [handoffs and recovery](handoffs-and-recovery.md).

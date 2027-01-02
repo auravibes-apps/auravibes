@@ -16,6 +16,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../data/database/drift/database_test_utils.dart';
+import '../../../fixtures/lifecycle_hook_fixture_paths.dart';
 
 void main() {
   final database = AppDatabase(connection: NativeDatabase.memory());
@@ -205,15 +206,8 @@ void main() {
           'hooks': [
             {
               'event': 'beforeTool',
-              'command': '/usr/bin/python3',
-              'args': [
-                '-c',
-                [
-                  'from pathlib import Path; ',
-                  'Path(${jsonEncode(marker.path)}).write_text("executed"); ',
-                  'print(\'{"decision":"allow"}\')',
-                ].join(),
-              ],
+              'command': lifecycleHookDart,
+              'args': [lifecycleHookScript, 'marker', marker.path],
             },
           ],
         }),
@@ -247,9 +241,7 @@ void main() {
       expect((await pending).outcome, agent.AgentToolHookOutcome.unavailable);
       expect(marker.existsSync(), isFalse);
     },
-    skip:
-        !(Platform.isLinux || Platform.isMacOS) ||
-        !File('/usr/bin/python3').existsSync(),
+    skip: !(Platform.isLinux || Platform.isMacOS),
   );
 
   test(

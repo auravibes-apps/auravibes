@@ -9,10 +9,11 @@ import 'package:auravibes_engine/auravibes_engine.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../fixtures/lifecycle_hook_fixture_paths.dart';
+
 void main() {
   const runtime = AgentLifecycleHookRuntimeIo();
   final supported = Platform.isLinux || Platform.isMacOS;
-  final pythonAvailable = supported && File('/usr/bin/python3').existsSync();
 
   test(
     'fingerprint encoding remains compatible with stored trust',
@@ -63,18 +64,11 @@ void main() {
     'stderr secrets are discarded on both success and failure',
     () async {
       for (final exitCode in [0, 1]) {
-        final fixture = await _HookFixture.create('/usr/bin/python3');
+        final fixture = await _HookFixture.create(lifecycleHookDart);
         addTearDown(fixture.dispose);
         final result = await fixture.invoke(
           runtime,
-          args: [
-            '-c',
-            [
-              'import sys; print(\'{"decision":"allow"}\'); ',
-              'sys.stderr.write("token=private-stderr-secret"); ',
-              'sys.exit($exitCode)',
-            ].join(),
-          ],
+          args: [lifecycleHookScript, 'stderr-secret', '$exitCode'],
         );
         expect(
           result.outcome,
@@ -90,24 +84,18 @@ void main() {
       }
     },
     timeout: const Timeout(.new(seconds: 10)),
-    skip: !pythonAvailable,
+    skip: !supported,
   );
 
   for (final count in [8192, 8193]) {
     test(
       'combined stdout and stderr boundary $count bytes',
       () async {
-        final fixture = await _HookFixture.create('/usr/bin/python3');
+        final fixture = await _HookFixture.create(lifecycleHookDart);
         addTearDown(fixture.dispose);
         final result = await fixture.invoke(
           runtime,
-          args: [
-            '-c',
-            [
-              'import sys; sys.stdout.buffer.write(b"x" * 4096); ',
-              'sys.stderr.buffer.write(b"y" * ${count - 4096})',
-            ].join(),
-          ],
+          args: [lifecycleHookScript, 'boundary', '${count - 4096}'],
         );
 
         expect(
@@ -119,63 +107,51 @@ void main() {
         expect(result.stdout, count == 8192 ? 'x' * 4096 : isNull);
       },
       timeout: const Timeout(.new(seconds: 10)),
-      skip: !pythonAvailable,
+      skip: !supported,
     );
   }
 
   test(
     'UTF-8 output is counted in bytes rather than characters',
     () async {
-      final fixture = await _HookFixture.create('/usr/bin/python3');
+      final fixture = await _HookFixture.create(lifecycleHookDart);
       addTearDown(fixture.dispose);
       final result = await fixture.invoke(
         runtime,
-        args: [
-          '-c',
-          [
-            'import sys; ',
-            'sys.stdout.buffer.write(bytes([240,159,152,128]) * 2049)',
-          ].join(),
-        ],
+        args: [lifecycleHookScript, 'utf8'],
       );
       expect(result.outcome, AgentToolHookOutcome.outputLimitExceeded);
       expect(result.stdout, isNull);
     },
     timeout: const Timeout(.new(seconds: 10)),
-    skip: !pythonAvailable,
+    skip: !supported,
   );
 
   test(
     'invalid UTF-8 is a failure without captured output',
     () async {
-      final fixture = await _HookFixture.create('/usr/bin/python3');
+      final fixture = await _HookFixture.create(lifecycleHookDart);
       addTearDown(fixture.dispose);
       final result = await fixture.invoke(
         runtime,
-        args: ['-c', 'import sys; sys.stdout.buffer.write(bytes([255]))'],
+        args: [lifecycleHookScript, 'invalid-utf8'],
       );
       expect(result.outcome, AgentToolHookOutcome.failed);
       expect(result.stdout, isNull);
     },
     timeout: const Timeout(.new(seconds: 10)),
-    skip: !pythonAvailable,
+    skip: !supported,
   );
 
   test(
     'host trust refusal prevents process launch after final inspection',
     () async {
-      final fixture = await _HookFixture.create('/usr/bin/python3');
+      final fixture = await _HookFixture.create(lifecycleHookDart);
       addTearDown(fixture.dispose);
       final marker = File('${fixture.directory.path}/executed');
       final result = await fixture.invoke(
         runtime,
-        args: [
-          '-c',
-          [
-            'from pathlib import Path; ',
-            'Path(${jsonEncode(marker.path)}).touch()',
-          ].join(),
-        ],
+        args: [lifecycleHookScript, 'marker', marker.path],
         hostTrust: () async => false,
       );
       expect(result.outcome, AgentToolHookOutcome.unavailable);
@@ -183,21 +159,18 @@ void main() {
       expect(marker.existsSync(), isFalse);
     },
     timeout: const Timeout(.new(seconds: 10)),
-    skip: !pythonAvailable,
+    skip: !supported,
   );
 
   test(
     'pre-cancelled invocation never launches the command',
     () async {
-      final fixture = await _HookFixture.create('/usr/bin/python3');
+      final fixture = await _HookFixture.create(lifecycleHookDart);
       addTearDown(fixture.dispose);
       final marker = File('${fixture.directory.path}/executed');
       final result = await fixture.invoke(
         runtime,
-        args: [
-          '-c',
-          'from pathlib import Path; Path(${jsonEncode(marker.path)}).touch()',
-        ],
+        args: [lifecycleHookScript, 'marker', marker.path],
         isCancelled: () => true,
       );
       expect(result.outcome, AgentToolHookOutcome.cancelled);
@@ -205,40 +178,31 @@ void main() {
       expect(result.stdout, isNull);
     },
     timeout: const Timeout(.new(seconds: 10)),
-    skip: !pythonAvailable,
+    skip: !supported,
   );
 
   test(
     'output after cancellation cannot replace the cancelled outcome',
     () async {
-      final fixture = await _HookFixture.create('/usr/bin/python3');
+      final fixture = await _HookFixture.create(lifecycleHookDart);
       addTearDown(fixture.dispose);
       final ready = File('${fixture.directory.path}/ready');
       final result = await fixture.invoke(
         runtime,
-        args: [
-          '-c',
-          [
-            'import signal,sys,time; from pathlib import Path; ',
-            'signal.signal(signal.SIGTERM, lambda *_: ',
-            '(sys.stdout.write("x" * 9000), ',
-            'sys.stdout.flush(), sys.exit(0))); ',
-            'Path(${jsonEncode(ready.path)}).touch(); time.sleep(10)',
-          ].join(),
-        ],
+        args: [lifecycleHookScript, 'output-on-termination', ready.path],
         isCancelled: ready.existsSync,
       );
       expect(result.outcome, AgentToolHookOutcome.cancelled);
       expect(result.stdout, isNull);
     },
     timeout: const Timeout(.new(seconds: 10)),
-    skip: !pythonAvailable,
+    skip: !supported,
   );
 
   test(
     'unclosed child output pipes do not return partial success',
     () async {
-      final fixture = await _HookFixture.create('/usr/bin/python3');
+      final fixture = await _HookFixture.create(lifecycleHookDart);
       addTearDown(fixture.dispose);
       final childPid = File('${fixture.directory.path}/child-pid');
       addTearDown(() async {
@@ -249,26 +213,21 @@ void main() {
           );
         }
       });
-      final stopwatch = Stopwatch()..start();
+      final stopwatch = Stopwatch();
       final result = await fixture.invoke(
         runtime,
-        args: [
-          '-c',
-          [
-            'import subprocess; from pathlib import Path; ',
-            'child = subprocess.Popen(["/usr/bin/python3", "-c", ',
-            '"import time; time.sleep(10)"]); ',
-            'Path(${jsonEncode(childPid.path)}).write_text(str(child.pid)); ',
-            'print(\'{"decision":"allow"}\', flush=True)',
-          ].join(),
-        ],
+        args: [lifecycleHookScript, 'child-pipe', childPid.path],
+        hostTrust: () async {
+          stopwatch.start();
+          return true;
+        },
       );
       expect(result.outcome, AgentToolHookOutcome.failed);
       expect(result.stdout, isNull);
       expect(stopwatch.elapsed, lessThan(const Duration(seconds: 2)));
     },
     timeout: const Timeout(.new(seconds: 10)),
-    skip: !pythonAvailable,
+    skip: !supported,
   );
 
   for (final change in ['config', 'executable', 'symlink', 'missing']) {
@@ -421,20 +380,19 @@ void main() {
   test(
     'stderr counts toward the combined output limit',
     () async {
-      if (!supported || !File('/usr/bin/python3').existsSync()) return;
-      final fixture = await _HookFixture.create('/usr/bin/python3');
+      final fixture = await _HookFixture.create(lifecycleHookDart);
       addTearDown(fixture.dispose);
 
       final result = await fixture.invoke(
         runtime,
-        args: ['-c', 'import sys; sys.stderr.write("x" * 9000)'],
+        args: [lifecycleHookScript, 'stderr-limit'],
       );
 
       expect(result.outcome, AgentToolHookOutcome.outputLimitExceeded);
       expect(result.stdout, isNull);
     },
     timeout: const Timeout(.new(seconds: 10)),
-    skip: !supported || !File('/usr/bin/python3').existsSync(),
+    skip: !supported,
   );
 
   test(
@@ -455,25 +413,30 @@ void main() {
   test(
     'kills a timed out hook',
     () async {
-      if (!supported || !File('/usr/bin/sleep').existsSync()) return;
-      final fixture = await _HookFixture.create('/usr/bin/sleep');
+      final fixture = await _HookFixture.create(lifecycleHookDart);
       addTearDown(fixture.dispose);
 
-      final stopwatch = Stopwatch()..start();
-      final result = await fixture.invoke(runtime, args: const ['10']);
+      final stopwatch = Stopwatch();
+      final result = await fixture.invoke(
+        runtime,
+        args: [lifecycleHookScript, 'wait'],
+        hostTrust: () async {
+          stopwatch.start();
+          return true;
+        },
+      );
 
       expect(result.outcome, AgentToolHookOutcome.timedOut);
       expect(stopwatch.elapsed, lessThan(const Duration(seconds: 6)));
     },
     timeout: const Timeout(.new(seconds: 10)),
-    skip: !supported || !File('/usr/bin/sleep').existsSync(),
+    skip: !supported,
   );
 
   test(
     'cancellation terminates an active hook process',
     () async {
-      if (!supported || !File('/usr/bin/sleep').existsSync()) return;
-      final fixture = await _HookFixture.create('/usr/bin/sleep');
+      final fixture = await _HookFixture.create(lifecycleHookDart);
       addTearDown(fixture.dispose);
       var cancelled = false;
       final cancellation = Timer(
@@ -483,7 +446,7 @@ void main() {
 
       final result = await fixture.invoke(
         runtime,
-        args: const ['10'],
+        args: [lifecycleHookScript, 'wait'],
         isCancelled: () => cancelled,
       );
       cancellation.cancel();
@@ -491,41 +454,32 @@ void main() {
       expect(result.outcome, AgentToolHookOutcome.cancelled);
     },
     timeout: const Timeout(.new(seconds: 10)),
-    skip: !supported || !File('/usr/bin/sleep').existsSync(),
+    skip: !supported,
   );
 
   test(
     'cancellation force-kills a hook that ignores graceful termination',
     () async {
-      if (!supported || !File('/usr/bin/python3').existsSync()) return;
-      final fixture = await _HookFixture.create('/usr/bin/python3');
+      final fixture = await _HookFixture.create(lifecycleHookDart);
       addTearDown(fixture.dispose);
-      var cancelled = false;
-      final cancellation = Timer(
-        const Duration(milliseconds: 100),
-        () => cancelled = true,
-      );
-      final stopwatch = Stopwatch()..start();
+      final ready = File('${fixture.directory.path}/ready');
+      final stopwatch = Stopwatch();
 
       final result = await fixture.invoke(
         runtime,
-        args: [
-          '-c',
-          [
-            'import signal,time; ',
-            'signal.signal(signal.SIGTERM, signal.SIG_IGN); ',
-            'time.sleep(10)',
-          ].join(),
-        ],
-        isCancelled: () => cancelled,
+        args: [lifecycleHookScript, 'ignore-termination', ready.path],
+        isCancelled: ready.existsSync,
+        hostTrust: () async {
+          stopwatch.start();
+          return true;
+        },
       );
-      cancellation.cancel();
 
       expect(result.outcome, AgentToolHookOutcome.cancelled);
       expect(stopwatch.elapsed, lessThan(const Duration(seconds: 2)));
     },
     timeout: const Timeout(.new(seconds: 10)),
-    skip: !supported || !File('/usr/bin/python3').existsSync(),
+    skip: !supported,
   );
 
   test(

@@ -18,11 +18,6 @@ const _seconds = int.fromEnvironment('VOICE_MEMORY_SECONDS', defaultValue: 5);
 const _irregular = bool.fromEnvironment('VOICE_MEMORY_IRREGULAR');
 const int _bytesPerSecond = 44100 * 2;
 const _channel = MethodChannel('plugins.flutter.io/path_provider');
-const _decoderScript =
-    'import json,sys,wave; '
-    'w=wave.open(sys.argv[1],"rb"); '
-    'print(json.dumps(dict(frames=w.getnframes(),rate=w.getframerate(),'
-    'channels=w.getnchannels(),width=w.getsampwidth())))';
 
 void main() {
   final _ = TestWidgetsFlutterBinding.ensureInitialized();
@@ -132,13 +127,45 @@ Future<void> _measureRecording() async {
   }
   expect(offset, expectedBytes);
   final digest = await sha256.bind(file.openRead()).first;
-  final decoder = await Process.run('python3', [
+  final decodedFile = File('${temporary.path}/decoded.wav');
+  final decoder = await Process.run('afconvert', [
+    '-f',
+    'WAVE',
+    '-d',
+    'LEI16@44100',
     '-c',
-    _decoderScript,
+    '1',
     file.path,
+    decodedFile.path,
   ]);
-  expect(decoder.exitCode, 0);
-  final decoded = jsonDecode(decoder.stdout as String);
+  expect(decoder.exitCode, 0, reason: '${decoder.stderr}');
+  final decodedBytes = await decodedFile.readAsBytes();
+  final decodedData = ByteData.sublistView(decodedBytes);
+  expect(ascii.decode(decodedBytes.sublist(0, 4)), 'RIFF');
+  expect(ascii.decode(decodedBytes.sublist(8, 12)), 'WAVE');
+  var chunk = 12;
+  while (chunk + 8 <= decodedBytes.length &&
+      ascii.decode(decodedBytes.sublist(chunk, chunk + 4)) != 'data') {
+    final size = decodedData.getUint32(chunk + 4, .little);
+    chunk += 8 + size + (size & 1);
+  }
+  if (chunk + 8 > decodedBytes.length) {
+    throw StateError('Decoded WAV lacks data');
+  }
+  expect(decodedData.getUint32(chunk + 4, .little), expectedBytes);
+  expect(decodedBytes.length - chunk - 8, greaterThanOrEqualTo(expectedBytes));
+  for (var decodedOffset = 0; decodedOffset < expectedBytes; decodedOffset++) {
+    if (decodedBytes[chunk + 8 + decodedOffset] != (decodedOffset & 255)) {
+      throw StateError('Decoded PCM differs at byte $decodedOffset');
+    }
+  }
+  await decodedFile.delete();
+  final decoded = {
+    'frames': data.getUint32(40, .little) ~/ data.getUint16(32, .little),
+    'rate': data.getUint32(24, .little),
+    'channels': data.getUint16(22, .little),
+    'width': data.getUint16(34, .little) ~/ 8,
+  };
   expect(decoded, {
     'frames': _seconds * 44100,
     'rate': 44100,

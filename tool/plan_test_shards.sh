@@ -37,7 +37,7 @@ if jq -e '
   download_dir="$(mktemp -d)"
   trap 'rm -rf "$download_dir"' EXIT
   timings="$download_dir/test_timings.json"
-  lookup_started_ms="$(python3 -c 'import time; print(time.monotonic_ns() // 1000000)')"
+  lookup_started_ms="$(ruby -e 'puts Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond)')"
 
   # Only successful full test runs on main upload this artifact. One repository
   # listing avoids per-run metadata requests; validate at most 20 unique runs.
@@ -91,7 +91,10 @@ if jq -e '
     break
   done <<< "$artifact_candidates"
 
-  lookup_duration_ms=$(( $(python3 -c 'import time; print(time.monotonic_ns() // 1000000)') - lookup_started_ms ))
+  lookup_duration_ms=$(( $(ruby -e 'puts Process.clock_gettime(Process::CLOCK_MONOTONIC, :millisecond)') - lookup_started_ms ))
+  if [ "$lookup_duration_ms" -lt 0 ]; then
+    lookup_duration_ms=0
+  fi
   if [ "$timing_source" = 'fixed shard fallback' ]; then
     log '::warning::No usable historical test timing artifact found; using fixed shards. See test-plan/timing-lookup.txt.'
     matrix="$(dart tool/changed_test_selector.dart "${matrix_args[@]}")"

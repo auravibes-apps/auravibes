@@ -20,7 +20,7 @@ Use this skill for Melos configuration, workspace membership, bootstrap, or vers
 - Root `pubspec.yaml` holds workspace members, Melos settings, and scripts.
 - The current lockfile selects Melos 8.7.0. Check `pubspec.lock` before each version change.
 - Keep Melos configuration in root `pubspec.yaml`. This repository has no `melos.yaml`.
-- For a fresh checkout or worktree, run `fvm use "$(python3 -c 'import json; print(json.load(open(".fvmrc"))["flutter"])')" --skip-pub-get`, then run `fvm dart run melos bootstrap` from the repository root.
+- For a fresh checkout or worktree, install a host Dart SDK, then run `flutter_pin=$(dart --packages=tool/standalone_package_config.json tool/flutter_pin.dart) && fvm use "$flutter_pin" --skip-pub-get` and `fvm dart run melos bootstrap` from the repository root.
 - The repository's `.fvmrc` enables `flutter pub get` by default when FVM changes SDKs. Use `--skip-pub-get` to skip that resolution.
 - CI runs Melos bootstrap. Pub workspace membership does not replace that step.
 - For formatting, use `fvm dart run melos run format:check` as the pinned, non-mutating check. Formatting changes are allowed; apply them with `fvm dart format <paths>`.
@@ -31,7 +31,7 @@ Use this skill for Melos configuration, workspace membership, bootstrap, or vers
 Run the three Melos setup scenarios from the repository root:
 
 ```sh
-python3 tool/run_melos_skill_evals.py
+dart --packages=tool/standalone_package_config.json tool/run_melos_skill_evals.dart
 ```
 
 The offline checks validate each scenario's `expected_output` against repository-backed FVM configuration, workspace scripts, setup guidance, and the CI bootstrap path. They report each scenario separately, accept equivalent wording, and do not call a model.

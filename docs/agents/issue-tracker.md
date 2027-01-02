@@ -35,8 +35,9 @@ Run `gh issue view <number> --comments`.
 
 ## Agent worktree readiness
 
-- Run `python3 tool/agent_worktree.py status` for linked worktrees, setup readiness, and the shared validation owner.
-- Before claiming or creating a worktree, run `python3 tool/agent_worktree.py preflight --issue <number>`. This read-only check verifies the FVM link, resolved Pub workspace config, app DevTools config, and matching open PRs/branches/worktrees.
+- Install a host Dart SDK before running these commands; neither the FVM link nor workspace package resolution is required to start them.
+- Run `dart --packages=tool/standalone_package_config.json tool/agent_worktree.dart status` for linked worktrees and setup readiness.
+- Before claiming or creating a worktree, run `dart --packages=tool/standalone_package_config.json tool/agent_worktree.dart preflight --issue <number>`. This read-only check verifies the FVM link, resolved Pub workspace config, app DevTools config, and matching open PRs/branches/worktrees.
 - A nonzero result means setup is incomplete, target is closed, matching work exists, or a required command failed. Resolve the reported issue before proceeding.
 
 ## Wayfinding operations
